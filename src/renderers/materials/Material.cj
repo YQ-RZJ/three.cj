@@ -209,6 +209,27 @@ public open class Material <: EventDispatcher & IMaterial & ILoadResult {
     public var blendEquation: Int64
 
     /**
+     * @brief[zh-cn] Alpha通道源混合因子，None表示跟随blendSrc
+     *
+     * @brief[en] Alpha channel source blend factor, None follows blendSrc
+     */
+    public var blendSrcAlpha: Option<Int64>
+
+    /**
+     * @brief[zh-cn] Alpha通道目标混合因子，None表示跟随blendDst
+     *
+     * @brief[en] Alpha channel destination blend factor, None follows blendDst
+     */
+    public var blendDstAlpha: Option<Int64>
+
+    /**
+     * @brief[zh-cn] Alpha通道混合方程，None表示跟随blendEquation
+     *
+     * @brief[en] Alpha channel blend equation, None follows blendEquation
+     */
+    public var blendEquationAlpha: Option<Int64>
+
+    /**
      * @brief[zh-cn] 深度比较函数，默认LessEqualDepth
      *
      * @brief[en] Depth comparison function, default LessEqualDepth
@@ -459,6 +480,19 @@ public open class Material <: EventDispatcher & IMaterial & ILoadResult {
     public var envMapIntensity: Float64
 
     /**
+     * @brief[zh-cn] 自定义着色器纹理绑定列表，默认空
+     * @explain[zh-cn] 供 `ShaderMaterial` 等自定义着色器材质声明「sampler 名称 + stage + 纹理」；
+     *          渲染器在每次 draw 前按 stage 绑定。标准材质通常保持为空。
+     *
+     * @brief[en] Custom shader texture binding list, empty by default
+     * @explain[en] Lets custom shader materials such as `ShaderMaterial` declare
+     *          "sampler name + stage + texture"; the renderer binds them per draw.
+     *          Standard materials normally leave this empty.
+     */
+    @JsonIgnore
+    public let samplerBindings: ArrayList<SamplerBinding>
+
+    /**
      * @brief[zh-cn] 构造一个新的材质
      *
      * @brief[en] Construct a new material
@@ -481,6 +515,9 @@ public open class Material <: EventDispatcher & IMaterial & ILoadResult {
         this.blendSrc = SrcAlphaFactor
         this.blendDst = OneMinusSrcAlphaFactor
         this.blendEquation = AddEquation
+        this.blendSrcAlpha = None
+        this.blendDstAlpha = None
+        this.blendEquationAlpha = None
         this.depthFunc = LessEqualDepth
         this.stencilWriteMask = 0xFF
         this.stencilFunc = AlwaysStencilFunc
@@ -514,6 +551,7 @@ public open class Material <: EventDispatcher & IMaterial & ILoadResult {
         this.envMap = None
         this.envMapRotation = None
         this.envMapIntensity = 1.0
+        this.samplerBindings = ArrayList<SamplerBinding>()
     }
 
     /**
@@ -556,6 +594,9 @@ public open class Material <: EventDispatcher & IMaterial & ILoadResult {
         this.blendSrc = source.blendSrc
         this.blendDst = source.blendDst
         this.blendEquation = source.blendEquation
+        this.blendSrcAlpha = source.blendSrcAlpha
+        this.blendDstAlpha = source.blendDstAlpha
+        this.blendEquationAlpha = source.blendEquationAlpha
         this.depthFunc = source.depthFunc
         this.depthTest = source.depthTest
         this.depthWrite = source.depthWrite
@@ -587,6 +628,10 @@ public open class Material <: EventDispatcher & IMaterial & ILoadResult {
         this.clippingPlanes = source.clippingPlanes
         this.clipIntersection = source.clipIntersection
         this.clipShadows = source.clipShadows
+        this.samplerBindings.clear()
+        for (binding in source.samplerBindings) {
+            this.samplerBindings.add(binding)
+        }
         return this
     }
 
@@ -668,6 +713,9 @@ public open class Material <: EventDispatcher & IMaterial & ILoadResult {
         _setFromJsonInt(json, "blendSrc", {v => this.blendSrc = v})
         _setFromJsonInt(json, "blendDst", {v => this.blendDst = v})
         _setFromJsonInt(json, "blendEquation", {v => this.blendEquation = v})
+        _setFromJsonInt(json, "blendSrcAlpha", {v => this.blendSrcAlpha = Some(v)})
+        _setFromJsonInt(json, "blendDstAlpha", {v => this.blendDstAlpha = Some(v)})
+        _setFromJsonInt(json, "blendEquationAlpha", {v => this.blendEquationAlpha = Some(v)})
         _setFromJsonInt(json, "depthFunc", {v => this.depthFunc = v})
         _setFromJsonBool(json, "depthTest", {v => this.depthTest = v})
         _setFromJsonBool(json, "depthWrite", {v => this.depthWrite = v})

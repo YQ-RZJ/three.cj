@@ -804,10 +804,12 @@ public struct GfxCapsSummary {
     public let maxTextureSize: UInt32
     /** 最大视图数 */
     public let maxViews: UInt32
+    /** 是否支持计算着色器（compute） */
+    public let computeSupported: Bool
 
     public init(rendererType: GfxRendererType, vendorId!: UInt16 = 0u16, deviceId!: UInt16 = 0u16,
         supported!: UInt64 = 0u64, originBottomLeft!: Bool = false, maxTextureSize!: UInt32 = 0u32,
-        maxViews!: UInt32 = 0u32) {
+        maxViews!: UInt32 = 0u32, computeSupported!: Bool = false) {
         this.rendererType = rendererType
         this.vendorId = vendorId
         this.deviceId = deviceId
@@ -815,6 +817,7 @@ public struct GfxCapsSummary {
         this.originBottomLeft = originBottomLeft
         this.maxTextureSize = maxTextureSize
         this.maxViews = maxViews
+        this.computeSupported = computeSupported
     }
 }
 

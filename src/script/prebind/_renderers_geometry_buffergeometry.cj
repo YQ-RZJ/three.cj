@@ -59,6 +59,8 @@ import std.collection.*
 import three.core.math.*
 import three.renderers.buffer.*
 import three.renderers.geometry.*
+import three.renderers._interfaces.IGpuVertexStream
+import three.renderers._interfaces.IIndirectBuffer
 import three.script.vm.*
 import three.script.binding.*
 
@@ -225,6 +227,36 @@ internal func _prebindRgcBufferGeometryMembers(b: LuaClassBinder, vm: LuaVM): Un
                 .cast<BufferGeometry>()
                 .setIndirect(prebindAs<BufferAttribute>(args, 0), indirectOffset: prebindInt(args, 1))
             [LuaValue.Object(ref.id)]
+    }
+    // ===== GPU 顶点流（compute 写入的实例数据） =====
+    b.method("setGpuVertexStream") {
+        ref, args =>
+            ref
+                .cast<BufferGeometry>()
+                .setGpuVertexStream(prebindAs<IGpuVertexStream>(args, 0), slot: prebindInt(args, 1, default: 1))
+            [LuaValue.Object(ref.id)]
+    }
+    b.method("getGpuVertexStreams") {
+        ref, _ =>
+            let streams = ref.cast<BufferGeometry>().getGpuVertexStreams()
+            var out = Array<LuaValue>(streams.size, {_ => LuaValue.Nil})
+            for (i in 0..streams.size) {
+                out[i] = prebindRegister(streams[i], "three.renderers.common.GpuVertexStream")
+            }
+            [LuaValue.Array(out)]
+    }
+    // ===== GPU 间接绘制（compute 写入的 draw 参数） =====
+    b.method("setGpuIndirect") {
+        ref, args =>
+            ref.cast<BufferGeometry>().setGpuIndirect(prebindAs<IIndirectBuffer>(args, 0))
+            [LuaValue.Object(ref.id)]
+    }
+    b.method("getGpuIndirect") {
+        ref, _ =>
+            match (ref.cast<BufferGeometry>().getGpuIndirect()) {
+                case Some(indirect) => [prebindRegister(indirect, "three.renderers.common.IndirectBuffer")]
+                case None => [LuaValue.Nil]
+            }
     }
     // ===== 属性字典方法 =====
     b.method("getAttribute") {

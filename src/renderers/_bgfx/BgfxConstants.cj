@@ -734,6 +734,52 @@ public class BgfxConstants {
     }
 
     /**
+     * @brief[zh-cn] 将引擎混合方程转换为 bgfx 混合方程状态位
+     * @explain[zh-cn] 对齐 bgfx defines.h：方程位于第 28 位起的 6 位字段（ADD=0/SUB/REVSUB/MIN/MAX）。
+     * @param[zh-cn] equation 引擎混合方程常量
+     * @return[zh-cn] bgfx 混合方程状态位（未知值退回加法）
+     *
+     * @brief[en] Converts an engine blend equation to bgfx blend-equation state bits
+     * @explain[en] Mirrors bgfx defines.h: the equation occupies a 6-bit field starting at bit 28
+     * (ADD=0/SUB/REVSUB/MIN/MAX).
+     * @param[en] equation Engine blend equation constant
+     * @return[en] bgfx blend-equation state bits (unknown values fall back to add)
+     */
+    public static func convertBlendEquation(equation: Int64): UInt64 {
+        if (equation == SubtractEquation) {
+            return BLEND_EQUATION_SUBTRACT
+        }
+        if (equation == ReverseSubtractEquation) {
+            return BLEND_EQUATION_REVERSE_SUBTRACT
+        }
+        if (equation == MinEquation) {
+            return BLEND_EQUATION_MIN
+        }
+        if (equation == MaxEquation) {
+            return BLEND_EQUATION_MAX
+        }
+        return BLEND_EQUATION_ADD
+    }
+
+    /**
+     * @brief[zh-cn] 将引擎混合方程转换为 bgfx Alpha 通道混合方程状态位
+     * @explain[zh-cn] 对齐 bgfx defines.h 的 BGFX_STATE_BLEND_EQUATION_SEPARATE：
+     * Alpha 方程紧随 RGB 的 3 位字段之后，即 RGB 方程状态位左移 3 位（第 31 位起）。
+     * @param[zh-cn] equation 引擎混合方程常量
+     * @return[zh-cn] bgfx Alpha 通道混合方程状态位（未知值退回加法）
+     *
+     * @brief[en] Converts an engine blend equation to bgfx alpha-channel blend-equation state bits
+     * @explain[en] Mirrors bgfx defines.h BGFX_STATE_BLEND_EQUATION_SEPARATE: the alpha equation
+     * occupies the 3-bit field right after the RGB equation, i.e. the RGB equation state bits
+     * shifted left by 3 (starting at bit 31).
+     * @param[en] equation Engine blend equation constant
+     * @return[en] bgfx alpha-channel blend-equation state bits (unknown values fall back to add)
+     */
+    public static func convertBlendEquationAlpha(equation: Int64): UInt64 {
+        return convertBlendEquation(equation) << 3u64
+    }
+
+    /**
      * @brief[zh-cn] 将引擎侧面转换为 bgfx 剔除模式
      * @explain[zh-cn] bgfx 使用 STATE_FRONT_CCW，CCW = front face。FrontSide → CULL_CW（剔除背面），BackSide → CULL_CCW（剔除正面），DoubleSide → 0（不剔除）。
      * @param[zh-cn] side 引擎侧面常量

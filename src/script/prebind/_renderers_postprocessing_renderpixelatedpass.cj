@@ -75,6 +75,7 @@ public func installRenderPixelatedPass(vm: LuaVM): Unit {
             normalEdgeStrength: prebindNum(args, 3, default: 0.3), depthEdgeStrength: prebindNum(args, 4, default: 0.4))
     }
     _prebindPpPassMembers(b, vm)
+    _prebindPpScenePassMembers(b, vm)
     b.property("pixelSize", getter: Some({ref => LuaValue.of(ref.cast<RenderPixelatedPass>().pixelSize)}),
         setter: Some({ref, v => ref.cast<RenderPixelatedPass>().pixelSize = v.intValue()}))
     b.property("normalEdgeStrength", getter: Some({

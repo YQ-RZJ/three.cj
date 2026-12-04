@@ -74,12 +74,7 @@ public func installMaskPass(vm: LuaVM): Unit {
         args => MaskPass(prebindAs<Scene>(args, 0), prebindAs<Camera>(args, 1))
     }
     _prebindPpPassMembers(b, vm)
-    b.property("scene", getter: Some({
-        ref => prebindRegister(ref.cast<MaskPass>().scene, "three.scene.scenegraph.Scene")
-    }))
-    b.property("camera", getter: Some({
-        ref => prebindRegister(ref.cast<MaskPass>().camera, "three.renderers.cameras.Camera")
-    }))
+    _prebindPpScenePassMembers(b, vm)
     b.property("inverse", getter: Some({ref => LuaValue.of(ref.cast<MaskPass>().inverse)}),
         setter: Some({ref, v => ref.cast<MaskPass>().inverse = v.boolValue()}))
     b.staticMethod("MASK_VIEW_ID_BASE") {_ => [LuaValue.of(Int64(MaskPass.MASK_VIEW_ID_BASE))]}

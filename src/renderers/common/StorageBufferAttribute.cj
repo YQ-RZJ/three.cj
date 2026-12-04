@@ -23,37 +23,37 @@
  *
  * @file[zh-cn] 存储缓冲属性
  * @brief[zh-cn] 存储缓冲属性类，用于 GPU 计算的缓冲属性存储资源
- * @explain[zh-cn] StorageBufferAttribute 继承自 DataMap，表示可在计算着色器中读写的缓冲属性存储资源。仓颉：nodes 包已移除，IChainValue 不再实现；本类保持纯 DataMap 存储类型。
+ * @explain[zh-cn] StorageBufferAttribute 继承自 StorageBuffer，语义上是
+ * "作为几何属性使用的存储缓冲"；数据与 GPU 句柄管理完全复用父类。仓颉：nodes
+ * 包已移除，IChainValue 不再实现。
  *
  * @file[en] Storage Buffer Attribute
  * @brief[en] Storage buffer attribute class, used for GPU compute buffer attribute storage resources
- * @explain[en] StorageBufferAttribute extends DataMap, representing a buffer attribute storage resource that can be read and written in compute shaders. Cangjie: nodes package removed, IChainValue no longer implemented; this class remains a pure DataMap storage type.
+ * @explain[en] StorageBufferAttribute extends StorageBuffer and semantically is a
+ * "storage buffer used as a geometry attribute"; data and GPU handle management are
+ * fully inherited. Cangjie: nodes package removed, IChainValue no longer implemented.
  */
 package three.renderers.common
 
-import three.renderers.buffer.*
-import three.renderers.geometry.*
-import three.scene.objects.*
-import three.core.time.*
-import three.renderers.rendertarget.*
-import three.core.event.*
-import std.collection.*
-
 /**
  * @brief[zh-cn] 存储缓冲属性类
- * @explain[zh-cn] 继承 DataMap，用于 GPU 计算管线的缓冲属性存储资源。仓颉版未实现 IChainValue 接口，保持纯存储类型。
+ * @explain[zh-cn] 继承 StorageBuffer，用于 GPU 计算管线的缓冲属性存储资源。
  *
  * @brief[en] Storage buffer attribute class
- * @explain[en] Extends DataMap, used for GPU compute pipeline buffer attribute storage resources. Cangjie version does not implement IChainValue interface, keeping it as a pure storage type.
+ * @explain[en] Extends StorageBuffer, used for GPU compute pipeline buffer attribute storage resources.
  */
-public open class StorageBufferAttribute <: DataMap {
+public open class StorageBufferAttribute <: StorageBuffer {
 
     /**
-     * @brief[zh-cn] 构造器
+     * @brief[zh-cn] 构造器（转发父类参数）
+     * @param[zh-cn] data 初始字节数据
+     * readOnly 是否只读
      *
-     * @brief[en] Constructor
+     * @brief[en] Constructor (forwards parent parameters)
+     * @param[en] data Initial byte data
+     * readOnly Whether read-only
      */
-    public init() {
-        super()
+    public init(data!: Array<UInt8> = [], readOnly!: Bool = false) {
+        super(data: data, readOnly: readOnly)
     }
 }

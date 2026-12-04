@@ -37,6 +37,8 @@ import three.scene.objects.*
 import three.core.time.*
 import three.renderers.rendertarget.*
 public import three.renderers._interfaces.IRenderBackend
+import three.renderers._gfx.*
+import three.utils.memory.PtrArray
 import three.core.event.*
 import three.core.math.*
 import three.scene.scenegraph.*
@@ -596,7 +598,8 @@ public open class Renderer {
         present!: Bool = true,
         viewId!: Option<UInt16> = None,
         viewport!: Option<(Int32, Int32, Int32, Int32)> = None,
-        clearColor!: Option<UInt32> = None
+        clearColor!: Option<UInt32> = None,
+        opaqueOnly!: Bool = false
     ): Unit {
         let renderContext = this.renderContexts.get(scene, camera)
         let renderList = this.renderLists.get(scene, camera)
@@ -693,11 +696,18 @@ public open class Renderer {
                     renderContext.viewMatrix[i] = eView[i]
                     renderContext.projMatrix[i] = eProj[i]
                 }
+                // 场景颜色捕获（背景扭曲等）：复用本帧 renderItems 的不透明项
+                this._captureSceneColorPasses(scene, eyeCam, renderItems, renderContext,
+                    renderContext.viewId, renderContext.viewport)
+                // 预处理 pass（preprocessing 机制）：每眼独立执行，产出的纹理/参数
+                // 由后端按 viewId 绑定到该眼的自定义着色器 draw。
+                this._prepareViewPrePasses(scene, eyeCam, renderContext.viewId,
+                    Int64(halfW), Int64(vpH))
                 // 开始渲染 pass（每眼一次：各自 clear + view transform）
                 this.backend.beginRender(renderContext)
                 this.background.render(scene, this.backend, viewId: renderContext.viewId)
                 // 对每个渲染项执行 draw（用该眼相机）
-                this._drawRenderItems(renderItems, renderContext, eyeCam, scene)
+                this._drawRenderItems(renderItems, renderContext, eyeCam, scene, opaqueOnly: opaqueOnly)
                 // 标记该眼 view 活跃（0 draw 时同样执行 clear，保证左右眼同步清屏）
                 this.backend.touchView(renderContext.viewId)
             }
@@ -718,10 +728,17 @@ public open class Renderer {
             // 此前重构双眼分支时误把单眼流程删成空操作，导致普通相机渲染全黑
             // （beginRender/background/draw 全部丢失，只剩 blitShadowMap + finishRender）。
 
+            // 场景颜色捕获（背景扭曲等）：复用本帧 renderItems 的不透明项
+            this._captureSceneColorPasses(scene, camera, renderItems, renderContext,
+                renderContext.viewId, renderContext.viewport)
+            // 预处理 pass（preprocessing 机制）：主 pass 前执行，产出的纹理/参数
+            // 由后端按 viewId 绑定到自定义着色器 draw。XR 多眼在 ArrayCamera 分支逐眼调用。
+            this._prepareViewPrePasses(scene, camera, renderContext.viewId,
+                Int64(activeViewport[2]), Int64(activeViewport[3]))
             this.backend.beginRender(renderContext)
             this.background.render(scene, this.backend, viewId: renderContext.viewId)
             // 逐项绘制循环单独计时（见 _drawRenderItems）
-            this._drawRenderItems(renderItems, renderContext, camera, scene)
+            this._drawRenderItems(renderItems, renderContext, camera, scene, opaqueOnly: opaqueOnly)
         }
 
         // 全屏 blit 阴影贴图到屏幕（debug mode 6 用）
@@ -995,12 +1012,16 @@ public open class Renderer {
      */
     @Zone[three.renderers.common.Renderer.drawLoop]
     private func _drawRenderItems(renderItems: ArrayList<RenderItem>, renderContext: RenderContext, camera: Camera,
-        scene: Scene): Unit {
+        scene: Scene, opaqueOnly!: Bool = false): Unit {
         for (item in renderItems) {
             let effectiveMat = if (let Some(om) <- scene.overrideMaterial) {
                 om
             } else {
                 item.material
+            }
+            // 仅不透明采集（如 SceneColorPrePass）：跳过透明物体，避免把粒子等抓进背景颜色
+            if (opaqueOnly && effectiveMat.transparent) {
+                continue
             }
             this.backend.bindShadowUniforms()
             let ro = this.renderObjects.get(
@@ -1013,6 +1034,65 @@ public open class Renderer {
             )
             this.backend.draw(ro)
         }
+    }
+
+    /**
+     * @brief[zh-cn] 场景颜色捕获钩子（每主视主 pass 前调用一次）
+     * @explain[zh-cn] 基类默认 no-op。上层（ThreeRenderer）可覆写，把本帧已收集的
+     *         renderItems 中的不透明项渲染到独立捕获 RT（供背景扭曲等采样）。
+     *         传入的是本帧同一份 renderItems，不重新遍历场景；单眼与 ArrayCamera
+     *         （VR/XR 左右眼）都逐视调用。
+     * @param[zh-cn] scene 场景
+     * @param[zh-cn] camera 该主视相机
+     * @param[zh-cn] renderItems 本帧渲染项（已排序）
+     * @param[zh-cn] renderContext 该主视渲染上下文
+     * @param[zh-cn] viewId 该主视 viewId
+     * @param[zh-cn] viewport 该主视视口
+     *
+     * @brief[en] Scene-color capture hook (called once per main view before the main pass)
+     * @explain[en] Base defaults to no-op. Upper layers (ThreeRenderer) may override it to render
+     *         opaque render items from this frame's renderItems into a capture RT (for back-distortion
+     *         sampling). The same renderItems are passed in, so the scene is not traversed again; it is
+     *         invoked per view for both single-eye and ArrayCamera (VR/XR eyes).
+     */
+    protected open func _captureSceneColorPasses(scene: Scene, camera: Camera,
+        renderItems: ArrayList<RenderItem>, renderContext: RenderContext, viewId: UInt16,
+        viewport: (Int32, Int32, Int32, Int32)): Unit {
+    }
+
+    /**
+     * @brief[zh-cn] 把本帧不透明渲染项绘制到指定 view（供 SceneColorCapture 使用）
+     * @explain[zh-cn] 复用当前 renderItems，不重新收集场景；临时把 renderContext 切到捕获视
+     *         （viewId/viewport/scissor/尺寸），beginRender 建立相机/光照 uniform 后只画不透明项，
+     *         完成后还原字段，避免污染主 pass。调用方需先设置该 view 的 frame buffer。
+     *
+     * @brief[en] Draws this frame's opaque render items into the given view (for SceneColorCapture)
+     * @explain[en] Reuses the current renderItems without re-collecting the scene; temporarily switches
+     *         renderContext to the capture view (viewId/viewport/scissor/size), calls beginRender to set up
+     *         camera/light uniforms, draws opaque items only, then restores the fields so the main pass is
+     *         not polluted. The caller must set the view's frame buffer beforehand.
+     */
+    protected func drawOpaqueItemsToView(scene: Scene, camera: Camera,
+        renderItems: ArrayList<RenderItem>, renderContext: RenderContext, viewId: UInt16,
+        viewport: (Int32, Int32, Int32, Int32)): Unit {
+        let savedViewId = renderContext.viewId
+        let savedViewport = renderContext.viewport
+        let savedScissor = renderContext.scissor
+        let savedWidth = renderContext.width
+        let savedHeight = renderContext.height
+        renderContext.viewId = viewId
+        renderContext.viewport = viewport
+        renderContext.scissor = viewport
+        renderContext.width = Int64(viewport[2])
+        renderContext.height = Int64(viewport[3])
+        // 捕获与主 pass 使用同一相机，renderContext.viewMatrix/projMatrix 无需改动。
+        this.backend.beginRender(renderContext)
+        this._drawRenderItems(renderItems, renderContext, camera, scene, opaqueOnly: true)
+        renderContext.viewId = savedViewId
+        renderContext.viewport = savedViewport
+        renderContext.scissor = savedScissor
+        renderContext.width = savedWidth
+        renderContext.height = savedHeight
     }
 
     /**
@@ -1175,6 +1255,171 @@ public open class Renderer {
     // ===== render 入口 =====
 
     /**
+     * @brief[zh-cn] 执行一次计算调度
+     * @explain[zh-cn] 流程：校验源码与后端计算能力 → 编译/复用计算程序（后端按
+     * 源码 + defines + profile 缓存）→ 逐个绑定存储缓冲（首次绑定创建 GPU 缓冲，
+     * needsUpdate 时重建）→ 提交 dispatch。dispatch 关联主视图 0，在下一帧提交
+     * 时执行；调用方须在之后至少渲染一帧再回读（readStorageBuffer 内部会推进帧）。
+     * 失败返回 false 并记录警告，不抛异常。
+     * @param[zh-cn] pipeline 计算管线
+     * bindings 存储缓冲绑定数组（slot 从 0 起）
+     * x dispatch 组数 X
+     * y dispatch 组数 Y（默认 1）
+     * z dispatch 组数 Z（默认 1）
+     * indirect 可选的间接绘制缓冲（默认 None）；提供时在 dispatch 前绑定到第一个空计算槽位，
+     * 供着色器写入 draw 参数
+     * textures 可选的图像绑定数组（默认空）；每项把一张 StorageTexture 绑定到计算图像槽位，
+     * 槽位与存储缓冲共用同一 stage 索引空间（调用方需自行避让，例如缓冲占 0..3 时纹理从 4 起）
+     * @return[zh-cn] 是否成功提交
+     *
+     * @brief[en] Executes one compute dispatch
+     * @explain[en] Flow: validate the source and backend compute capability → compile
+     * or reuse the compute program (cached by the backend under source + defines +
+     * profile) → bind each storage buffer (create the GPU buffer on first use, recreate
+     * it when needsUpdate is set) → submit the dispatch. The dispatch is associated
+     * with main view 0 and executes on the next frame submission; callers must render
+     * at least one frame before reading back (readStorageBuffer advances frames itself).
+     * Returns false with a warning log on failure; never throws.
+     * @param[en] pipeline Compute pipeline
+     * bindings Storage buffer bindings (slots starting at 0)
+     * x Dispatch group count X
+     * y Dispatch group count Y (default 1)
+     * z Dispatch group count Z (default 1)
+     * indirect Optional indirect draw buffer (default None); when provided it is bound to the
+     * first free compute stage before dispatch so the shader can write the draw arguments
+     * textures Optional image bindings (default empty); each binds a StorageTexture to a compute
+     * image slot. Slots share the same stage index space as storage buffers, so callers must
+     * avoid collisions (e.g. use 4+ when buffers occupy 0..3)
+     * @return[en] Whether the dispatch was submitted successfully
+     */
+    public func compute(pipeline: ComputePipeline, bindings: Array<ComputeBinding>, x: Int64, y!: Int64 = 1,
+        z!: Int64 = 1, indirect!: Option<IndirectBuffer> = None,
+        textures!: Array<ComputeTextureBinding> = Array<ComputeTextureBinding>()): Bool {
+        if (pipeline.computeShader.isEmpty()) {
+            @LogWarn(["compute", "empty compute shader source"])
+            return false
+        }
+        if (x <= 0 || y <= 0 || z <= 0) {
+            @LogWarn(["compute", "invalid dispatch group count (${x}, ${y}, ${z})"])
+            return false
+        }
+        let backend = this.gfxBackend()
+        if (!backend.getCapsSummary().computeSupported) {
+            @LogWarn(["compute", "backend does not support compute shaders"])
+            return false
+        }
+        let program = backend.createComputeProgramFromSource(pipeline.computeShader, pipeline.defines)
+        if (!program.isValid) {
+            @LogWarn(["compute", "compute program compilation failed"])
+            return false
+        }
+        for (binding in bindings) {
+            let buffer = binding.buffer
+            if (!buffer._handle.isValid) {
+                let bytes = PtrArray<UInt8>(buffer.data)
+                buffer._handle = backend.createStorageBuffer(bytes, buffer.readOnly)
+                buffer._backend = Some(backend)
+                if (!buffer._handle.isValid) {
+                    @LogWarn(["compute", "storage buffer creation failed at slot ${binding.slot}"])
+                    return false
+                }
+                buffer.needsUpdate = false
+            } else if (buffer.needsUpdate) {
+                let bytes = PtrArray<UInt8>(buffer.data)
+                buffer._handle = backend.updateStorageBuffer(buffer._handle, bytes, buffer.readOnly)
+                if (!buffer._handle.isValid) {
+                    @LogWarn(["compute", "storage buffer update failed at slot ${binding.slot}"])
+                    return false
+                }
+                buffer.needsUpdate = false
+            }
+            let access = if (buffer.readOnly) {
+                UInt8(GfxAccess.Read.value())
+            } else {
+                UInt8(GfxAccess.ReadWrite.value())
+            }
+            backend.setComputeStorageBuffer(UInt8(binding.slot), buffer._handle, access, buffer.readOnly)
+            @LogDebug(["compute", "bind slot=${binding.slot} valid=${buffer._handle.isValid} readOnly=${buffer.readOnly} access=${access} byteSize=${buffer.byteSize}"])
+        }
+        // 间接绘制缓冲：首次使用时创建后端句柄；绑定到存储缓冲之后的第一个空槽位
+        // （bgfx 的同一 stage 空间只能承载一个计算资源）。例如存储缓冲占槽 0 时，
+        // 间接缓冲绑定到槽 1，对应着色器的 register(u1) / binding = 1。
+        var indirectStage: UInt8 = 0
+        if (let Some(indirectBuffer) <- indirect) {
+            if (!indirectBuffer._handle.isValid) {
+                indirectBuffer._handle = backend.createIndirectBuffer(UInt32(indirectBuffer.drawCount))
+                indirectBuffer._backend = Some(backend)
+                if (!indirectBuffer._handle.isValid) {
+                    @LogWarn(["compute", "indirect buffer creation failed (drawCount=${indirectBuffer.drawCount})"])
+                    return false
+                }
+            }
+            for (binding in bindings) {
+                if (binding.slot >= Int64(indirectStage)) {
+                    indirectStage = UInt8(binding.slot + 1)
+                }
+            }
+            backend.setComputeIndirectBuffer(indirectStage, indirectBuffer._handle)
+            @LogDebug(["compute", "bind indirect stage=${indirectStage} drawCount=${indirectBuffer.drawCount}"])
+        }
+        // 计算图像（storage image）：首次使用时创建 COMPUTE_WRITE 纹理，随后绑定到图像槽位。
+        // 与存储缓冲共用 stage 索引空间，槽位冲突由调用方负责。
+        for (texBinding in textures) {
+            let storageTexture = texBinding.texture
+            if (!storageTexture.ensureGpuHandle(backend)) {
+                @LogWarn(["compute", "storage texture creation failed at stage ${texBinding.slot}"])
+                return false
+            }
+            backend.setImage(UInt8(texBinding.slot), storageTexture.gpuHandle, 0u8, texBinding.access,
+                storageTexture.gfxFormat)
+            @LogDebug(["compute",
+                "bind image stage=${texBinding.slot} w=${storageTexture.width} h=${storageTexture.height} access=${texBinding.access.value()}"])
+        }
+        backend.dispatchCompute(program, UInt32(x), UInt32(y), UInt32(z))
+        @LogDebug(["compute", "dispatch groups=(${x},${y},${z}) bindings=${bindings.size}"])
+        return true
+    }
+
+    /**
+     * @brief[zh-cn] 回读存储缓冲内容
+     * @explain[zh-cn] 后端回读内部推进渲染帧直至数据就绪，方法返回时字节数据已
+     * 可用。缓冲未创建或回读失败返回 None。
+     * @param[zh-cn] buffer 存储缓冲
+     * @return[zh-cn] 字节数据（长度 = byteSize）；失败返回 None
+     *
+     * @brief[en] Reads back storage buffer contents
+     * @explain[en] The backend readback advances render frames until the data is
+     * ready, so the bytes are usable when this method returns. Returns None when the
+     * buffer has no GPU handle or the readback fails.
+     * @param[en] buffer Storage buffer
+     * @return[en] Byte data (length = byteSize); None on failure
+     */
+    public func readStorageBuffer(buffer: StorageBuffer): Option<Array<UInt8>> {
+        if (!buffer._handle.isValid || buffer.byteSize <= 0) {
+            @LogWarn(["compute", "readStorageBuffer: buffer has no GPU handle"])
+            return None
+        }
+        let out = PtrArray<UInt8>(buffer.byteSize)
+        let frame = this.gfxBackend().readStorageBuffer(buffer._handle, buffer.readOnly, out)
+        if (frame == 0u32) {
+            @LogWarn(["compute", "readStorageBuffer: backend readback failed"])
+            return None
+        }
+        return Some(out.toArray())
+    }
+
+    /**
+     * @brief[zh-cn] 当前后端是否支持计算着色器
+     * @return[zh-cn] 支持返回 true
+     *
+     * @brief[en] Whether the current backend supports compute shaders
+     * @return[en] true if supported
+     */
+    public func isComputeSupported(): Bool {
+        return this.gfxBackend().getCapsSummary().computeSupported
+    }
+
+    /**
      * @brief[zh-cn] 渲染入口，更新场景变换矩阵后执行渲染
      * @param[zh-cn] scene 场景
      * camera 相机
@@ -1208,12 +1453,14 @@ public open class Renderer {
         present!: Bool = false,
         viewId!: Option<UInt16> = None,
         viewport!: Option<(Int32, Int32, Int32, Int32)> = None,
-        clearColor!: Option<UInt32> = None
+        clearColor!: Option<UInt32> = None,
+        opaqueOnly!: Bool = false
     ): Unit {
         this.info.reset()
         this.frameIndex += 1
         this._updateWorldMatrices(scene, camera)
-        this._renderPass(scene, camera, present: present, viewId: viewId, viewport: viewport, clearColor: clearColor)
+        this._renderPass(scene, camera, present: present, viewId: viewId, viewport: viewport,
+            clearColor: clearColor, opaqueOnly: opaqueOnly)
     }
 
     /**
@@ -1237,6 +1484,32 @@ public open class Renderer {
      */
     public func getSceneMeshes(scene: Object3D, visibleOnly!: Bool = false): ArrayList<RenderObject> {
         return this._sceneMeshCache.get(scene, this.frameIndex, visibleOnly: visibleOnly)
+    }
+
+    /**
+     * @brief[zh-cn] 预处理 pass 钩子（每主视主 pass 前调用一次）
+     * @explain[zh-cn] 基类默认 no-op。上层（ThreeRenderer）可覆写本钩子，把注册的
+     *         预处理 pass（PreProcessingPipeline）在单个主视上执行；框架对单眼与
+     *         ArrayCamera（VR/XR 左右眼）都会逐视调用，故预处理天然支持多摄像头。
+     * @param[zh-cn] scene 场景
+     * @param[zh-cn] camera 该主视相机（ArrayCamera 时为单眼相机）
+     * @param[zh-cn] viewId 该主视 viewId
+     * @param[zh-cn] width 该主视视口宽（像素）
+     * @param[zh-cn] height 该主视视口高（像素）
+     *
+     * @brief[en] Pre-processing pass hook (invoked once per main view before the main pass)
+     * @explain[en] Base defaults to no-op. Upper layers (ThreeRenderer) may override it to run
+     *         registered pre-processing passes (PreProcessingPipeline) for a single view; the
+     *         framework calls it per view for both single-eye and ArrayCamera (VR/XR eyes), so
+     *         pre-processing supports multiple cameras naturally.
+     * @param[en] scene Scene
+     * @param[en] camera Camera of this view (per-eye camera for ArrayCamera)
+     * @param[en] viewId View id of this main view
+     * @param[en] width Viewport width of this view (pixels)
+     * @param[en] height Viewport height of this view (pixels)
+     */
+    protected open func _prepareViewPrePasses(scene: Scene, camera: Camera, viewId: UInt16,
+        width: Int64, height: Int64): Unit {
     }
 
     /**

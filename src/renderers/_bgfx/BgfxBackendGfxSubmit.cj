@@ -296,7 +296,8 @@ extend BgfxBackend {
                     resultBox.value = GfxCapsSummary(toGfx(bgfx.RendererType.fromValue(caps.rendererType)),
                         vendorId: caps.vendorId, deviceId: caps.deviceId, supported: caps.supported,
                         originBottomLeft: caps.originBottomLeft, maxTextureSize: caps.limits.maxTextureSize,
-                        maxViews: caps.limits.maxViews)
+                        maxViews: caps.limits.maxViews,
+                        computeSupported: (caps.supported & bgfx.CAPS_COMPUTE) != 0u64)
             }
         )
         return resultBox.value

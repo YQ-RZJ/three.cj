@@ -24,8 +24,9 @@
  * @file[zh-cn] renderers_materials_shadermaterial 自定义着色器材质 ShaderMaterial 的 Lua 绑定
  * （three.script.prebind）
  * @brief[zh-cn] 将 three.renderers.materials.ShaderMaterial 绑定为 Lua 类型并导出子类共用的成员安装函数
- * @explain[zh-cn] 绑定 vertexShader/fragmentShader 属性；构造支持无参与
- * (vertexShader, fragmentShader) 两参形式（uniforms 为 HashMap，无法从 Lua 传入，使用默认空表）。
+ * @explain[zh-cn] 绑定 vertexShader/fragmentShader/varyingDef 属性；构造支持无参、
+ * (vertexShader, fragmentShader) 两参及 (vertexShader, fragmentShader, varyingDef) 三参形式
+ * （uniforms 为 HashMap，无法从 Lua 传入，使用默认空表）。
  * 导出 _prebindMatShaderMaterialMembers 供 RawShaderMaterial 复用（内部先安装 Material 基类成员）。
  * 跳过成员及原因：
  * - uniforms：HashMap<String, Any> 任意值容器无 Lua 通道；
@@ -33,9 +34,10 @@
  *
  * @file[en] renderers_materials_shadermaterial  Lua binding of ShaderMaterial (three.script.prebind)
  * @brief[en] Binds three.renderers.materials.ShaderMaterial and exports the shared subclass installer
- * @explain[en] Binds the vertexShader/fragmentShader properties; the constructor supports both the
- * zero-argument form and the (vertexShader, fragmentShader) form (uniforms is a HashMap that cannot
- * be passed from Lua, so it defaults to an empty map). Exports _prebindMatShaderMaterialMembers for
+ * @explain[en] Binds the vertexShader/fragmentShader/varyingDef properties; the constructor supports
+ * the zero-argument form, the (vertexShader, fragmentShader) form and the
+ * (vertexShader, fragmentShader, varyingDef) form (uniforms is a HashMap that cannot be passed from
+ * Lua, so it defaults to an empty map). Exports _prebindMatShaderMaterialMembers for
  * RawShaderMaterial; it installs the Material base members first.
  * Skipped members and reasons:
  * - uniforms: HashMap<String, Any> arbitrary-value container has no Lua channel;
@@ -68,6 +70,8 @@ internal func _prebindMatShaderMaterialMembers(b: LuaClassBinder, vm: LuaVM): Un
         setter: Some({ref, v => ref.cast<ShaderMaterial>().vertexShader = v.stringValue()}))
     b.property("fragmentShader", getter: Some({ref => LuaValue.of(ref.cast<ShaderMaterial>().fragmentShader)}),
         setter: Some({ref, v => ref.cast<ShaderMaterial>().fragmentShader = v.stringValue()}))
+    b.property("varyingDef", getter: Some({ref => LuaValue.of(ref.cast<ShaderMaterial>().varyingDef)}),
+        setter: Some({ref, v => ref.cast<ShaderMaterial>().varyingDef = v.stringValue()}))
 }
 
 /**
@@ -83,7 +87,7 @@ public func installShaderMaterial(vm: LuaVM): Unit {
     let b = LuaClassBinder.defineClass(vm, "three.renderers.materials.ShaderMaterial")
     b.constructor {
         args => if (args.size >= 2) {
-            ShaderMaterial(prebindStr(args, 0), prebindStr(args, 1))
+            ShaderMaterial(prebindStr(args, 0), prebindStr(args, 1), varyingDef: prebindStr(args, 2))
         } else {
             ShaderMaterial()
         }

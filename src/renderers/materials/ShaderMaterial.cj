@@ -79,6 +79,20 @@ public open class ShaderMaterial <: Material {
     public var uniforms: HashMap<String, Any>
 
     /**
+     * @brief[zh-cn] 显式 varying 定义（bgfx `.sc` 的 varying.def 格式）
+     * @explain[zh-cn] 非空时渲染后端直接使用该定义，而不再从 `$input/$output` 名字推断类型。
+     * 名字推断只能识别 position/normal/color0/texcoord 且默认 vec3，无法表达任意类型的
+     * 自定义 varying（如运行时生成的材质着色器）；此类着色器必须显式提供本字段。
+     *
+     * @brief[en] Explicit varying definition (bgfx `.sc` varying.def format)
+     * @explain[en] When non-empty the renderer uses this definition directly instead of inferring
+     * types from `$input/$output` names. Name-based inference only recognises position/normal/color0/texcoord
+     * and defaults to vec3, so it cannot express arbitrary custom varyings (e.g. runtime-generated material
+     * shaders); such shaders must provide this field explicitly.
+     */
+    public var varyingDef: String
+
+    /**
      * @brief[zh-cn] 构造一个新的自定义着色器材质
      *
      * @brief[en] Construct a new custom shader material
@@ -88,6 +102,7 @@ public open class ShaderMaterial <: Material {
         this.vertexShader = ""
         this.fragmentShader = ""
         this.uniforms = HashMap<String, Any>()
+        this.varyingDef = ""
     }
 
     /**
@@ -101,11 +116,13 @@ public open class ShaderMaterial <: Material {
      * fragmentShader Fragment shader source code
      * uniforms Custom uniform table
      */
-    public init(vertexShader: String, fragmentShader: String, uniforms!: HashMap<String, Any> = HashMap<String, Any>()) {
+    public init(vertexShader: String, fragmentShader: String, uniforms!: HashMap<String, Any> = HashMap<String, Any>(),
+        varyingDef!: String = "") {
         super()
         this.vertexShader = vertexShader
         this.fragmentShader = fragmentShader
         this.uniforms = uniforms
+        this.varyingDef = varyingDef
     }
 
     /**
@@ -124,6 +141,7 @@ public open class ShaderMaterial <: Material {
         this.vertexShader = source.vertexShader
         this.fragmentShader = source.fragmentShader
         this.uniforms = HashMap<String, Any>(source.uniforms)
+        this.varyingDef = source.varyingDef
         return this
     }
 }

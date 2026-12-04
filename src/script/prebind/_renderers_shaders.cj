@@ -152,6 +152,10 @@ public func installSamplerStages(vm: LuaVM): Unit {
     b.staticMethod("STAGE_ENV_MAP") {_ => [LuaValue.of(Int64(SamplerStages.STAGE_ENV_MAP))]}
     b.staticMethod("STAGE_DFGLUT") {_ => [LuaValue.of(Int64(SamplerStages.STAGE_DFGLUT))]}
     b.staticMethod("STAGE_SHADOW_BLIT") {_ => [LuaValue.of(Int64(SamplerStages.STAGE_SHADOW_BLIT))]}
+    // ===== 自定义着色器材质段起始 stage（SamplerBinding 使用的段） =====
+    b.staticMethod("STAGE_CUSTOM_MATERIAL_BASE") {
+        _ => [LuaValue.of(Int64(SamplerStages.STAGE_CUSTOM_MATERIAL_BASE))]
+    }
     // ===== 动态 shadow 段终止 stage =====
     b.staticMethod("dynamicShadowEnd") {
         args => [LuaValue.of(

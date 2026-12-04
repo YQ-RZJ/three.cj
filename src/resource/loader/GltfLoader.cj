@@ -233,6 +233,33 @@ public class GltfLoader <: Loader {
                     }
                     let meshNode = Mesh(geometry: geom, material: material)
                     meshNode.name = "mesh_${mi}_prim_${pi}"
+                    // 形变权重与目标名：glTF 的 weights 挂在 mesh 上，目标名可选
+                    // （extras.targetNames），缺省时上层按序访问。
+                    if (geom.morphAttributes.size > 0) {
+                        if (let Some(wVal) <- meshObj.get("weights")) {
+                            let wArr = toArrayAny(wVal)
+                            meshNode.morphTargetInfluences = Array<Float64>(wArr.size,
+                                { i => getFloat(Some(wArr[i])) })
+                        }
+                        if (let Some(extrasVal) <- meshObj.get("extras")) {
+                            let extrasObjOpt: Option<HashMap<String, Any>> = match (extrasVal) {
+                                case hm: HashMap<String, Any> => Some(hm)
+                                case _ => None
+                            }
+                            if (let Some(extrasObj) <- extrasObjOpt) {
+                                if (let Some(namesVal) <- extrasObj.get("targetNames")) {
+                                    let names = toArrayAny(namesVal)
+                                    for (ni in 0..names.size) {
+                                        let targetName = match (names[ni]) {
+                                            case s: String => s
+                                            case _ => continue
+                                        }
+                                        meshNode.morphTargetDictionary.add(targetName, Int64(ni))
+                                    }
+                                }
+                            }
+                        }
+                    }
                     primMeshes.add(meshNode)
                 }
                 meshMap.add(Int64(mi), primMeshes)
@@ -644,6 +671,37 @@ public class GltfLoader <: Loader {
                 let accIdx = getInt(v)
                 let data = readAccessorData(accIdx, accessorsOpt, bufferViewsOpt, loadedBuffers)
                 if (let Some(d) <- data) { geom.setAttribute("skinWeight", BufferAttribute(d, 4)) }
+            }
+        }
+        // 形变目标（morph targets）：glTF 的 target 记录相对基形的偏移量，故
+        // morphTargetsRelative 恒为 true。各属性仅在数量与 target 数一致时才写入，
+        // 避免缺项导致下标错位。
+        if (let Some(targetsVal) <- prim.get("targets")) {
+            let targets = toArrayAny(targetsVal)
+            if (targets.size > 0) {
+                let posTargets = ArrayList<BufferAttribute>()
+                let normTargets = ArrayList<BufferAttribute>()
+                for (ti in 0..targets.size) {
+                    let target = match (targets[ti]) {
+                        case hm: HashMap<String, Any> => hm
+                        case _ => continue
+                    }
+                    if (let Some(v) <- target.get("POSITION")) {
+                        let data = readAccessorData(getInt(v), accessorsOpt, bufferViewsOpt, loadedBuffers)
+                        if (let Some(d) <- data) { posTargets.add(BufferAttribute(d, 3)) }
+                    }
+                    if (let Some(v) <- target.get("NORMAL")) {
+                        let data = readAccessorData(getInt(v), accessorsOpt, bufferViewsOpt, loadedBuffers)
+                        if (let Some(d) <- data) { normTargets.add(BufferAttribute(d, 3)) }
+                    }
+                }
+                if (posTargets.size == targets.size) {
+                    geom.morphAttributes.add("position", posTargets)
+                }
+                if (normTargets.size == targets.size) {
+                    geom.morphAttributes.add("normal", normTargets)
+                }
+                geom.morphTargetsRelative = true
             }
         }
         return geom

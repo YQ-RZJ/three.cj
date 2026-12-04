@@ -105,7 +105,7 @@ import three.profiler.macros.*
  * @brief[en] Outline post-processing pass
  * @explain[en] Depth-buffer-based edge detection + separable Gaussian blur.
  */
-public class OutlinePass <: Pass & IReleasable {
+public class OutlinePass <: ScenePass {
     /**
      * @brief[zh-cn] 待渲染场景
      *
@@ -221,8 +221,6 @@ public class OutlinePass <: Pass & IReleasable {
     private var _edge2Tex: GfxTextureHandle = GfxTextureHandle.INVALID
 
     // ===== RT 尺寸缓存 =====
-    private var _width: Int64 = 0
-    private var _height: Int64 = 0
     private var _downW: Int64 = 0   // 半分辨率
     private var _downH: Int64 = 0
     private var _quarterW: Int64 = 0   // 1/4 分辨率
@@ -238,9 +236,6 @@ public class OutlinePass <: Pass & IReleasable {
         get() { return this._rtsCreated }
     }
 
-    /** 渲染器引用（render() 时注入；RT 创建/销毁与几何体缓存释放走 renderer 高阶 API） */
-    private var _renderer: Option<ThreeRenderer> = None
-
     // ===== 缓存（选中集合；Object3D 不 Hashable，用 ArrayList 存） =====
     private var _selectionCache: ArrayList<Object3D> = ArrayList<Object3D>()
 
@@ -250,11 +245,6 @@ public class OutlinePass <: Pass & IReleasable {
     private var _edgeDetectionProg: Option<GfxProgramHandle> = None
     private var _separableBlurProg: Option<GfxProgramHandle> = None
     private var _overlayProg: Option<GfxProgramHandle> = None
-
-    // ===== 几何 submit 缓存（参照 SSAO：VB/IB/layout 按 geomId 缓存复用） =====
-    private var _vbCache: HashMap<Int64, GfxVertexBufferHandle> = HashMap<Int64, GfxVertexBufferHandle>()
-    private var _ibCache: HashMap<Int64, GfxIndexBufferHandle> = HashMap<Int64, GfxIndexBufferHandle>()
-    private var _layoutHandleCache: Option<GfxVertexLayoutHandle> = None
 
     // ===== uniform 句柄缓存（逐帧复用，避免每帧 createUniform 的全局锁 + 字符串哈希）=====
     // 逐帧新建 uniform 句柄的开销：createUniform 内部要取全局 bgfxCallMtx
@@ -280,12 +270,7 @@ public class OutlinePass <: Pass & IReleasable {
     // ===== 复用的上传缓冲（逐帧新建原生缓冲会持续泄漏原生内存）=====
     // set_uniform / set_view_transform / set_transform 在调用时即把数据
     // memcpy 进引擎内部缓冲，故同一块内存可安全跨帧复用。
-    // 注：view 与 proj 矩阵必须用两块独立缓冲（set_view_transform 一次读走两者，
-    // 共用一块会让后写覆盖先写）。
-    // vec4 uniform 走基类 Pass._uploadMem / _setVec4Uniform 的槽位复用机制。
-    private var _viewMemStore: Option<PtrArray<Float32>> = None
-    private var _projMemStore: Option<PtrArray<Float32>> = None
-    private var _mtxMemStore: Option<PtrArray<Float32>> = None
+    // view/proj 变换与模型矩阵统一走基类 ScenePass 的槽位复用机制。
     /** 复用的脉冲颜色实例（避免逐帧新建两个 Color 堆对象）。 */
     private let _pulseColor1: Color = Color(1.0, 1.0, 1.0)
     private let _pulseColor2: Color = Color(0.1, 0.04, 0.02)
@@ -329,7 +314,7 @@ public class OutlinePass <: Pass & IReleasable {
         camera: Camera,
         selectedObjects: ArrayList<Object3D>
     ) {
-        super()
+        super(scene, camera)
         this.renderScene = scene
         this.renderCamera = camera
         this.selectedObjects = selectedObjects
@@ -350,8 +335,7 @@ public class OutlinePass <: Pass & IReleasable {
         if (width == this._width && height == this._height && this._rtsCreated) {
             return
         }
-        this._width = width
-        this._height = height
+        super.setSize(width, height)
         this.resolution = Vector2(Float64(width), Float64(height))
         this._downW = width / this.downSampleRatio
         this._downH = height / this.downSampleRatio
@@ -369,42 +353,35 @@ public class OutlinePass <: Pass & IReleasable {
             return
         }
         if (let Some(renderer) <- this._renderer) {
-            let w = UInt16(this._width)
-            let h = UInt16(this._height)
-            let dw = UInt16(this._downW)
-            let dh = UInt16(this._downH)
-            let qw = UInt16(this._quarterW)
-            let qh = UInt16(this._quarterH)
-            let colorFlags: UInt64 = GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP
             let rtFmt = GfxTextureFormat.RGBA8  // outline 用 RGBA8 足够
 
             // mask RT（全分辨率，color + depth attachment）
             // depth attachment 用于遮挡剔除：mask pass 先渲非选中物体深度（depth-only），
             // 再渲选中物体（深度测试 LESS），被非选中物体遮挡的选中部分深度测试失败 → 不写 mask，
             // 描边被遮挡处不显示（prepareMask 的 depthTexture 比较语义）。
-            this._maskTex = renderer.backend.createTexture2D(w, h, false, 1u16, rtFmt, colorFlags, None)
-            this._maskDepthTex = renderer.backend.createTexture2D(w, h, false, 1u16, GfxTextureFormat.D24S8, colorFlags, None)
-            this._maskFB = this._createFBWithDepth(renderer, this._maskTex, this._maskDepthTex)
+            this._maskTex = this.createColorRT(renderer, rtFmt)
+            this._maskDepthTex = this.createDepthRT(renderer)
+            this._maskFB = this.createFrameBufferWithDepth(renderer, this._maskTex, this._maskDepthTex)
 
             // maskDown RT（半分辨率）
-            this._maskDownTex = renderer.backend.createTexture2D(dw, dh, false, 1u16, rtFmt, colorFlags, None)
-            this._maskDownFB = this._createFB(renderer, this._maskDownTex)
+            this._maskDownTex = this.createColorRT(renderer, rtFmt, width: this._downW, height: this._downH)
+            this._maskDownFB = this.createFrameBuffer(renderer, this._maskDownTex)
 
             // blur1 RT（半分辨率）
-            this._blur1Tex = renderer.backend.createTexture2D(dw, dh, false, 1u16, rtFmt, colorFlags, None)
-            this._blur1FB = this._createFB(renderer, this._blur1Tex)
+            this._blur1Tex = this.createColorRT(renderer, rtFmt, width: this._downW, height: this._downH)
+            this._blur1FB = this.createFrameBuffer(renderer, this._blur1Tex)
 
             // blur2 RT（1/4 分辨率）
-            this._blur2Tex = renderer.backend.createTexture2D(qw, qh, false, 1u16, rtFmt, colorFlags, None)
-            this._blur2FB = this._createFB(renderer, this._blur2Tex)
+            this._blur2Tex = this.createColorRT(renderer, rtFmt, width: this._quarterW, height: this._quarterH)
+            this._blur2FB = this.createFrameBuffer(renderer, this._blur2Tex)
 
             // edge1 RT（半分辨率）
-            this._edge1Tex = renderer.backend.createTexture2D(dw, dh, false, 1u16, rtFmt, colorFlags, None)
-            this._edge1FB = this._createFB(renderer, this._edge1Tex)
+            this._edge1Tex = this.createColorRT(renderer, rtFmt, width: this._downW, height: this._downH)
+            this._edge1FB = this.createFrameBuffer(renderer, this._edge1Tex)
 
             // edge2 RT（1/4 分辨率）
-            this._edge2Tex = renderer.backend.createTexture2D(qw, qh, false, 1u16, rtFmt, colorFlags, None)
-            this._edge2FB = this._createFB(renderer, this._edge2Tex)
+            this._edge2Tex = this.createColorRT(renderer, rtFmt, width: this._quarterW, height: this._quarterH)
+            this._edge2FB = this.createFrameBuffer(renderer, this._edge2Tex)
 
             this._rtsCreated = true
             @LogTrace(["OutlinePass", "_createRTs done: mask/depth/maskDown/blur1/blur2/edge1/edge2"])
@@ -419,39 +396,21 @@ public class OutlinePass <: Pass & IReleasable {
             return
         }
         if (let Some(renderer) <- this._renderer) {
-            renderer.backend.destroyFrameBuffer(this._maskFB)
-            renderer.backend.destroyTexture(this._maskTex)
-            renderer.backend.destroyTexture(this._maskDepthTex)
-            renderer.backend.destroyFrameBuffer(this._maskDownFB)
-            renderer.backend.destroyTexture(this._maskDownTex)
-            renderer.backend.destroyFrameBuffer(this._blur1FB)
-            renderer.backend.destroyTexture(this._blur1Tex)
-            renderer.backend.destroyFrameBuffer(this._blur2FB)
-            renderer.backend.destroyTexture(this._blur2Tex)
-            renderer.backend.destroyFrameBuffer(this._edge1FB)
-            renderer.backend.destroyTexture(this._edge1Tex)
-            renderer.backend.destroyFrameBuffer(this._edge2FB)
-            renderer.backend.destroyTexture(this._edge2Tex)
+            this.destroyFrameBuffer(renderer, this._maskFB)
+            this.destroyTexture(renderer, this._maskTex)
+            this.destroyTexture(renderer, this._maskDepthTex)
+            this.destroyFrameBuffer(renderer, this._maskDownFB)
+            this.destroyTexture(renderer, this._maskDownTex)
+            this.destroyFrameBuffer(renderer, this._blur1FB)
+            this.destroyTexture(renderer, this._blur1Tex)
+            this.destroyFrameBuffer(renderer, this._blur2FB)
+            this.destroyTexture(renderer, this._blur2Tex)
+            this.destroyFrameBuffer(renderer, this._edge1FB)
+            this.destroyTexture(renderer, this._edge1Tex)
+            this.destroyFrameBuffer(renderer, this._edge2FB)
+            this.destroyTexture(renderer, this._edge2Tex)
         }
         this._rtsCreated = false
-    }
-
-    /**
-     * 创建单 color attachment 的 frame buffer。
-     */
-    private func _createFB(renderer: ThreeRenderer, colorTex: GfxTextureHandle): GfxFrameBufferHandle {
-        let handles = Array<GfxTextureHandle>(1, { _ => colorTex })
-        let fb = renderer.backend.createFrameBufferFromHandles(handles, true)
-        return fb
-    }
-
-    /**
-     * 创建 color + depth attachment 的 frame buffer。
-     */
-    private func _createFBWithDepth(renderer: ThreeRenderer, colorTex: GfxTextureHandle, depthTex: GfxTextureHandle): GfxFrameBufferHandle {
-        let handles = Array<GfxTextureHandle>(2, { i => if (i == 0) { colorTex } else { depthTex } })
-        let fb = renderer.backend.createFrameBufferFromHandles(handles, true)
-        return fb
     }
 
     /**
@@ -494,6 +453,7 @@ public class OutlinePass <: Pass & IReleasable {
             return
         }
         // 确保 RT 已创建
+        this.ensureRenderSize(renderer)
         if (!this._rtsCreated) {
             this.setSize(this._width, this._height)
         }
@@ -546,134 +506,6 @@ public class OutlinePass <: Pass & IReleasable {
         @LogTrace(["OutlinePass", "render done (7-pass chain)"])
     }
 
-    // ===== 几何 submit 工具（参照 SSAO._createVB/_createIB/_getOrCreateLayout/_setViewTransformFor） =====
-
-    /**
-     * 取共享顶点 layout handle（缓存复用）。
-     */
-    private func _getOrCreateLayout(renderer: ThreeRenderer): GfxVertexLayoutHandle {
-        if (let Some(lh) <- this._layoutHandleCache) {
-            return lh
-        }
-        // 经 renderer.backend.createVertexLayout(attrs) 高阶 API 创建布局句柄（封装 begin/add/end/create 序列）。
-        // _createVB 经 renderer.createVertexBufferFromLayout(handle) 创建顶点缓冲
-        // （renderer 内部从 handle 查回 layout 内存指针，无须接触 CPointer<VertexLayout>）。
-        let handle = renderer.backend.createVertexLayout(this._getLayoutAttrs())
-        this._layoutHandleCache = Some(handle)
-        return handle
-    }
-
-    /** 构建顶点布局属性描述（对齐旧 begin/add/end 序列：position(3) + normal(3) + color(4) + uv(2)） */
-    private func _getLayoutAttrs(): Array<GfxAttributeDesc> {
-        let list = ArrayList<GfxAttributeDesc>()
-        let pos = GfxAttributeDesc(GfxAttrib.Position, 3u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(pos)
-        let normal = GfxAttributeDesc(GfxAttrib.Normal, 3u8, GfxAttribType.Float, normalized: true, asInt: false)
-        list.add(normal)
-        let color = GfxAttributeDesc(GfxAttrib.Color0, 4u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(color)
-        let uv = GfxAttributeDesc(GfxAttrib.TexCoord0, 2u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(uv)
-        return list.toArray()
-    }
-
-    /**
-     * 创建/复用 geometry 的顶点缓冲（按 geomId 缓存）。
-     */
-    private func _createVB(renderer: ThreeRenderer, geom: BufferGeometry): GfxVertexBufferHandle {
-        let geomId = geom.id
-        if (let Some(vb) <- this._vbCache.get(geomId)) {
-            return vb
-        }
-        let posAttrOpt = geom.getAttribute("position")
-        if (let Some(pos) <- posAttrOpt) {
-            let vc = pos.count
-            if (vc == 0) { return GfxVertexBufferHandle.INVALID }
-            let vertStride: Int64 = 12   // position(3) + normal(3) + color(4) + uv(2)
-            let totalFloats = vc * vertStride
-            let data = Array<Float64>(totalFloats, { i => 0.0 })
-            let normAttrOpt = geom.getAttribute("normal")
-            let colAttrOpt = geom.getAttribute("color")
-            let uvAttrOpt = geom.getAttribute("uv")
-            for (vi in 0..vc) {
-                let base = vi * vertStride
-                data[base] = pos.getX(vi)
-                data[base + 1] = pos.getY(vi)
-                data[base + 2] = pos.getZ(vi)
-                if (let Some(na) <- normAttrOpt) {
-                    data[base + 3] = na.getX(vi)
-                    data[base + 4] = na.getY(vi)
-                    data[base + 5] = na.getZ(vi)
-                } else { data[base + 5] = 1.0 }
-                if (let Some(ca) <- colAttrOpt) {
-                    data[base + 6] = ca.getX(vi)
-                    data[base + 7] = ca.getY(vi)
-                    data[base + 8] = ca.getZ(vi)
-                    data[base + 9] = if (ca.itemSize > 3) { ca.getW(vi) } else { 1.0 }
-                } else {
-                    for (j in 0..4) { data[base + 6 + j] = 1.0 }
-                }
-                if (let Some(ua) <- uvAttrOpt) {
-                    data[base + 10] = ua.getX(vi)
-                    data[base + 11] = ua.getY(vi)
-                }
-            }
-            let mem = PtrArray<UInt8>(Int64(totalFloats * 4))
-            _writeFloatsToBytes(mem, data, totalFloats)
-            let layout = this._getOrCreateLayout(renderer)
-            let handle = renderer.backend.createVertexBuffer(layout, mem, 0u16)
-            this._vbCache.add(geomId, handle)
-            return handle
-        } else { return GfxVertexBufferHandle.INVALID }
-    }
-
-    /**
-     * 创建/复用 geometry 的索引缓冲（按 geomId 缓存）。
-     */
-    private func _createIB(renderer: ThreeRenderer, geom: BufferGeometry): GfxIndexBufferHandle {
-        let geomId = geom.id
-        if (let Some(ib) <- this._ibCache.get(geomId)) {
-            return ib
-        }
-        if (let Some(idxAttr) <- geom.index) {
-            let count = idxAttr.count
-            if (count == 0) { return GfxIndexBufferHandle.INVALID }
-            let idxData = Array<UInt16>(count, { i => UInt16(idxAttr.getX(i)) })
-            let mem = PtrArray<UInt8>(Int64(count * 2))
-            _writeUInt16Bytes(mem, idxData, count)
-            let handle = renderer.backend.createIndexBuffer(mem, 0u16)
-            this._ibCache.add(geomId, handle)
-            return handle
-        } else { return GfxIndexBufferHandle.INVALID }
-    }
-
-    /**
-     * 设置 view 的相机变换（view + projection 矩阵）。
-     *
-     * 用 renderer.setViewTransform 高阶 API（自身走 execBgfx 序列化到渲染线程）。
-     */
-    private func _setViewTransformFor(renderer: ThreeRenderer, viewId: UInt16, camera: Camera): Unit {
-        let viewArr = camera.matrixWorldInverse.elements
-        let projArr = camera.projectionMatrix.elements
-        // 复用缓冲：view 与 proj 各一块（set_view_transform 一次读走两者，不能共用）
-        let viewMem = if (let Some(m) <- this._viewMemStore) {
-            m
-        } else {
-            let m = PtrArray<Float32>(16)
-            this._viewMemStore = Some(m)
-            m
-        }
-        let projMem = if (let Some(m) <- this._projMemStore) {
-            m
-        } else {
-            let m = PtrArray<Float32>(16)
-            this._projMemStore = Some(m)
-            m
-        }
-        _writeFloats(viewMem, viewArr, 16)
-        _writeFloats(projMem, projArr, 16)
-        renderer.backend.setViewTransform(viewId, viewMem, projMem)
-    }
 
     /**
      * 判断 mesh 是否在选中缓存中（选中集合含 selectedObjects 及其子 Mesh）。
@@ -720,18 +552,10 @@ public class OutlinePass <: Pass & IReleasable {
             this.setViewport(renderer, viewId, 0u16, 0u16, w, h)
             this.setRenderTarget(renderer, viewId, this._maskFB)
             this.clearRenderTarget(renderer, viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, 0x00000000u32)
-            this._setViewTransformFor(renderer, viewId, this.renderCamera)
-            // 几何提交 API 走 renderer 高阶 API（对齐 SSAOPass._renderNormals）
+            this.setViewTransformFor(renderer, viewId, this.renderCamera)
+            // 几何提交 API 走 renderer 高阶 API（对齐 SSAOPass 基础 pass）
             let renderObjects = renderer.getSceneMeshes(this.renderScene)
-            let layout = this._getOrCreateLayout(renderer)
-            // 复用的变换内存（setTransform 经 execBgfx 同步消费，可安全复用）
-            let mtxMem = if (let Some(m) <- this._mtxMemStore) {
-                m
-            } else {
-                let m = PtrArray<Float32>(16)
-                this._mtxMemStore = Some(m)
-                m
-            }
+            let layout = this.ensureSceneLayout(renderer)
 
             // ===== 第一步：渲非选中物体到 depth attachment（只写 Z，遮挡剔除） =====
             // state 不设 WRITE_RGB/WRITE_A：bgfx 不写颜色，仅深度写入
@@ -740,16 +564,7 @@ public class OutlinePass <: Pass & IReleasable {
             var depthSubmitCnt: Int64 = 0
             for (ro in renderObjects) {
                 if (this._isSelected(ro.mesh)) { continue }
-                let vb = this._createVB(renderer, ro.geometry)
-                if (!vb.isValid) { continue }
-                let mtxArr = ro.worldMatrix.elements
-                _writeFloats(mtxMem, mtxArr, 16)
-                renderer.backend.setTransform(mtxMem, num: 1u16)
-                renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-                let ib = this._createIB(renderer, ro.geometry)
-                if (ib.isValid) {
-                    renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
-                }
+                if (!this.bindSceneMesh(renderer, ro, layout)) { continue }
                 renderer.backend.setState(depthOnlyState, rgba: 0x00000000u32)
                 renderer.backend.submit(viewId, prog, depth: 0u32, blend: 0xFFu8)
                 depthSubmitCnt += 1
@@ -759,16 +574,7 @@ public class OutlinePass <: Pass & IReleasable {
             var submitCnt: Int64 = 0
             for (ro in renderObjects) {
                 if (!this._isSelected(ro.mesh)) { continue }
-                let vb = this._createVB(renderer, ro.geometry)
-                if (!vb.isValid) { continue }
-                let mtxArr = ro.worldMatrix.elements
-                _writeFloats(mtxMem, mtxArr, 16)
-                renderer.backend.setTransform(mtxMem, num: 1u16)
-                renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-                let ib = this._createIB(renderer, ro.geometry)
-                if (ib.isValid) {
-                    renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
-                }
+                if (!this.bindSceneMesh(renderer, ro, layout)) { continue }
                 // 深度测试 LESS：被非选中物体（第一步已写深度）遮挡的选中片元测试失败 → mask 不写
                 let state: UInt64 = GfxState.WRITE_RGB | GfxState.WRITE_A |
                                     GfxState.WRITE_Z | GfxState.DEPTH_TEST_LESS |
@@ -1087,13 +893,8 @@ public class OutlinePass <: Pass & IReleasable {
         this._edgeDetectionProg = None
         this._separableBlurProg = None
         this._overlayProg = None
-        // 释放共享顶点布局句柄（_getOrCreateLayout 经 renderer.createVertexLayout 创建）
-        if (let Some(renderer) <- this._renderer && let Some(lh) <- this._layoutHandleCache) {
-            renderer.backend.destroyVertexLayout(lh)
-            this._layoutHandleCache = None
-        }
-        // 必须经 _disposePassUniforms() 释放，否则 composer 重建/切换后句柄泄漏（同 SMAA 修复点①）。
-        this._disposePassUniforms()
+        // 场景几何体缓存与基类 uniform 缓存由基类统一释放。
+        let _ = super.release()
         return true
     }
 }

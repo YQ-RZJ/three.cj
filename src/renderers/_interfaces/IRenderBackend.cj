@@ -295,6 +295,14 @@ public interface IRenderBackend <: IReleasable {
     /** 创建计算程序。 */
     func createComputeProgram(csh: GfxShaderHandle, destroyShaders: Bool): GfxProgramHandle
 
+    /**
+     * 由计算着色器源码创建（或复用缓存的）计算程序。
+     * 后端负责按 源码 + defines + profile 组成的键编译并缓存程序；编译失败返回
+     * INVALID 句柄（不抛异常）。设计原因：源码编译依赖后端着色器编译链，抽象层
+     * （Renderer）不得直接依赖具体后端导入，故以本方法作为编译入口。
+     */
+    func createComputeProgramFromSource(source: String, defines: Array<String>): GfxProgramHandle
+
     /** 销毁程序。 */
     func destroyProgram(h: GfxProgramHandle): Unit
 
@@ -378,6 +386,49 @@ public interface IRenderBackend <: IReleasable {
     /** 提交计算调度。 */
     func dispatch(viewId: UInt16, program: GfxProgramHandle, numX: UInt32, numY: UInt32, numZ: UInt32, flags!: UInt8): Unit
 
+    // ========================================================================
+    // ===== 域 7b：计算存储缓冲（storage buffer） =====
+    // ========================================================================
+    //
+    // 存储缓冲按 bgfx compute 约定以"顶点缓冲"承载（bgfx 官方 compute 例程同款）。
+    // D3D11 后端为顶点缓冲创建的 UAV 格式为 R32G32B32A32_FLOAT（stride 16），故
+    // 计算着色器端按 vec4/float4 数组访问；数据字节数须为 16 的整数倍。
+    // readOnly=true 用 COMPUTE_READ 创建（只读 SRV）；否则用 COMPUTE_READ_WRITE
+    // 创建（同时具备 SRV 与 UAV，可读可写并可回读）。
+
+    /** 创建存储缓冲（readOnly=true 用 COMPUTE_READ，否则 COMPUTE_READ_WRITE）。 */
+    func createStorageBuffer(data: PtrArray<UInt8>, readOnly: Bool): GfxVertexBufferHandle
+
+    /**
+     * 更新存储缓冲内容；返回更新后的句柄。
+     * 后端静态缓冲不支持原地更新，实现以销毁重建返回新句柄；调用方须用返回值
+     * 替换旧句柄。
+     */
+    func updateStorageBuffer(handle: GfxVertexBufferHandle, data: PtrArray<UInt8>,
+        readOnly: Bool): GfxVertexBufferHandle
+
+    /** 销毁存储缓冲。 */
+    func destroyStorageBuffer(handle: GfxVertexBufferHandle, readOnly: Bool): Unit
+
+    /** 绑定存储缓冲到计算槽位（stage 从 0 起；access 取值与 GfxAccess.value() 一致：0=Read、1=Write、2=ReadWrite）。 */
+    func setComputeStorageBuffer(stage: UInt8, handle: GfxVertexBufferHandle, access: UInt8, readOnly: Bool): Unit
+
+    /**
+     * 绑定间接绘制缓冲到计算槽位（stage 从 0 起，与存储缓冲共用同一 stage 空间）。
+     * 计算着色器据此写入 draw 参数；实现按 ReadWrite 访问绑定，使 GPU 侧可写入。
+     */
+    func setComputeIndirectBuffer(stage: UInt8, handle: GfxIndirectBufferHandle): Unit
+
+    /** 提交计算调度（主线程非 encoder 路径）。 */
+    func dispatchCompute(program: GfxProgramHandle, x: UInt32, y: UInt32, z: UInt32): Unit
+
+    /**
+     * 回读存储缓冲到 CPU（out 容量须 ≥ 缓冲字节数）。
+     * 返回数据就绪的帧序号（0 表示失败）。实现内部推进渲染帧直至回读完成，
+     * 故方法返回时 out 已可安全读取。
+     */
+    func readStorageBuffer(handle: GfxVertexBufferHandle, readOnly: Bool, out: PtrArray<UInt8>): UInt32
+
     /** 丢弃当前 draw 的指定状态组（性能提示）。 */
     func discard(flags: UInt8): Unit
 
@@ -425,6 +476,34 @@ public interface IRenderBackend <: IReleasable {
     /** 在调试文本覆盖层绘制图像（8bit 每像素）。 */
     func dbgTextImage(x: UInt16, y: UInt16, w: UInt16, h: UInt16,
         data: PtrArray<UInt8>, pitch: UInt16): Unit
+
+    // ========================================================================
+    // ===== 域 10：预处理 pass 输出绑定（preprocessing 机制） =====
+    // ========================================================================
+    //
+    // 预处理 pass（PreProcessingPipeline 注册的 pass）把自身产物（纹理 / vec4 参数）
+    // 登记到某个主视（viewId）上；主 pass 逐 draw 时由后端自动绑定到自定义着色器。
+    // 这样任意预 pass（场景深度、法线、速度、遮罩等）都能解耦地接入渲染管线，
+    // 无需后端了解每种 pass 的语义。
+    //
+    // 绑定只在自定义着色器材质（ShaderMaterial/RawShaderMaterial）draw 时生效，
+    // 避免覆盖标准材质的同名/同 stage 内置 sampler（如 normalMap）。
+
+    /** 登记某主视的预处理纹理（逐 draw 绑定到自定义着色器 sampler）。 */
+    func setViewPrePassTexture(viewId: UInt16, samplerName: String, stage: UInt8,
+        texture: GfxTextureHandle, flags: UInt32): Unit
+
+    /** 登记某主视的预处理 vec4 uniform（逐 draw 绑定时写入）。 */
+    func setViewPrePassVec4(viewId: UInt16, uniformName: String, x: Float64, y: Float64, z: Float64, w: Float64): Unit
+
+    /** 清空某主视的全部预处理绑定（每帧预 pass 执行前调用，清除过期产物）。 */
+    func clearViewPrePassBindings(viewId: UInt16): Unit
+
+    /** 取某主视已登记的预处理纹理（未登记返回 None）；供后处理等下游 pass 复用预 pass 产物。 */
+    func getViewPrePassTexture(viewId: UInt16, samplerName: String): ?GfxTextureHandle
+
+    /** 取某主视已登记的预处理 vec4（未登记返回 None）。 */
+    func getViewPrePassVec4(viewId: UInt16, uniformName: String): ?(Float64, Float64, Float64, Float64)
 
     // ========================================================================
     // ===== encoder 受控获取口（多线程提交逃生舱的内部形态） =====

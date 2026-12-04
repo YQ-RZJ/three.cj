@@ -215,6 +215,7 @@ private func _ensureBindingRegistered(): Unit {
     _registerBinding("three.animation.offline.TrackBuilder") {vm => installTrackBuilder(vm)}
     _registerBinding("three.animation.offline.AdditiveAnimationBuilder") {vm => installAdditiveAnimationBuilder(vm)}
     _registerBinding("three.animation.offline.RawAnimationUtils") {vm => installRawAnimationUtils(vm)}
+    _registerBinding("three.animation.offline.GltfImportAdapter") {vm => installGltfImportAdapter(vm)}
     // —— three.animation.skeletal（骨骼动画数据） ——
     _registerBinding("three.animation.skeletal.JointTrack") {vm => installJointTrack(vm)}
     _registerBinding("three.animation.skeletal.SkeletalAnimationData") {vm => installSkeletalAnimationData(vm)}
@@ -692,6 +693,7 @@ private func _ensureBindingRegistered(): Unit {
     _registerBinding("three.renderers.materials.PcfVizMaterial") {vm => installPcfVizMaterial(vm)}
     _registerBinding("three.renderers.materials.LightDirMaterial") {vm => installLightDirMaterial(vm)}
     _registerBinding("three.renderers.materials.DepthVizMaterial") {vm => installDepthVizMaterial(vm)}
+    _registerBinding("three.renderers.materials.SamplerBinding") {vm => installSamplerBinding(vm)}
     // —— three.renderers.cameras（相机族） ——
     _registerBinding("three.renderers.cameras.Camera") {vm => installCamera(vm)}
     _registerBinding("three.renderers.cameras.PerspectiveCamera") {vm => installPerspectiveCamera(vm)}
@@ -742,6 +744,18 @@ private func _ensureBindingRegistered(): Unit {
     _registerBinding("three.renderers.common.ComputeInfo") {vm => installComputeInfo(vm)}
     _registerBinding("three.renderers.common.MemoryInfo") {vm => installMemoryInfo(vm)}
     _registerBinding("three.renderers.common.Constants") {vm => installrenderersConstants(vm)}
+    // —— three.renderers.common（GPU 计算：存储缓冲 / 计算管线 / 计算绑定） ——
+    _registerBinding("three.renderers.common.StorageBuffer") {vm => installStorageBuffer(vm)}
+    _registerBinding("three.renderers.common.StorageBufferAttribute") {vm => installStorageBufferAttribute(vm)}
+    _registerBinding("three.renderers.common.ComputePipeline") {vm => installComputePipeline(vm)}
+    _registerBinding("three.renderers.common.ComputeBinding") {vm => installComputeBinding(vm)}
+    _registerBinding("three.renderers.common.StorageTexture") {vm => installStorageTexture(vm)}
+    _registerBinding("three.renderers.common.ComputeTextureBinding") {vm => installComputeTextureBinding(vm)}
+    // —— three.renderers.common（GPU 顶点流：compute 写入的实例数据） ——
+    _registerBinding("three.renderers.common.GpuVertexAttribute") {vm => installGpuVertexAttribute(vm)}
+    _registerBinding("three.renderers.common.GpuVertexStream") {vm => installGpuVertexStream(vm)}
+    // —— three.renderers.common（GPU 间接绘制：compute 写入的 draw 参数） ——
+    _registerBinding("three.renderers.common.IndirectBuffer") {vm => installIndirectBuffer(vm)}
     // —— three.renderers.shaders（自定义着色器工具） ——
     _registerBinding("three.renderers.shaders.ShaderChunks") {vm => installShaderChunks(vm)}
     _registerBinding("three.renderers.shaders.ShaderVariant") {vm => installShaderVariant(vm)}
@@ -797,6 +811,7 @@ private func _ensureBindingRegistered(): Unit {
     _registerBinding("three.renderers.xr.XRDepthSensing") {vm => installXRDepthSensing(vm)}
     // —— three.renderers.postprocessing（后处理链） ——
     _registerBinding("three.renderers.postprocessing.Pass") {vm => installPass(vm)}
+    _registerBinding("three.renderers.postprocessing.ScenePass") {vm => installScenePass(vm)}
     _registerBinding("three.renderers.postprocessing.EffectComposer") {vm => installEffectComposer(vm)}
     _registerBinding("three.renderers.postprocessing.FullScreenQuad") {vm => installFullScreenQuad(vm)}
     _registerBinding("three.renderers.postprocessing.RenderPass") {vm => installRenderPass(vm)}
@@ -830,6 +845,13 @@ private func _ensureBindingRegistered(): Unit {
     _registerBinding("three.renderers.postprocessing.UnrealBloomPass") {vm => installUnrealBloomPass(vm)}
     _registerBinding("three.renderers.postprocessing.VolumeCloudPass") {vm => installVolumeCloudPass(vm)}
     _registerBinding("three.renderers.postprocessing.PostProcessingShaders") {vm => installPostProcessingShaders(vm)}
+    // —— three.renderers.preprocessing（预处理链） ——
+    _registerBinding("three.renderers.preprocessing.PreProcessingPass") {vm => installPreProcessingPass(vm)}
+    _registerBinding("three.renderers.preprocessing.PreProcessingPipeline") {vm => installPreProcessingPipeline(vm)}
+    _registerBinding("three.renderers.preprocessing.PreProcessingShaders") {vm => installPreProcessingShaders(vm)}
+    _registerBinding("three.renderers.preprocessing.SceneColorCapture") {vm => installSceneColorCapture(vm)}
+    _registerBinding("three.renderers.preprocessing.SceneDepthPrePass") {vm => installSceneDepthPrePass(vm)}
+    _registerBinding("three.renderers.preprocessing.SceneNormalsPrePass") {vm => installSceneNormalsPrePass(vm)}
 }
 
 /**
@@ -905,6 +927,27 @@ public class LuaBindingFactory {
             }
         }
         return done
+    }
+
+    /**
+     * @brief[zh-cn] 登记外部包提供的绑定安装函数（插件/扩展）
+     * @explain[zh-cn] 供独立插件把自己的绑定接入统一工厂：先确保内置绑定已登记，再写入同一注册表。
+     * 之后 `installAll` / `install` / `installPackage` / `boundClasses` 均覆盖这些绑定。
+     * 重复登记同名键等价于更新安装函数，不抛异常。
+     * @param[zh-cn] name 绑定类全名（Lua 侧类表路径，建议以 `three.` 开头，如 `three.efk.EfkManager`）
+     * @param[zh-cn] fn   安装函数（接收目标 LuaVM）
+     *
+     * @brief[en] Registers a binding install function supplied by an external package (plugin/extension)
+     * @explain[en] Lets standalone plugins plug their bindings into the unified factory: ensures the built-in
+     * bindings are registered first, then writes into the same registry. Afterwards `installAll` / `install` /
+     * `installPackage` / `boundClasses` all cover them. Re-registering the same key updates the function and
+     * does not throw.
+     * @param[en] name Full bound class name (Lua class path; `three.` prefix recommended, e.g. `three.efk.EfkManager`)
+     * @param[en] fn   The install function (takes the target LuaVM)
+     */
+    public static func registerExternal(name: String, fn: (LuaVM) -> Unit): Unit {
+        _ensureBindingRegistered()
+        _registerBinding(name, fn)
     }
 
     /**

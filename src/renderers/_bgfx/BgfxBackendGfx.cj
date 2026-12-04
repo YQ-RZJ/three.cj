@@ -177,9 +177,11 @@ extend BgfxBackend {
                     initParams.swapChain.nwh = intToCPointer(hwnd)
                     unsafe { initPtr.write(initParams) }
                     var ok = bgfx.bgfx_init_cj(initPtr)
-                    if (!ok && initParams.`type` != 0u32) {
-                        // 失败降级：强制自动选择渲染器类型后重试
-                        initParams.`type` = 0u32
+                    if (!ok && initParams.`type` != bgfx.RendererType.Count.value()) {
+                        // 失败降级：改为"自动选择"后重试。注意 0 是 Noop（空渲染器，
+                        // 无真实设备且会返回成功），自动选择须用 RendererType.Count(11)，
+                        // 否则 headless 下 D3D11 失败会静默降级为 Noop 并谎报初始化成功。
+                        initParams.`type` = bgfx.RendererType.Count.value()
                         unsafe { initPtr.write(initParams) }
                         ok = bgfx.bgfx_init_cj(initPtr)
                     }
@@ -196,7 +198,18 @@ extend BgfxBackend {
 
     /** 关闭后端并释放全部设备资源；随后停止命令线程（与渲染器释放序列一致：先同步关机、后停线程）。 */
     public func shutdown(): Unit {
-        gfxBackendExec.execSync({=> bgfx.bgfx_shutdown_cj()})
+        gfxBackendExec.execSync({
+            =>
+                // 计算程序缓存由引擎持有，须在 bgfx_shutdown 前显式销毁
+                gfxComputePrograms.clearAndDestroy()
+                // 仅在确实初始化成功后才调用 bgfx_shutdown：初始化失败（如 headless
+                // 下所有后端均不可用）时 bgfx 上下文可能未建立，调用关机不安全。
+                if (this.initialized) {
+                    bgfx.bgfx_shutdown_cj()
+                }
+                // 标记后端已关机：存储缓冲等资源在关机后不再触碰 bgfx
+                this.initialized = false
+        })
         gfxBackendExec.stopThread()
     }
 

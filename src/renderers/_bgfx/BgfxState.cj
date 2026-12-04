@@ -658,19 +658,21 @@ public class BgfxState {
             bda = blendDst
         }
 
-        if (currentBlendEquation.getOrThrow() != blendEquation || currentBlendEquationAlpha.getOrThrow() != bea) {
-            currentBlendEquation = Some(blendEquation)
-            currentBlendEquationAlpha = Some(bea)
-        }
+        let equationChanged = currentBlendEquation.getOrThrow() != blendEquation ||
+            currentBlendEquationAlpha.getOrThrow() != bea
+        currentBlendEquation = Some(blendEquation)
+        currentBlendEquationAlpha = Some(bea)
 
-        if (currentBlendSrc.getOrThrow() != blendSrc || currentBlendDst.getOrThrow() != blendDst ||
+        if (equationChanged || currentBlendSrc.getOrThrow() != blendSrc || currentBlendDst.getOrThrow() != blendDst ||
             currentBlendSrcAlpha.getOrThrow() != bsa || currentBlendDstAlpha.getOrThrow() != bda) {
             currentBlendSrc = Some(blendSrc)
             currentBlendDst = Some(blendDst)
             currentBlendSrcAlpha = Some(bsa)
             currentBlendDstAlpha = Some(bda)
             // 更新混合状态
-            let blendState = BgfxConstants.convertBlendFunc(blendSrc, blendDst, bsa, bda)
+            let blendState = BgfxConstants.convertBlendFunc(blendSrc, blendDst, bsa, bda) |
+                BgfxConstants.convertBlendEquation(blendEquation) |
+                BgfxConstants.convertBlendEquationAlpha(bea)
             currentState = (currentState & 0xFFFFFFFF00000000u64) | blendState
         }
 

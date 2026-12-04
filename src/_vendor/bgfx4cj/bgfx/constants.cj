@@ -109,6 +109,8 @@ public const STATE_BLEND_EQUATION_MIN: UInt64 = 0x0000000030000000
 public const STATE_BLEND_EQUATION_MAX: UInt64 = 0x0000000040000000
 /** @brief 混合方程位偏移 */
 public const STATE_BLEND_EQUATION_SHIFT: UInt64 = 28
+/** @brief 混合方程（Alpha 通道）位偏移，RGB 方程 3 位字段之后 */
+public const STATE_BLEND_EQUATION_ALPHA_SHIFT: UInt64 = 31
 /** @brief 混合方程位掩码 */
 public const STATE_BLEND_EQUATION_MASK: UInt64 = 0x00000003F0000000
 

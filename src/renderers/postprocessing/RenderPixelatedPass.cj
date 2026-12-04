@@ -126,7 +126,7 @@ import three.profiler.macros.*
  *         composite (pixelated, edge detection + upscale sampling).
  * pixelSize/normalEdgeStrength/depthEdgeStrength 以 public 字段暴露，运行时修改字段 → render() 内每帧同步到 bgfx uniform。
  */
-public class RenderPixelatedPass <: Pass & IReleasable {
+public class RenderPixelatedPass <: ScenePass {
     /**
      * 像素尺寸（每个输出像素对应的低分辨率像素数，如 6 → 1/6 分辨率）。
      */
@@ -141,16 +141,6 @@ public class RenderPixelatedPass <: Pass & IReleasable {
      * 深度边缘强度 [0,1]。
      */
     public var depthEdgeStrength: Float64
-
-    /** 待渲场景 */
-    private var _scene: Option<Scene> = None
-
-    /** 相机 */
-    private var _camera: Option<Camera> = None
-
-    /** 全分辨率尺寸 */
-    private var _width: Int64 = 0
-    private var _height: Int64 = 0
 
     /** 低分辨率尺寸（width/pixelSize, height/pixelSize） */
     private var _renderWidth: Int64 = 0
@@ -187,25 +177,11 @@ public class RenderPixelatedPass <: Pass & IReleasable {
 
     // ===== shader 编译状态 =====
 
-    /** aodepth shader 是否已编译 */
-    private var _depthCompiled: Bool = false
-
-    /** normal shader 是否已编译 */
-    private var _normalCompiled: Bool = false
-
     /** pixelated shader 是否已编译 */
     private var _pixelatedCompiled: Bool = false
 
     /** pixelated program handle 缓存 */
     private var _pixelatedProg: Option<GfxProgramHandle> = None
-
-    // ===== 场景几何体缓存（对齐 SSRPass._createVB/_createIB 模式） =====
-    private var _vbCache: HashMap<Int64, GfxVertexBufferHandle> = HashMap<Int64, GfxVertexBufferHandle>()
-    private var _ibCache: HashMap<Int64, GfxIndexBufferHandle> = HashMap<Int64, GfxIndexBufferHandle>()
-    private var _layoutHandleCache: Option<GfxVertexLayoutHandle> = None
-
-    /** 渲染器引用（render() 时缓存，dispose/_destroyRTs 经其高阶 API 销毁资源） */
-    private var _renderer: Option<ThreeRenderer> = None
 
     /**
      * 分配给本 pass 的 bgfx view ID 段。
@@ -236,10 +212,8 @@ public class RenderPixelatedPass <: Pass & IReleasable {
         normalEdgeStrength!: Float64 = 0.3,
         depthEdgeStrength!: Float64 = 0.4
     ) {
-        super()
+        super(scene, camera)
         this.pixelSize = pixelSize
-        this._scene = Some(scene)
-        this._camera = Some(camera)
         this.normalEdgeStrength = normalEdgeStrength
         this.depthEdgeStrength = depthEdgeStrength
         // needsSwap=true（Pass 基类默认）
@@ -263,8 +237,7 @@ public class RenderPixelatedPass <: Pass & IReleasable {
             Int64(width / this.pixelSize) != this._renderWidth ||
             Int64(height / this.pixelSize) != this._renderHeight) {
             this._destroyRTs()
-            this._width = width
-            this._height = height
+            super.setSize(width, height)
             this._renderWidth = Int64(width / this.pixelSize)
             this._renderHeight = Int64(height / this.pixelSize)
             @LogTrace(["pixelated", "setSize: ${width}x${height} → render ${this._renderWidth}x${this._renderHeight}" +
@@ -299,78 +272,49 @@ public class RenderPixelatedPass <: Pass & IReleasable {
 
         @LogTrace(["pixelated", "_ensureRTs: creating low-res RTs ${this._renderWidth}x${this._renderHeight}"])
 
+        // 低分辨率 RT 统一使用点采样（最近邻），避免放大插值
+        let pointFlags: UInt64 = GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP |
+            GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT
+        let rtW = this._renderWidth
+        let rtH = this._renderHeight
+
         // beauty RT：RGBA16F（HalfFloatType）+ D24 depth attachment
-        let beautyTex = renderer.backend.createTexture2D(
-            UInt16(this._renderWidth), UInt16(this._renderHeight), false, 1u16,
-            GfxTextureFormat.RGBA16F,
-            GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-            None)
+        let beautyTex = this.createColorRT(renderer, GfxTextureFormat.RGBA16F, flags: pointFlags, width: rtW, height: rtH)
         this._beautyTex = beautyTex
-        let beautyDepthTex = renderer.backend.createTexture2D(
-            UInt16(this._renderWidth), UInt16(this._renderHeight), false, 1u16,
-            GfxTextureFormat.D24S8,
-            GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-            None)
+        let beautyDepthTex = this.createDepthRT(renderer, flags: pointFlags, width: rtW, height: rtH)
         this._beautyDepthTex = beautyDepthTex
-        this._beautyFB = this._createFBWithDepth(renderer, beautyTex, beautyDepthTex)
+        this._beautyFB = this.createFrameBufferWithDepth(renderer, beautyTex, beautyDepthTex)
         @LogTrace(["pixelated", "  beautyFB created: beautyTex=${beautyTex.idx} beautyDepthTex=${beautyDepthTex.idx}"])
 
         // 深度 RT：RGBA32F（存 NDC 深度 gl_FragCoord.z）+ D24 depth attachment
-        let depthTex = renderer.backend.createTexture2D(
-            UInt16(this._renderWidth), UInt16(this._renderHeight), false, 1u16,
-            GfxTextureFormat.RGBA32F,
-            GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-            None)
+        let depthTex = this.createColorRT(renderer, GfxTextureFormat.RGBA32F, flags: pointFlags, width: rtW, height: rtH)
         this._depthTex = depthTex
-        let depthDepthTex = renderer.backend.createTexture2D(
-            UInt16(this._renderWidth), UInt16(this._renderHeight), false, 1u16,
-            GfxTextureFormat.D24S8,
-            GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-            None)
+        let depthDepthTex = this.createDepthRT(renderer, flags: pointFlags, width: rtW, height: rtH)
         this._depthDepthTex = depthDepthTex
-        this._depthFB = this._createFBWithDepth(renderer, depthTex, depthDepthTex)
+        this._depthFB = this.createFrameBufferWithDepth(renderer, depthTex, depthDepthTex)
         @LogTrace(["pixelated", "  depthFB created: depthTex=${depthTex.idx} depthDepthTex=${depthDepthTex.idx}"])
 
         // 法线 RT：RGBA16F（0.5+0.5 编码 view 空间法线）+ D24 depth attachment
-        let normalTex = renderer.backend.createTexture2D(
-            UInt16(this._renderWidth), UInt16(this._renderHeight), false, 1u16,
-            GfxTextureFormat.RGBA16F,
-            GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-            None)
+        let normalTex = this.createColorRT(renderer, GfxTextureFormat.RGBA16F, flags: pointFlags, width: rtW, height: rtH)
         this._normalTex = normalTex
-        let normalDepthTex = renderer.backend.createTexture2D(
-            UInt16(this._renderWidth), UInt16(this._renderHeight), false, 1u16,
-            GfxTextureFormat.D24S8,
-            GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-            None)
+        let normalDepthTex = this.createDepthRT(renderer, flags: pointFlags, width: rtW, height: rtH)
         this._normalDepthTex = normalDepthTex
-        this._normalFB = this._createFBWithDepth(renderer, normalTex, normalDepthTex)
+        this._normalFB = this.createFrameBufferWithDepth(renderer, normalTex, normalDepthTex)
         @LogTrace(["pixelated", "  normalFB created: normalTex=${normalTex.idx} normalDepthTex=${normalDepthTex.idx}"])
-    }
-
-    /** 创建带 depth attachment 的 frame buffer（color + depth 两纹理）。handle 顺序：[0]=color, [1]=depth */
-    private func _createFBWithDepth(renderer: ThreeRenderer, colorTex: GfxTextureHandle, depthTex: GfxTextureHandle): GfxFrameBufferHandle {
-        let handles = Array<GfxTextureHandle>(2, { i => if (i == 0) { colorTex } else { depthTex } })
-        let fb = renderer.backend.createFrameBufferFromHandles(handles, true)
-        return fb
     }
 
     /** 销毁全部低分辨率 RT（setSize 重建或 dispose 时调用） */
     private func _destroyRTs(): Unit {
         if (let Some(renderer) <- this._renderer) {
-            let beautyFB = this._beautyFB; let depthFB = this._depthFB; let normalFB = this._normalFB
-            let beautyTex = this._beautyTex; let beautyDepthTex = this._beautyDepthTex
-            let depthTex = this._depthTex; let depthDepthTex = this._depthDepthTex
-            let normalTex = this._normalTex; let normalDepthTex = this._normalDepthTex
-            if (beautyFB.isValid) { renderer.backend.destroyFrameBuffer(beautyFB) }
-            if (depthFB.isValid) { renderer.backend.destroyFrameBuffer(depthFB) }
-            if (normalFB.isValid) { renderer.backend.destroyFrameBuffer(normalFB) }
-            if (beautyTex.isValid) { renderer.backend.destroyTexture(beautyTex) }
-            if (beautyDepthTex.isValid) { renderer.backend.destroyTexture(beautyDepthTex) }
-            if (depthTex.isValid) { renderer.backend.destroyTexture(depthTex) }
-            if (depthDepthTex.isValid) { renderer.backend.destroyTexture(depthDepthTex) }
-            if (normalTex.isValid) { renderer.backend.destroyTexture(normalTex) }
-            if (normalDepthTex.isValid) { renderer.backend.destroyTexture(normalDepthTex) }
+            this.destroyFrameBuffer(renderer, this._beautyFB)
+            this.destroyFrameBuffer(renderer, this._depthFB)
+            this.destroyFrameBuffer(renderer, this._normalFB)
+            this.destroyTexture(renderer, this._beautyTex)
+            this.destroyTexture(renderer, this._beautyDepthTex)
+            this.destroyTexture(renderer, this._depthTex)
+            this.destroyTexture(renderer, this._depthDepthTex)
+            this.destroyTexture(renderer, this._normalTex)
+            this.destroyTexture(renderer, this._normalDepthTex)
             this._beautyFB = GfxFrameBufferHandle.INVALID
             this._depthFB = GfxFrameBufferHandle.INVALID
             this._normalFB = GfxFrameBufferHandle.INVALID
@@ -381,110 +325,6 @@ public class RenderPixelatedPass <: Pass & IReleasable {
             this._normalTex = GfxTextureHandle.INVALID
             this._normalDepthTex = GfxTextureHandle.INVALID
         }
-    }
-
-    // ===== 场景几何体缓存（对齐 SSRPass/_renderDepth 范式） =====
-
-    private func _getOrCreateLayout(renderer: ThreeRenderer): GfxVertexLayoutHandle {
-        if (let Some(lh) <- this._layoutHandleCache) {
-            return lh
-        }
-        // 经 renderer.backend.createVertexLayout(attrs) 高阶 API 创建布局句柄（封装 begin/add/end/create 序列）。
-        // _createVB 经 renderer.createVertexBufferFromLayout(handle) 创建顶点缓冲
-        // （renderer 内部从 handle 查回 layout 内存指针，无须接触 CPointer<VertexLayout>）。
-        let handle = renderer.backend.createVertexLayout(this._getLayoutAttrs())
-        this._layoutHandleCache = Some(handle)
-        return handle
-    }
-
-    /** 构建顶点布局属性描述（对齐旧 begin/add/end 序列：position(3) + normal(3) + color(4) + uv(2)） */
-    private func _getLayoutAttrs(): Array<GfxAttributeDesc> {
-        let list = ArrayList<GfxAttributeDesc>()
-        let pos = GfxAttributeDesc(GfxAttrib.Position, 3u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(pos)
-        let normal = GfxAttributeDesc(GfxAttrib.Normal, 3u8, GfxAttribType.Float, normalized: true, asInt: false)
-        list.add(normal)
-        let color = GfxAttributeDesc(GfxAttrib.Color0, 4u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(color)
-        let uv = GfxAttributeDesc(GfxAttrib.TexCoord0, 2u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(uv)
-        return list.toArray()
-    }
-
-    private func _createVB(renderer: ThreeRenderer, geom: BufferGeometry): GfxVertexBufferHandle {
-        let geomId = geom.id
-        if (let Some(vb) <- this._vbCache.get(geomId)) {
-            return vb
-        }
-        let posAttrOpt = geom.getAttribute("position")
-        if (let Some(pos) <- posAttrOpt) {
-            let vc = pos.count
-            if (vc == 0) { return GfxVertexBufferHandle.INVALID }
-            // position(3) + normal(3) + color(4) + uv(2) = 12 floats
-            let vertStride: Int64 = 12
-            let totalFloats = vc * vertStride
-            let data = Array<Float64>(totalFloats, { i => 0.0 })
-            let normAttrOpt = geom.getAttribute("normal")
-            let colAttrOpt = geom.getAttribute("color")
-            let uvAttrOpt = geom.getAttribute("uv")
-            for (vi in 0..vc) {
-                let base = vi * vertStride
-                data[base] = pos.getX(vi)
-                data[base + 1] = pos.getY(vi)
-                data[base + 2] = pos.getZ(vi)
-                if (let Some(na) <- normAttrOpt) {
-                    data[base + 3] = na.getX(vi)
-                    data[base + 4] = na.getY(vi)
-                    data[base + 5] = na.getZ(vi)
-                } else { data[base + 5] = 1.0 }
-                if (let Some(ca) <- colAttrOpt) {
-                    data[base + 6] = ca.getX(vi)
-                    data[base + 7] = ca.getY(vi)
-                    data[base + 8] = ca.getZ(vi)
-                    data[base + 9] = if (ca.itemSize > 3) { ca.getW(vi) } else { 1.0 }
-                } else {
-                    for (j in 0..4) { data[base + 6 + j] = 1.0 }
-                }
-                if (let Some(ua) <- uvAttrOpt) {
-                    data[base + 10] = ua.getX(vi)
-                    data[base + 11] = ua.getY(vi)
-                }
-            }
-            let mem = PtrArray<UInt8>(Int64(totalFloats * 4))
-            _writeFloatsToBytes(mem, data, totalFloats)
-            let layout = this._getOrCreateLayout(renderer)
-            let handle = renderer.backend.createVertexBuffer(layout, mem, 0u16)
-            this._vbCache.add(geomId, handle)
-            return handle
-        } else { return GfxVertexBufferHandle.INVALID }
-    }
-
-    private func _createIB(renderer: ThreeRenderer, geom: BufferGeometry): GfxIndexBufferHandle {
-        let geomId = geom.id
-        if (let Some(ib) <- this._ibCache.get(geomId)) {
-            return ib
-        }
-        if (let Some(idxAttr) <- geom.index) {
-            let count = idxAttr.count
-            if (count == 0) { return GfxIndexBufferHandle.INVALID }
-            let idxData = Array<UInt16>(count, { i => UInt16(idxAttr.getX(i)) })
-            let mem = PtrArray<UInt8>(Int64(count * 2))
-            _writeUInt16Bytes(mem, idxData, count)
-            let handle = renderer.backend.createIndexBuffer(mem, 0u16)
-            this._ibCache.add(geomId, handle)
-            return handle
-        } else { return GfxIndexBufferHandle.INVALID }
-    }
-
-    /** 设置 view transform（view=matrixWorldInverse, proj=projectionMatrix，对齐 SSRPass） */
-    private func _setViewTransformFor(renderer: ThreeRenderer, viewId: UInt16, camera: Camera): Unit {
-        // 复用基类上传缓冲槽位：原实现每帧 3 次调用各新建 2 个 Array(16) + 2 块原生上传缓冲。
-        // 槽位隔离：12=view，13=proj。
-        let viewMem = this._uploadMem(12, 64u32)
-        let projMem = this._uploadMem(13, 64u32)
-        _writeFloats(viewMem, camera.matrixWorldInverse.elements, 16)
-        _writeFloats(projMem, camera.projectionMatrix.elements, 16)
-        renderer.backend.setViewTransform(viewId, viewMem, projMem)
     }
 
     // ===== shader 编译 =====
@@ -508,201 +348,6 @@ public class RenderPixelatedPass <: Pass & IReleasable {
         }
     }
 
-    // ===== 子 pass =====
-
-    /**
-     * beauty pass：场景渲染到低分辨率 beauty RT。
-     * 用 normal shader 渲场景（含材质语义近似；bgfx 自建几何 + u_model 变换）。
-     * 注：bgfx 侧无 per-mesh 材质 override 路径，beauty 用 normal shader 渲出
-     * 明度/色彩信息（法线编码），像素化风格下视觉等价（边缘检测靠 depth/normal）。
-     */
-    private func _renderBeauty(renderer: ThreeRenderer, scene: Scene, camera: Camera, viewId: UInt16): Unit {
-        this.setViewport(renderer, viewId, 0u16, 0u16, UInt16(this._renderWidth), UInt16(this._renderHeight))
-        this.setRenderTarget(renderer, viewId, this._beautyFB)
-        this._setViewTransformFor(renderer, viewId, camera)
-        this.clearRenderTarget(renderer, viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, 0x00101018u32, depth: 1.0f32, stencil: 0u8)
-
-        if (let Some(beautyProg) <- this._compileBeauty()) {
-            if (!beautyProg.isValid) {
-                @LogTrace(["pixelated", "beauty pass: prog compile FAILED"])
-                return
-            }
-            let layout = this._getOrCreateLayout(renderer)
-            let renderObjects = renderer.getSceneMeshes(scene)
-            // 复用基类上传槽位：原实现每帧新建 1 个 Array(16) + 1 块原生上传缓冲
-            let mtxMem = this._uploadMem(4, 64u32)
-            var submitCnt: Int64 = 0
-            for (ro in renderObjects) {
-                let vb = this._createVB(renderer, ro.geometry)
-                if (!vb.isValid) { continue }
-                _writeFloats(mtxMem, ro.worldMatrix.elements, 16)
-                renderer.backend.setTransform(mtxMem, num: 1u16)
-                renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-                let ib = this._createIB(renderer, ro.geometry)
-                if (ib.isValid) {
-                    renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
-                }
-                let renderState = GfxState.WRITE_RGB | GfxState.WRITE_A |
-                                  GfxState.WRITE_Z | GfxState.DEPTH_TEST_LESS |
-                                  GfxState.FRONT_CCW
-                renderer.backend.setState(renderState, rgba: 0x00000000u32)
-                renderer.backend.submit(viewId, beautyProg, depth: 0u32, blend: 0xFFu8)
-                submitCnt += 1
-            }
-            @LogTrace(["pixelated", "beauty pass done: prog=${beautyProg.idx}submitCnt=${submitCnt}"])
-        } else {
-            @LogTrace(["pixelated", "beauty pass: shader NOT registered"])
-        }
-    }
-
-    /**
-     * 编译 beauty shader（从 PostProcessingShaders 取 "normal" shader 渲明度/色彩）。
-     * beauty pass 用 normal shader 渲场景到低分辨率 RT（含材质明度信息）。
-     */
-    private func _compileBeauty(): Option<GfxProgramHandle> {
-        if (let Some(sp) <- PostProcessingShaders.get("normal")) {
-            if (!this._beautyCompiled) {
-                sp.compile()
-                this._beautyProg = Some(sp.gfxProgramHandle)
-                this._beautyCompiled = true
-                @LogTrace(["pixelated", "beauty (normal) shader compiled: prog.idx=" +
-                              sp.gfxProgramHandle.idx.toString()])
-            }
-            return this._beautyProg
-        } else {
-            @LogTrace(["pixelated", "beauty (normal) shader not registered in PostProcessingShaders"])
-            return None
-        }
-    }
-
-    /** beauty shader 是否已编译 */
-    private var _beautyCompiled: Bool = false
-
-    /** beauty program handle 缓存 */
-    private var _beautyProg: Option<GfxProgramHandle> = None
-
-    /**
-     * 深度 pass：aodepth shader 渲场景到深度 RT（写 gl_FragCoord.z = NDC 深度）。
-     * bgfx 深度 attachment 不可直接采样，故独立深度 RT（对齐 GTAO/SSR 范式）。
-     */
-    private func _renderDepth(renderer: ThreeRenderer, scene: Scene, camera: Camera, viewId: UInt16): Unit {
-        this.setViewport(renderer, viewId, 0u16, 0u16, UInt16(this._renderWidth), UInt16(this._renderHeight))
-        this.setRenderTarget(renderer, viewId, this._depthFB)
-        this._setViewTransformFor(renderer, viewId, camera)
-        // clear 为白色（NDC 深度=1.0=far）：背景无片元时保持 1.0
-        this.clearRenderTarget(renderer, viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, 0xFFFFFFFFu32, depth: 1.0f32, stencil: 0u8)
-
-        if (let Some(depthSp) <- PostProcessingShaders.get("aodepth")) {
-            if (!this._depthCompiled) {
-                depthSp.compile()
-                this._depthCompiled = true
-            }
-            let depthProg = depthSp.gfxProgramHandle
-            if (!depthProg.isValid) {
-                @LogTrace(["pixelated", "depth pass: aodepth program compile FAILED"])
-                return
-            }
-            let layout = this._getOrCreateLayout(renderer)
-            let renderObjects = renderer.getSceneMeshes(scene)
-            // 复用基类上传槽位：原实现每帧新建 1 个 Array(16) + 1 块原生上传缓冲
-            let mtxMem = this._uploadMem(4, 64u32)
-            var submitCnt: Int64 = 0
-            for (ro in renderObjects) {
-                let vb = this._createVB(renderer, ro.geometry)
-                if (!vb.isValid) { continue }
-                _writeFloats(mtxMem, ro.worldMatrix.elements, 16)
-                renderer.backend.setTransform(mtxMem, num: 1u16)
-                renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-                let ib = this._createIB(renderer, ro.geometry)
-                if (ib.isValid) {
-                    renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
-                }
-                let depthRenderState = GfxState.WRITE_RGB | GfxState.WRITE_A |
-                                       GfxState.WRITE_Z | GfxState.DEPTH_TEST_LESS |
-                                       GfxState.FRONT_CCW
-                renderer.backend.setState(depthRenderState, rgba: 0x00000000u32)
-                renderer.backend.submit(viewId, depthProg, depth: 0u32, blend: 0xFFu8)
-                submitCnt += 1
-            }
-            @LogTrace(["pixelated", "depth pass done: prog=${depthProg.idx} submitCnt=${submitCnt}"])
-        } else {
-            @LogTrace(["pixelated", "depth pass: aodepth shader NOT registered"])
-        }
-    }
-
-    /**
-     * 法线 pass：normal shader 渲场景到法线 RT（0.5+0.5 编码 view 空间法线）。
-     * 与 SSRPass._renderNormals 同构（u_normalMatrix = mat3(view) × mat3(model)，紧凑 9 floats）。
-     */
-    private func _renderNormals(renderer: ThreeRenderer, scene: Scene, camera: Camera, viewId: UInt16): Unit {
-        this.setViewport(renderer, viewId, 0u16, 0u16, UInt16(this._renderWidth), UInt16(this._renderHeight))
-        this.setRenderTarget(renderer, viewId, this._normalFB)
-        this._setViewTransformFor(renderer, viewId, camera)
-        // clear 为中性法线编码：view space +Z = (0,0,1) 编码为 (0.5,0.5,1.0)
-        // bgfx clear color 为 ABGR 格式：ABGR = 0x00FF8080 → RGBA=(0.5,0.5,1.0,0.0)
-        this.clearRenderTarget(renderer, viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, 0x00FF8080u32, depth: 1.0f32, stencil: 0u8)
-
-        if (let Some(normalSp) <- PostProcessingShaders.get("normal")) {
-            if (!this._normalCompiled) {
-                normalSp.compile()
-                this._normalCompiled = true
-            }
-            let normalProg = normalSp.gfxProgramHandle
-            if (!normalProg.isValid) {
-                @LogTrace(["pixelated", "normal pass: prog compile FAILED"])
-                return
-            }
-            let layout = this._getOrCreateLayout(renderer)
-            let renderObjects = renderer.getSceneMeshes(scene)
-            // view 矩阵 3x3（法线 RT 需要 view space 法线）
-            let viewMtx = camera.matrixWorldInverse.elements
-            // 复用基类上传槽位：4=模型矩阵、2=法线矩阵
-            // （原实现逐对象新建原生上传缓冲 + Array(12)，且逐对象 createUniform（取全局 bgfx 锁））
-            let mtxMem = this._uploadMem(4, 64u32)
-            let nmMem = this._uploadMem(2, 48u32)
-            let nmData = Array<Float64>(12, { _ => 0.0 })
-            let uNormalMatrix = this._passUniforms().createUniform("u_normalMatrix", GfxUniformType.Mat3)
-            var submitCnt: Int64 = 0
-            for (ro in renderObjects) {
-                let vb = this._createVB(renderer, ro.geometry)
-                if (!vb.isValid) { continue }
-                let posAttrOpt = ro.geometry.getAttribute("position")
-                if (let Some(_) <- posAttrOpt) {
-                    let mtxArr = ro.worldMatrix.elements
-                    _writeFloats(mtxMem, mtxArr, 16)
-                    renderer.backend.setTransform(mtxMem, num: 1u16)
-
-                    // u_normalMatrix = mat3(view) × mat3(model)（3x3 列主序 → 紧凑 9 floats）
-                    for (c in 0..3) {
-                        for (r in 0..3) {
-                            var sum = 0.0
-                            for (k in 0..3) {
-                                sum = sum + viewMtx[c * 4 + k] * mtxArr[k * 4 + r]
-                            }
-                            nmData[c * 3 + r] = sum
-                        }
-                    }
-                    _writeFloats(nmMem, nmData, 12)
-                    this.setUniform(renderer, uNormalMatrix, nmMem)
-
-                    renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-                    let ib = this._createIB(renderer, ro.geometry)
-                    if (ib.isValid) {
-                        renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
-                    }
-                    let normalState = GfxState.WRITE_RGB | GfxState.WRITE_A |
-                                      GfxState.WRITE_Z | GfxState.DEPTH_TEST_LESS |
-                                      GfxState.FRONT_CCW
-                    renderer.backend.setState(normalState, rgba: 0x00000000u32)
-                    renderer.backend.submit(viewId, normalProg, depth: 0u32, blend: 0xFFu8)
-                    submitCnt += 1
-                }
-            }
-            @LogTrace(["pixelated", "normal pass done: prog=${normalProg.idx} submitCnt=${submitCnt}"])
-        } else {
-            @LogTrace(["pixelated", "normal pass: normal shader NOT registered in PostProcessingShaders"])
-        }
-    }
 
     /**
      * 合成 pass：pixelated shader 全屏四边形，放大采样 beauty + 深度/法线边缘检测。
@@ -798,37 +443,38 @@ public class RenderPixelatedPass <: Pass & IReleasable {
         if (!this.enabled) { return }
         this._renderer = Some(renderer)
         // 尺寸未设置时默认取渲染器尺寸（composer.setSize 会转发，但防御性兜底）
-        if (this._width <= 0 || this._height <= 0) {
-            this._width = Int64(renderer.width)
-            this._height = Int64(renderer.height)
+        let wasUnset = this._width <= 0 || this._height <= 0
+        this.ensureRenderSize(renderer)
+        if (wasUnset) {
             this._renderWidth = Int64(this._width / this.pixelSize)
             this._renderHeight = Int64(this._height / this.pixelSize)
         }
 
-        let sceneOpt = this._scene
-        let camOpt = this._camera
-        if (let Some(scene) <- sceneOpt && let Some(camera) <- camOpt) {
-            this._ensureRTs(renderer)
-            if (!this._beautyFB.isValid) {
-                @LogTrace(["pixelated", "render: _ensureRTs failed, beautyFB invalid"])
-                return
-            }
-
-            let baseView = RenderPixelatedPass.PIXELATED_VIEW_ID_BASE
-
-            // ===== 1. beauty pass（view+0）=====
-            this._renderBeauty(renderer, scene, camera, baseView)
-            // ===== 2. 深度 pass（view+1）=====
-            this._renderDepth(renderer, scene, camera, UInt16(UInt16(baseView) + 1u16))
-            // ===== 3. 法线 pass（view+2）=====
-            this._renderNormals(renderer, scene, camera, UInt16(UInt16(baseView) + 2u16))
-            // ===== 4. 合成 pass（view+3）=====
-            this._renderComposite(renderer, readBuffer, writeBuffer, UInt16(UInt16(baseView) + 3u16))
-
-            @LogTrace(["pixelated", "render done: pixelSize=" + this.pixelSize.toString() +
-                          " render=${this._renderWidth}x${this._renderHeight}" +
-                          " full=${this._width}x${this._height}"])
+        this._ensureRTs(renderer)
+        if (!this._beautyFB.isValid) {
+            @LogTrace(["pixelated", "render: _ensureRTs failed, beautyFB invalid"])
+            return
         }
+
+        let baseView = RenderPixelatedPass.PIXELATED_VIEW_ID_BASE
+        let rtW = this._renderWidth
+        let rtH = this._renderHeight
+
+        // ===== 1. beauty pass（view+0）：低分辨率场景色 =====
+        this.renderSceneNormals(renderer, baseView, this._beautyFB,
+            clearColor: 0x00101018u32, withNormalMatrix: false, width: rtW, height: rtH, tag: "pixelated")
+        // ===== 2. 深度 pass（view+1）：基础 pass 渲 NDC 深度 =====
+        this.renderSceneDepth(renderer, UInt16(UInt16(baseView) + 1u16), this._depthFB,
+            width: rtW, height: rtH, tag: "pixelated")
+        // ===== 3. 法线 pass（view+2）：基础 pass 渲 view 空间法线 =====
+        this.renderSceneNormals(renderer, UInt16(UInt16(baseView) + 2u16), this._normalFB,
+            width: rtW, height: rtH, tag: "pixelated")
+        // ===== 4. 合成 pass（view+3）=====
+        this._renderComposite(renderer, readBuffer, writeBuffer, UInt16(UInt16(baseView) + 3u16))
+
+        @LogTrace(["pixelated", "render done: pixelSize=" + this.pixelSize.toString() +
+                      " render=${this._renderWidth}x${this._renderHeight}" +
+                      " full=${this._width}x${this._height}"])
     }
 
     /**
@@ -838,13 +484,8 @@ public class RenderPixelatedPass <: Pass & IReleasable {
      */
     public override func release(): Bool {
         this._destroyRTs()
-        // 释放共享顶点布局句柄（_getOrCreateLayout 经 renderer.createVertexLayout 创建）
-        if (let Some(renderer) <- this._renderer && let Some(lh) <- this._layoutHandleCache) {
-            renderer.backend.destroyVertexLayout(lh)
-            this._layoutHandleCache = None
-        }
-        // 必须经 _disposePassUniforms() 释放，否则 composer 重建/切换后句柄泄漏（同 SMAA 修复点①）。
-        this._disposePassUniforms()
+        // 全屏 quad 由 EffectComposer 持单例统一管理；场景几何体缓存与基类 uniform 缓存由基类释放。
+        let _ = super.release()
         @LogTrace(["pixelated", "released"])
         return true
     }

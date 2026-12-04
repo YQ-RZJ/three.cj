@@ -208,6 +208,19 @@ public open class BufferGeometry <: ILoadResult & IGeometryProvider {
     public var indirectOffset: Int64
 
     /**
+     * @brief[zh-cn] GPU 间接绘制缓冲（bgfx 后端：draw 参数由 compute 写入）
+     * @explain[zh-cn] 与 WebGPU 语义的 indirect 属性互不影响：本字段存在且句柄有效时，
+     * 后端以 submit_indirect 提交绘制，实例数等参数取自 GPU 缓冲。
+     *
+     * @brief[en] GPU indirect draw buffer (bgfx backend: draw arguments written by compute)
+     * @explain[en] Independent from the WebGPU-semantics indirect attribute: when this field
+     * is set and its handle is valid, the backend submits the draw via submit_indirect and
+     * the instance count and other arguments come from the GPU buffer.
+     */
+    @JsonIgnore
+    public var gpuIndirect: ?IIndirectBuffer
+
+    /**
      * @brief[zh-cn] 命名顶点属性字典，通过 setAttribute/getAttribute 访问
      *
      * @brief[en] Named vertex attribute dictionary, accessed via setAttribute/getAttribute
@@ -267,6 +280,20 @@ public open class BufferGeometry <: ILoadResult & IGeometryProvider {
     public var userData: HashMap<String, Any>
 
     /**
+     * @brief[zh-cn] GPU 顶点流列表（槽位, 流描述）。数据由 compute 写入，绘制时作为实例数据流绑定
+     * @explain[zh-cn] 用元组保留声明槽位与顺序；槽位仅用于覆盖声明，bgfx 后端每 draw 只支持
+     * 一条实例数据流（优先取槽位 1，否则取首个声明）。
+     *
+     * @brief[en] GPU vertex stream list (slot, stream descriptor). Data is written by compute
+     * and bound as the instance data stream at draw time
+     * @explain[en] Tuples preserve the declared slot and order; the slot only identifies the
+     * declaration because the bgfx backend supports a single instance data stream per draw
+     * (slot 1 is preferred, otherwise the first declaration).
+     */
+    @JsonIgnore
+    private var _gpuVertexStreams: ArrayList<(Int64, IGpuVertexStream)>
+
+    /**
      * @brief[zh-cn] 自构造以来几何体是否已被变换（如通过 applyMatrix4）
      *
      * @brief[en] Whether the geometry has been transformed since construction (e.g. via applyMatrix4)
@@ -305,6 +332,7 @@ public open class BufferGeometry <: ILoadResult & IGeometryProvider {
         this.index = None
         this.indirect = None
         this.indirectOffset = 0
+        this.gpuIndirect = None
         this.attributes = HashMap<String, BufferAttribute>()
         this.morphAttributes = HashMap<String, ArrayList<BufferAttribute>>()
         this.morphTargetsRelative = false
@@ -316,6 +344,7 @@ public open class BufferGeometry <: ILoadResult & IGeometryProvider {
         this.drawRange = (0, Int64.Max)
         this.userData = HashMap<String, Any>()
         this._transformed = false
+        this._gpuVertexStreams = ArrayList<(Int64, IGpuVertexStream)>()
     }
 
     /**
@@ -369,6 +398,96 @@ public open class BufferGeometry <: ILoadResult & IGeometryProvider {
      */
     public func getIndirect(): ?BufferAttribute {
         return this.indirect
+    }
+
+    /**
+     * @brief[zh-cn] 设置此几何体的 GPU 间接绘制缓冲
+     * @explain[zh-cn] 设置后，后端绘制该几何体时以 submit_indirect 提交，draw 参数
+     * （索引数/实例数等）由 compute 着色器写入 GPU 缓冲。
+     * @param[zh-cn] buffer GPU 间接绘制缓冲
+     * @return[zh-cn] 当前实例的引用
+     *
+     * @brief[en] Sets the GPU indirect draw buffer of this geometry
+     * @explain[en] Once set, the backend submits this geometry with submit_indirect and the
+     * draw arguments (index count, instance count, etc.) are written into the GPU buffer by
+     * the compute shader.
+     * @param[en] buffer GPU indirect draw buffer
+     * @return[en] Reference to this instance
+     */
+    public func setGpuIndirect(buffer: IIndirectBuffer): BufferGeometry {
+        this.gpuIndirect = Some(buffer)
+        return this
+    }
+
+    /**
+     * @brief[zh-cn] 返回此几何体的 GPU 间接绘制缓冲
+     * @return[zh-cn] GPU 间接绘制缓冲；若未定义则返回 None
+     *
+     * @brief[en] Returns the GPU indirect draw buffer of this geometry
+     * @return[en] GPU indirect draw buffer; returns None if not defined
+     */
+    public func getGpuIndirect(): ?IIndirectBuffer {
+        return this.gpuIndirect
+    }
+
+    /**
+     * @brief[zh-cn] 声明一个 GPU 顶点流（数据由 compute 写入，绘制时作为实例数据流）
+     * @explain[zh-cn] 与 CPU 属性路径互不影响：CPU 属性仍按既有流程上传，GPU 流由后端
+     * 以实例数据方式绑定。相同槽位重复声明会覆盖旧描述。
+     * @param[zh-cn] stream GPU 顶点流描述（缓冲 + 步长 + 属性槽 + 实例数）
+     * slot 槽位标识，默认 1
+     *
+     * @brief[en] Declares a GPU vertex stream (data written by compute, bound as the
+     * instance data stream at draw time)
+     * @explain[en] Fully independent from the CPU attribute path: CPU attributes are
+     * uploaded as before while the GPU stream is bound as instance data by the backend.
+     * Declaring the same slot again replaces the previous descriptor.
+     * @param[en] stream GPU vertex stream descriptor (buffer + stride + attribute slots + instance count)
+     * slot Slot identifier, default 1
+     */
+    public func setGpuVertexStream(stream: IGpuVertexStream, slot!: Int64 = 1): Unit {
+        for (i in 0..this._gpuVertexStreams.size) {
+            if (this._gpuVertexStreams[i][0] == slot) {
+                this._gpuVertexStreams[i] = (slot, stream)
+                return
+            }
+        }
+        this._gpuVertexStreams.add((slot, stream))
+    }
+
+    /**
+     * @brief[zh-cn] 返回已声明的 GPU 顶点流（按声明顺序）
+     * @return[zh-cn] GPU 顶点流数组
+     *
+     * @brief[en] Returns the declared GPU vertex streams (in declaration order)
+     * @return[en] Array of GPU vertex streams
+     */
+    public func getGpuVertexStreams(): Array<IGpuVertexStream> {
+        return Array<IGpuVertexStream>(this._gpuVertexStreams.size,
+            {i => this._gpuVertexStreams[i][1]})
+    }
+
+    /**
+     * @brief[zh-cn] 返回绘制使用的 GPU 顶点流（优先槽位 1，否则首个声明）
+     * @explain[zh-cn] 后端每 draw 只支持一条实例数据流，故提供该内部查询避免每 draw 分配数组。
+     * @return[zh-cn] 选中的 GPU 顶点流；未声明返回 None
+     *
+     * @brief[en] Returns the GPU vertex stream used for drawing (slot 1 first, otherwise
+     * the first declaration)
+     * @explain[en] A backend supports only one instance data stream per draw; this internal
+     * query avoids allocating an array every draw.
+     * @return[en] Selected GPU vertex stream; None when none is declared
+     */
+    protected func firstGpuVertexStream(): ?IGpuVertexStream {
+        for (entry in this._gpuVertexStreams) {
+            if (entry[0] == 1) {
+                return Some(entry[1])
+            }
+        }
+        if (this._gpuVertexStreams.size > 0) {
+            return Some(this._gpuVertexStreams[0][1])
+        }
+        return None
     }
 
     /**
@@ -1348,6 +1467,7 @@ public open class BufferGeometry <: ILoadResult & IGeometryProvider {
         // 触发 dispose 事件
         this.attributes.clear()
         this.index = None
+        this._gpuVertexStreams.clear()
     }
 
     /**

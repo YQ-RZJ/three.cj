@@ -126,7 +126,7 @@ public class ImageLoader <: Loader {
      * @param[en] bytes Raw image file bytes (PNG/JPEG/BMP/TGA etc.)
      * @return[en] Option<Source>, returns None if decoding fails
      *
-     * 内置 bimg 解码：将图片字节解码为 RGBA8 并构造 Source
+     * 内置 bimg 解码：先取图片原生格式（零拷贝），再按格式展开为 RGBA8 构造 Source
      * 使用 bimg 调用范式（allocator → parse_decode → 读 ImageContainer → free）
      */
     private func _decodeImage(bytes: Array<UInt8>): Option<Source> {
@@ -137,28 +137,123 @@ public class ImageLoader <: Loader {
         unsafe {
             for (i in 0..bytes.size) { (dataPtr + i).write(bytes[i]) }
         }
-        // 解析并解码图像到 RGBA8 格式（bimg 的 TextureFormat 枚举与 bgfx 对齐，RGBA8=74；
-        // 注意旧版 bimg 的 67 在新版中是 RG32F，不可再用魔法数字）
-        let dstFormat: UInt32 = TextureFormat.RGBA8.value()
-        let ic = bimg_image_parse_decode_cj(allocator, unsafe { CPointer<Unit>(dataPtr) }, UInt32(bytes.size), dstFormat, CPointer<BimgError>())
+        // 传入 TextureFormat.Count 表示保留图片原生格式，此时 bimg::imageParse 直接返回解码结果（零拷贝）。
+        // 若直接传 RGBA8，bimg::imageConvert 会把灰度+Alpha(RG8) 解成 (灰度,0,0,1)，alpha 丢失。
+        let ic = bimg_image_parse_decode_cj(allocator, unsafe { CPointer<Unit>(dataPtr) }, UInt32(bytes.size), TextureFormat.Count.value(), CPointer<BimgError>())
         dataPtrHolder.dispose()
         if (ic.isNull()) {
             return None
         }
         let imgWidth = bimg_ic_get_width_cj(ic)
         let imgHeight = bimg_ic_get_height_cj(ic)
+        let imgFormat = bimg_ic_get_format_cj(ic)
         let imgData = bimg_ic_get_data_cj(ic)
         let imgSize = bimg_ic_get_size_cj(ic)
         if (imgWidth == 0u32 || imgHeight == 0u32 || imgSize == 0u32) {
             bimg_image_free_cj(ic)
             return None
         }
-        // 复制 RGBA 像素数据到仓颉数组
-        let rgbaData = Array<UInt8>(Int64(imgSize), { i =>
+        // 复制原生像素数据到仓颉数组
+        let rawData = Array<UInt8>(Int64(imgSize), { i =>
             unsafe { (CPointer<UInt8>(imgData) + i).read() }
         })
+        let pixelCount = Int64(imgWidth) * Int64(imgHeight)
+        let rgbaData = match (TextureFormat.fromValue(imgFormat)) {
+            case TextureFormat.RGBA8 | TextureFormat.BGRA8 | TextureFormat.RGB8 | TextureFormat.RG8 | TextureFormat.R8 =>
+                _expand8Bit(rawData, imgFormat, pixelCount)
+            // 16 位及其它格式交由 bimg 官方转换通道
+            case _ => _convertToRgba8(allocator, imgData, imgFormat, imgWidth, imgHeight, pixelCount)
+        }
         // 释放 ImageContainer
         bimg_image_free_cj(ic)
         return Some(Source(data: rgbaData, width: Int64(imgWidth), height: Int64(imgHeight)))
+    }
+
+    /**
+     * @param[zh-cn] raw 原生像素字节（8 位/通道）
+     * @param[zh-cn] format bimg 原生纹理格式值
+     * @param[zh-cn] pixelCount 像素数量
+     * @return[zh-cn] 展开后的 RGBA8 像素数组
+     *
+     * @param[en] raw Native pixel bytes (8 bit per channel)
+     * @param[en] format bimg native texture format value
+     * @param[en] pixelCount Number of pixels
+     * @return[en] Expanded RGBA8 pixel array
+     *
+     * 8 位通道格式展开为 RGBA8：单通道灰度铺满 RGB、双通道的第二通道作为 alpha
+     */
+    private func _expand8Bit(raw: Array<UInt8>, format: UInt32, pixelCount: Int64): Array<UInt8> {
+        let rgba = Array<UInt8>(pixelCount * 4, repeat: 0u8)
+        match (TextureFormat.fromValue(format)) {
+            case TextureFormat.RGBA8 =>
+                for (i in 0..pixelCount * 4) { rgba[i] = raw[i] }
+            case TextureFormat.BGRA8 =>
+                for (i in 0..pixelCount) {
+                    rgba[i * 4] = raw[i * 4 + 2]
+                    rgba[i * 4 + 1] = raw[i * 4 + 1]
+                    rgba[i * 4 + 2] = raw[i * 4]
+                    rgba[i * 4 + 3] = raw[i * 4 + 3]
+                }
+            case TextureFormat.RGB8 =>
+                for (i in 0..pixelCount) {
+                    rgba[i * 4] = raw[i * 3]
+                    rgba[i * 4 + 1] = raw[i * 3 + 1]
+                    rgba[i * 4 + 2] = raw[i * 3 + 2]
+                    rgba[i * 4 + 3] = 255
+                }
+            case TextureFormat.RG8 =>
+                // PNG color type 4（灰度+Alpha）：灰度铺满 RGB，第二通道作为 alpha
+                for (i in 0..pixelCount) {
+                    let g = raw[i * 2]
+                    rgba[i * 4] = g
+                    rgba[i * 4 + 1] = g
+                    rgba[i * 4 + 2] = g
+                    rgba[i * 4 + 3] = raw[i * 2 + 1]
+                }
+            case _ =>
+                // TextureFormat.R8：纯灰度，不透明
+                for (i in 0..pixelCount) {
+                    let g = raw[i]
+                    rgba[i * 4] = g
+                    rgba[i * 4 + 1] = g
+                    rgba[i * 4 + 2] = g
+                    rgba[i * 4 + 3] = 255
+                }
+        }
+        return rgba
+    }
+
+    /**
+     * @param[zh-cn] allocator bimg 分配器
+     * @param[zh-cn] src 原生像素数据指针
+     * @param[zh-cn] srcFormat 原生纹理格式值
+     * @param[zh-cn] width 图像宽度
+     * @param[zh-cn] height 图像高度
+     * @param[zh-cn] pixelCount 像素数量
+     * @return[zh-cn] RGBA8 像素数组
+     *
+     * @param[en] allocator bimg allocator
+     * @param[en] src Native pixel data pointer
+     * @param[en] srcFormat Native texture format value
+     * @param[en] width Image width
+     * @param[en] height Image height
+     * @param[en] pixelCount Number of pixels
+     * @return[en] RGBA8 pixel array
+     *
+     * 兜底转换：通过 bimg_image_convert_alloc_cj 将非 8 位单/双通道格式转为 RGBA8
+     */
+    private func _convertToRgba8(allocator: CPointer<BimgAllocator>, src: CPointer<Unit>, srcFormat: UInt32, width: UInt32, height: UInt32, pixelCount: Int64): Array<UInt8> {
+        let dstSize = pixelCount * 4
+        let dstHolder = AutoFreePtr<UInt8>(unsafe { LibC.malloc<UInt8>(count: dstSize) })
+        let dst = dstHolder.get()
+        unsafe {
+            for (i in 0..dstSize) { (dst + i).write(0u8) }
+        }
+        bimg_image_convert_alloc_cj(allocator, unsafe { CPointer<Unit>(dst) }, TextureFormat.RGBA8.value(), src, srcFormat, width, height, 1u32)
+        let rgba = Array<UInt8>(dstSize, { i =>
+            unsafe { (dst + i).read() }
+        })
+        dstHolder.dispose()
+        return rgba
     }
 }

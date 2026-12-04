@@ -119,6 +119,23 @@ public class BgfxCapabilities {
      * @brief[en] Maximum MSAA sample count
      */
     public var maxSamples: Int64
+    /**
+     * @brief[zh-cn] 是否支持计算着色器（compute）
+     * @explain[zh-cn] 由 bgfx Caps.supported 的 CAPS_COMPUTE 位判定（该结构无直接的
+     *          计算能力字段，能力位是 bgfx 暴露计算支持的唯一途径）。
+     *
+     * @brief[en] Whether compute shaders are supported
+     * @explain[en] Determined by the CAPS_COMPUTE bit of bgfx Caps.supported (the
+     *          structure has no dedicated compute field; the capability bit is bgfx's
+     *          only compute-support signal).
+     */
+    public var computeSupported: Bool
+    /**
+     * @brief[zh-cn] 最大计算绑定数量（Caps.limits.maxComputeBindings）
+     *
+     * @brief[en] Maximum compute bindings (Caps.limits.maxComputeBindings)
+     */
+    public var maxComputeBindings: Int64
 
     /**
      * @brief[zh-cn] 扩展兼容层
@@ -162,6 +179,8 @@ public class BgfxCapabilities {
         this.maxVaryings = 8
         this.maxFragmentUniforms = 256
         this.maxSamples = 4
+        this.computeSupported = false
+        this.maxComputeBindings = 0
         this.initialized = false
     }
 
@@ -190,6 +209,9 @@ public class BgfxCapabilities {
                 this.maxVertexTextures = Int64(caps.limits.maxTextureSamplers / 4)
                 this.maxVertexUniforms = Int64(caps.limits.maxUniforms)
                 this.maxFragmentUniforms = Int64(caps.limits.maxUniforms)
+                // 计算能力：Caps 无独立字段，用 supported 位集的 CAPS_COMPUTE 判定
+                this.computeSupported = (caps.supported & CAPS_COMPUTE) != 0u64
+                this.maxComputeBindings = Int64(caps.limits.maxComputeBindings)
             }
         }
 

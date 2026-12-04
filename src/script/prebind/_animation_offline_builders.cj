@@ -28,8 +28,16 @@
  * @explain[zh-cn] 构建器统一以 invoke(input) 形式返回 Option<T>：Some → 注册为对应 Lua
  * 对象，None → nil。RawAnimationUtils 提供静态方法 retarget / resample /
  * makeAdditiveDelta / concatenate（数组参数走「Lua 表 ↔ 字符串数组」通道）。
- * 跳过：SkeletonBuilder / GltfImportAdapter —— 前者返回 SkeletonData（依赖 SoaTransform
- * 数组初始化），后者依赖 GltfSkinData 等 resource.loader 类型，当前均无可用通道。
+ * 跳过：SkeletonBuilder / GltfImportAdapter 的容器入参方法 —— 前者返回 SkeletonData（依赖
+ * SoaTransform 数组初始化）；后者依赖 GltfSkinData 等 resource.loader 类型，且
+ * buildRawSkeleton / buildRawAnimation / readAccessorFloats 的参数为
+ * `Array<Any>`（元素为 accessor/bufferView 的 `HashMap<String, Any>`）与
+ * `ArrayList<Array<UInt8>>`，Lua 侧无安全映射通道，故不绑定（与 parameters 类
+ * HashMap 容器的既有跳过口径一致）。readAccessorFloats 由 public 暴露仅供引擎内部
+ * 模块（如 three.cj-efk 的 morph 权重烘焙）复用，不面向脚本。
+ * 脚本读取 accessor 改走新增的标量入参包装 GltfImportAdapter.decodeAccessorFloats
+ * （componentType/count/type/byteOffset/byteStride + 字节数组 → 数值数组），本文件
+ * 以纯静态类形式绑定它。
  *
  * @file[en] animation_offline_builders  Lua bindings of the offline builders (AnimationBuilder /
  * TrackBuilder / SkeletonBuilder / AdditiveAnimationBuilder) and RawAnimationUtils
@@ -39,9 +47,17 @@
  * the corresponding Lua object, None → nil. RawAnimationUtils provides the static methods
  * retarget / resample / makeAdditiveDelta / concatenate (array arguments go through the
  * "Lua table ↔ string array" channel).
- * Skipped: SkeletonBuilder / GltfImportAdapter — the former returns SkeletonData (needs
- * SoaTransform array initialization) and the latter depends on resource.loader types such as
- * GltfSkinData; neither has a usable channel yet.
+ * Skipped: SkeletonBuilder / container-argument methods of GltfImportAdapter — the former
+ * returns SkeletonData (needs SoaTransform array initialization); the latter depends on
+ * resource.loader types and its buildRawSkeleton / buildRawAnimation / readAccessorFloats
+ * take `Array<Any>` (elements are accessor/bufferView `HashMap<String, Any>`) and
+ * `ArrayList<Array<UInt8>>`, which have no safe Lua mapping channel, so they are not bound
+ * (consistent with the existing skip policy for parameters-style HashMap containers).
+ * readAccessorFloats is public only for engine-internal modules (e.g. morph weight baking
+ * in three.cj-efk), not for scripts.
+ * Script-side accessor reading goes through the new scalar-argument wrapper
+ * GltfImportAdapter.decodeAccessorFloats (componentType/count/type/byteOffset/byteStride +
+ * byte array → number array), bound in this file as a pure static class.
  */
 package three.script.prebind
 
@@ -138,6 +154,36 @@ private func _prebindStrArray(vm: LuaVM, args: Array<LuaValue>, idx: Int64): Arr
         out[i] = elems[i].stringValue()
     }
     return out
+}
+
+/**
+ * @brief[zh-cn] 安装 GltfImportAdapter 的 Lua 绑定（仅标量入参的解码包装，纯静态类）
+ * @param[zh-cn] vm 目标虚拟机（命名空间表安装到 three.animation.offline.GltfImportAdapter）
+ * @throws[zh-cn] Exception 同名绑定重复安装时抛出
+ *
+ * @brief[en] Installs the Lua binding of GltfImportAdapter (scalar-argument decode wrapper only,
+ *            pure static class)
+ * @param[en] vm The target virtual machine (namespace table installed at
+ *            three.animation.offline.GltfImportAdapter)
+ * @throws[en] Exception Thrown when the same bindings are installed twice
+ */
+public func installGltfImportAdapter(vm: LuaVM): Unit {
+    let b = LuaClassBinder.defineClass(vm, "three.animation.offline.GltfImportAdapter")
+    b.staticMethod("decodeAccessorFloats") {
+        args => [
+            prebindF32ArrayToLua(
+                GltfImportAdapter.decodeAccessorFloats(
+                    prebindInt(args, 0),
+                    prebindInt(args, 1),
+                    prebindStr(args, 2),
+                    prebindInt(args, 3),
+                    prebindInt(args, 4),
+                    prebindBytes(vm, args, 5)
+                )
+            )
+        ]
+    }
+    b.install(vm)
 }
 
 /**

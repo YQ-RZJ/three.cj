@@ -310,6 +310,10 @@ public class Connection {
         let address = route.getAddress()
         var cfg = route.getAddress().getTlsConfig().getOrThrow()
         cfg.supportedAlpnProtocols = collectArray(address.getProtocols().iterator())
+        // 未显式配置 SNI 时使用 URL 的 host，否则服务端无法选择正确证书（且证书校验会失败）。
+        if (cfg.serverName.isEmpty()) {
+            cfg.serverName = address.getUrl().hostName
+        }
         try {
             let tcpSocket = connectSocket(connectTimeout, readTimeout, writeTimeout)
             let client = TlsSocket.client(tcpSocket, cfg)

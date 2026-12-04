@@ -41,7 +41,7 @@ import three.utils.safe.IReleasable
  * @brief[en] Render item
  * @explain[en] 
  */
-public class RenderItem {
+public class BgfxRenderItem {
     /**
      * @brief[zh-cn] 对象 ID
      *
@@ -107,7 +107,7 @@ public class BgfxRenderList {
      *
      * @brief[en] Render item pool
      */
-    private var renderItems: ArrayList<RenderItem>
+    private var renderItems: ArrayList<BgfxRenderItem>
     /**
      * @brief[zh-cn] 当前渲染项索引
      *
@@ -119,26 +119,26 @@ public class BgfxRenderList {
      *
      * @brief[en] Opaque object list
      */
-    private var opaque: ArrayList<RenderItem>
+    private var opaque: ArrayList<BgfxRenderItem>
     /**
      * @brief[zh-cn] 半透明对象列表
      *
      * @brief[en] Transmissive object list
      */
-    private var transmissive: ArrayList<RenderItem>
+    private var transmissive: ArrayList<BgfxRenderItem>
     /**
      * @brief[zh-cn] 透明对象列表
      *
      * @brief[en] Transparent object list
      */
-    private var transparent: ArrayList<RenderItem>
+    private var transparent: ArrayList<BgfxRenderItem>
 
     public init() {
-        this.renderItems = ArrayList<RenderItem>()
+        this.renderItems = ArrayList<BgfxRenderItem>()
         this.renderItemsIndex = 0
-        this.opaque = ArrayList<RenderItem>()
-        this.transmissive = ArrayList<RenderItem>()
-        this.transparent = ArrayList<RenderItem>()
+        this.opaque = ArrayList<BgfxRenderItem>()
+        this.transmissive = ArrayList<BgfxRenderItem>()
+        this.transparent = ArrayList<BgfxRenderItem>()
     }
 
     /**
@@ -150,21 +150,21 @@ public class BgfxRenderList {
      */
     public func `init`(): Unit {
         renderItemsIndex = 0
-        opaque = ArrayList<RenderItem>()
-        transmissive = ArrayList<RenderItem>()
-        transparent = ArrayList<RenderItem>()
+        opaque = ArrayList<BgfxRenderItem>()
+        transmissive = ArrayList<BgfxRenderItem>()
+        transparent = ArrayList<BgfxRenderItem>()
     }
 
     /**
      * 获取或创建渲染项
      */
-    private func getNextRenderItem(): RenderItem {
+    private func getNextRenderItem(): BgfxRenderItem {
         if (renderItemsIndex < renderItems.size) {
             let item = renderItems[Int64(renderItemsIndex)]
             renderItemsIndex += 1
             return item
         } else {
-            let item = RenderItem()
+            let item = BgfxRenderItem()
             renderItems.add(item)
             renderItemsIndex += 1
             return item
@@ -207,7 +207,7 @@ public class BgfxRenderList {
      * @brief[en] Gets opaque object list
      * @return[en] Opaque object list
      */
-    public func getOpaque(): ArrayList<RenderItem> {
+    public func getOpaque(): ArrayList<BgfxRenderItem> {
         return opaque
     }
 
@@ -218,7 +218,7 @@ public class BgfxRenderList {
      * @brief[en] Gets transmissive object list
      * @return[en] Transmissive object list
      */
-    public func getTransmissive(): ArrayList<RenderItem> {
+    public func getTransmissive(): ArrayList<BgfxRenderItem> {
         return transmissive
     }
 
@@ -229,7 +229,7 @@ public class BgfxRenderList {
      * @brief[en] Gets transparent object list
      * @return[en] Transparent object list
      */
-    public func getTransparent(): ArrayList<RenderItem> {
+    public func getTransparent(): ArrayList<BgfxRenderItem> {
         return transparent
     }
 
@@ -243,7 +243,7 @@ public class BgfxRenderList {
     public func finish(): Unit {
         // 不透明对象按组顺序、渲染顺序、材质 ID、深度排序
         sort(opaque, by: {
-            a: RenderItem, b: RenderItem => if (a.groupOrder != b.groupOrder) {
+            a: BgfxRenderItem, b: BgfxRenderItem => if (a.groupOrder != b.groupOrder) {
                 if (a.groupOrder < b.groupOrder) {
                     Ordering.LT
                 } else {
@@ -273,7 +273,7 @@ public class BgfxRenderList {
         })
         // 透明对象按组顺序、渲染顺序、深度逆序排序
         sort(transparent, by: {
-            a: RenderItem, b: RenderItem => if (a.groupOrder != b.groupOrder) {
+            a: BgfxRenderItem, b: BgfxRenderItem => if (a.groupOrder != b.groupOrder) {
                 if (a.groupOrder < b.groupOrder) {
                     Ordering.LT
                 } else {

@@ -84,6 +84,7 @@ public func installSSRPass(vm: LuaVM): Unit {
         args => SSRPass(prebindAs<Scene>(args, 0), prebindAs<Camera>(args, 1))
     }
     _prebindPpPassMembers(b, vm)
+    _prebindPpScenePassMembers(b, vm)
     b.property("output", getter: Some({ref => LuaValue.of(ref.cast<SSRPass>().output)}),
         setter: Some({ref, v => ref.cast<SSRPass>().output = v.intValue()}))
     b.property("opacity", getter: Some({ref => LuaValue.of(ref.cast<SSRPass>().opacity)}),

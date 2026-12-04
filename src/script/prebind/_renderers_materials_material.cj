@@ -141,6 +141,40 @@ internal func _prebindMatPlaneListToLua(planes: Option<ArrayList<Plane>>): LuaVa
 }
 
 /**
+ * @brief[zh-cn] 将自定义着色器纹理绑定列表转为 Lua 对象数组
+ * @param[zh-cn] list 绑定列表
+ * @return[zh-cn] Lua 值
+ *
+ * @brief[en] Converts the custom-shader texture binding list into a Lua object array
+ * @param[en] list The binding list
+ * @return[en] The Lua value
+ */
+internal func _prebindMatSamplerBindingListToLua(list: ArrayList<SamplerBinding>): LuaValue {
+    let n = list.size
+    var out = Array<LuaValue>(n, {_ => LuaValue.Nil})
+    for (i in 0..n) {
+        out[i] = prebindRegister(list[i], "three.renderers.materials.SamplerBinding")
+    }
+    return LuaValue.Array(out)
+}
+
+/**
+ * @brief[zh-cn] 将 Lua 数组转为自定义着色器纹理绑定列表（元素须为已注册 SamplerBinding 对象）
+ * @param[zh-cn] vm 目标虚拟机（Lua 表参数需经此读取）
+ * @param[zh-cn] v 待转换的 Lua 值
+ * @return[zh-cn] 绑定列表
+ *
+ * @brief[en] Converts a Lua array into the custom-shader texture binding list (elements must be
+ * registered SamplerBinding objects)
+ * @param[en] vm The target virtual machine (needed to read Lua table arguments)
+ * @param[en] v The Lua value to convert
+ * @return[en] The binding list
+ */
+internal func _prebindMatSamplerBindingListFromLua(vm: LuaVM, v: LuaValue): ArrayList<SamplerBinding> {
+    return prebindObjList<SamplerBinding>(vm, [v], 0)
+}
+
+/**
  * @brief[zh-cn] 为绑定器安装 Material 的成员（构造除外）
  * @explain[zh-cn] Lua 类表没有继承，所有 Material 子类的绑定都必须在 b.install 之前调用本函数，
  * 否则子类实例只能看到自己新增的成员。所有回调按 Material 强转后经虚函数分派。
@@ -206,6 +240,43 @@ internal func _prebindMatMaterialMembers(b: LuaClassBinder, vm: LuaVM): Unit {
         setter: Some({ref, v => ref.cast<Material>().blendDst = v.intValue()}))
     b.property("blendEquation", getter: Some({ref => LuaValue.of(ref.cast<Material>().blendEquation)}),
         setter: Some({ref, v => ref.cast<Material>().blendEquation = v.intValue()}))
+    // RGB/Alpha 分离混合：Option 用 nil 表示 None（回退跟随 RGB 通道）
+    b.property("blendSrcAlpha", getter: Some({
+        ref => match (ref.cast<Material>().blendSrcAlpha) {
+            case Some(s) => LuaValue.of(s)
+            case None => LuaValue.Nil
+        }
+    }), setter: Some({
+        ref, v => ref.cast<Material>().blendSrcAlpha = if (v.isNil) {
+            None
+        } else {
+            Some(v.intValue())
+        }
+    }))
+    b.property("blendDstAlpha", getter: Some({
+        ref => match (ref.cast<Material>().blendDstAlpha) {
+            case Some(s) => LuaValue.of(s)
+            case None => LuaValue.Nil
+        }
+    }), setter: Some({
+        ref, v => ref.cast<Material>().blendDstAlpha = if (v.isNil) {
+            None
+        } else {
+            Some(v.intValue())
+        }
+    }))
+    b.property("blendEquationAlpha", getter: Some({
+        ref => match (ref.cast<Material>().blendEquationAlpha) {
+            case Some(s) => LuaValue.of(s)
+            case None => LuaValue.Nil
+        }
+    }), setter: Some({
+        ref, v => ref.cast<Material>().blendEquationAlpha = if (v.isNil) {
+            None
+        } else {
+            Some(v.intValue())
+        }
+    }))
     b.property("premultipliedAlpha", getter: Some({ref => LuaValue.of(ref.cast<Material>().premultipliedAlpha)}),
         setter: Some({ref, v => ref.cast<Material>().premultipliedAlpha = v.boolValue()}))
     // ===== 模板 =====
@@ -280,6 +351,16 @@ internal func _prebindMatMaterialMembers(b: LuaClassBinder, vm: LuaVM): Unit {
     }))
     b.property("envMapIntensity", getter: Some({ref => LuaValue.of(ref.cast<Material>().envMapIntensity)}),
         setter: Some({ref, v => ref.cast<Material>().envMapIntensity = v.numberValue()}))
+    // ===== 自定义着色器纹理绑定（按 Lua 数组读，赋值时清空后逐项写入；字段为 let 容器） =====
+    b.property("samplerBindings",
+        getter: Some({ref => _prebindMatSamplerBindingListToLua(ref.cast<Material>().samplerBindings)}),
+        setter: Some({
+            ref, v =>
+                ref.cast<Material>().samplerBindings.clear()
+                for (binding in _prebindMatSamplerBindingListFromLua(vm, v)) {
+                    ref.cast<Material>().samplerBindings.add(binding)
+                }
+        }))
     // ===== 生命周期 =====
     b.method("dispose") {
         ref, _ =>

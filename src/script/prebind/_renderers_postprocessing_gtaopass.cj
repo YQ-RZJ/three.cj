@@ -75,6 +75,7 @@ public func installGTAOPass(vm: LuaVM): Unit {
         args => GTAOPass(prebindAs<Scene>(args, 0), prebindAs<Camera>(args, 1))
     }
     _prebindPpPassMembers(b, vm)
+    _prebindPpScenePassMembers(b, vm)
     b.property("output", getter: Some({ref => LuaValue.of(ref.cast<GTAOPass>().output)}),
         setter: Some({ref, v => ref.cast<GTAOPass>().output = v.intValue()}))
     b.property("blendIntensity", getter: Some({ref => LuaValue.of(ref.cast<GTAOPass>().blendIntensity)}),
