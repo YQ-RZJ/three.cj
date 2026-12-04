@@ -68,6 +68,7 @@ public func installSSAOPass(vm: LuaVM): Unit {
         args => SSAOPass(prebindAs<Scene>(args, 0), prebindAs<Camera>(args, 1))
     }
     _prebindPpPassMembers(b, vm)
+    _prebindPpScenePassMembers(b, vm)
     b.property("kernelRadius", getter: Some({ref => LuaValue.of(ref.cast<SSAOPass>().kernelRadius)}),
         setter: Some({ref, v => ref.cast<SSAOPass>().kernelRadius = v.numberValue()}))
     b.property("minDistance", getter: Some({ref => LuaValue.of(ref.cast<SSAOPass>().minDistance)}),

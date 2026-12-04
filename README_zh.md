@@ -4,7 +4,7 @@
 </div>
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/version-1.2.0-red" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/version-1.3.0-red" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/cjc-v1.1.0 STS-yellow" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/domain-Computer_Graphics-8A2BE2" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/platform-跨平台-lightgrey" style="display: inline-block;" />
@@ -188,7 +188,7 @@ three/
     ├── bin-reuse/          # 二进制产物复用示例（bin-dependencies + three-deps.a，下载 release 产物直接使用引擎）
     ├── general/            # 通用功能测试（数学/数据结构/ECS/网络/资源管线/序列化/编码...）
     ├── ohos/               # HarmonyOS 测试工程（audio/base/gui/pc/physics）
-    └── windows/            # Windows 测试案例（boxshow/geometries/materials/helpers/后期处理/glTF/physics/gui/animation/audio/xr/ssr/gtao/IBL...）
+    └── windows/            # Windows 测试案例（boxshow/geometries/materials/helpers/后期处理/glTF/physics/gui/animation/audio/xr/ssr/gtao/IBL/compute/storage_texture...）
 ```
 
 ## 环境要求
@@ -197,15 +197,15 @@ three/
 |------|------|------|
 | 仓颉编译器 | >= 1.1.0 | 仓颉编程语言编译器（cjc） |
 | cjpm | >= 1.1.0 | 仓颉包管理器 |
-| bgfx4cj | — | bgfx 渲染库仓颉封装（git 依赖） |
-| openalsoft4cj | — | OpenAL 音频库封装（git 依赖） |
-| jolt4cj | — | Jolt 物理引擎封装（git 依赖） |
-| luajit4cj | — | LuaJIT 脚本引擎封装（git 依赖） |
-| httpclient4cj | — | HTTP 客户端封装（git 依赖） |
-| fastjson | — | JSON 序列化（git 依赖） |
-| sdl4cj | — | SDL3 窗口/输入封装（git 依赖） |
-| imgui4cj | — | ImGui 即时模式 UI 封装（git 依赖） |
-| tracy4cj | — | Tracy 实时性能剖析封装（git 依赖） |
+| bgfx4cj | — | bgfx 渲染库仓颉封装 |
+| openalsoft4cj | — | OpenAL 音频库封装 |
+| jolt4cj | — | Jolt 物理引擎封装 |
+| luajit4cj | — | LuaJIT 脚本引擎封装 |
+| httpclient4cj | — | HTTP 客户端封装 |
+| fastjson | — | JSON 序列化 |
+| sdl4cj | — | SDL3 窗口/输入封装 |
+| imgui4cj | — | ImGui 即时模式 UI 封装 |
+| tracy4cj | — | Tracy 实时性能剖析封装 |
 | DevEco NDK / OHOS SDK | — | HarmonyOS 平台构建需要 |
 
 > 依赖库通过 `cjpm.toml` 的 git 依赖自动拉取；项目依赖的静态库文件按需置入 `libs/` 目录。

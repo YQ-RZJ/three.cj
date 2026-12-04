@@ -81,6 +81,19 @@ public open class BufferAttribute <: IAttributeReader {
     public var array: Array<Float64>
 
     /**
+     * @brief[zh-cn] 可选的 Float32 数据数组
+     * @explain[zh-cn] 非 None 时渲染后端直接以其为顶点源写入 GPU（无需 Float64→Float32 逐元素转换），
+     * 此时 `array` 为空数组，仅保留旧接口兼容。用于粒子系统等动态顶点数据的 Float32 原生路径。
+     *
+     * @brief[en] Optional Float32 data array
+     * @explain[en] When non-None the renderers backend writes it directly to the GPU as the vertex source
+     * (no per-element Float64→Float32 conversion); `array` is then empty and kept only for API compatibility.
+     * Used by the particle system's native Float32 dynamic-vertex path.
+     */
+    @JsonIgnore
+    public var arrayF32: ?Array<Float32>
+
+    /**
      * @brief[zh-cn] 数据分组大小：每个顶点关联的数组元素数量
      *
      * @brief[en] Data group size: number of array elements per vertex
@@ -165,6 +178,7 @@ public open class BufferAttribute <: IAttributeReader {
         this.kind = "BufferAttribute"
         this.name = ""
         this.array = Array<Float64>(0, {_ => 0.0})
+        this.arrayF32 = None
         this.itemSize = 0
         this._count = 0
         this.normalized = false
@@ -190,8 +204,40 @@ public open class BufferAttribute <: IAttributeReader {
         this.kind = "BufferAttribute"
         this.name = ""
         this.array = array
+        this.arrayF32 = None
         this.itemSize = itemSize
         this._count = array.size / itemSize
+        this.normalized = false
+        this.usage = StaticDrawUsage
+        this.gpuType = FloatType
+        this.version = 0
+        this.updateRanges = ArrayList<(Int64, Int64)>()
+        this.onUploadCallback = {=>}
+    }
+
+    /**
+     * @brief[zh-cn] 以 Float32 数组构造缓冲区属性（原生 Float32 路径）
+     * @explain[zh-cn] `array` 置空、`arrayF32` 持有数据；渲染后端检测到 `arrayF32` 时直接以其为
+     * 顶点源写入 GPU，避免 Float64→Float32 逐元素转换与 Float64 暂存内存。
+     * @param[zh-cn] arrayF32 Float32 属性数据
+     * @param[zh-cn] itemSize 每个顶点的数据项数量
+     * @param[zh-cn] normalized 是否归一化，默认为 false
+     *
+     * @brief[en] Constructs a buffer attribute from a Float32 array (native Float32 path)
+     * @explain[en] `array` is left empty and `arrayF32` holds the data; when the backend detects `arrayF32`
+     * it writes it directly to the GPU as the vertex source, avoiding the per-element Float64→Float32
+     * conversion and the Float64 staging memory.
+     * @param[en] arrayF32 Float32 attribute data
+     * @param[en] itemSize Number of data items per vertex
+     * @param[en] normalized Whether to normalize, default false
+     */
+    public init(arrayF32: Array<Float32>, itemSize: Int64, normalized!: Bool = false) {
+        this.kind = "BufferAttribute"
+        this.name = ""
+        this.array = Array<Float64>(0, {_ => 0.0})
+        this.arrayF32 = arrayF32
+        this.itemSize = itemSize
+        this._count = if (itemSize > 0) { arrayF32.size / itemSize } else { 0 }
         this.normalized = false
         this.usage = StaticDrawUsage
         this.gpuType = FloatType
@@ -257,6 +303,10 @@ public open class BufferAttribute <: IAttributeReader {
     public func copy(source: BufferAttribute): BufferAttribute {
         this.name = source.name
         this.array = Array<Float64>(source.array.size, {i => source.array[i]})
+        this.arrayF32 = match (source.arrayF32) {
+            case Some(a) => Some(Array<Float32>(a.size, {i => a[i]}))
+            case None => None
+        }
         this.itemSize = source.itemSize
         this._count = source.count
         this.normalized = source.normalized
@@ -298,6 +348,7 @@ public open class BufferAttribute <: IAttributeReader {
      */
     public func copyArray(arr: Array<Float64>): BufferAttribute {
         this.array = Array<Float64>(arr.size, {i => arr[i]})
+        this.arrayF32 = None
         return this
     }
 
@@ -731,6 +782,9 @@ public open class BufferAttribute <: IAttributeReader {
      * @return[en] Array type name, e.g. `"Float32Array"`, `"Uint16Array"`
      */
     public open func getArrayType(): String {
+        if (this.arrayF32.isSome()) {
+            return "Float32Array"
+        }
         return "Float64Array"
     }
 
@@ -745,6 +799,7 @@ public open class BufferAttribute <: IAttributeReader {
         // 触发 dispose 事件（EventDispatcher 派生类才需要）
         // 基类仅清空数组引用
         this.array = Array<Float64>(0, {_ => 0.0})
+        this.arrayF32 = None
     }
 }
 

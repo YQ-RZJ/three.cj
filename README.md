@@ -4,7 +4,7 @@
 </div>
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/version-1.2.0-red" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/version-1.3.0-red" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/cjc-v1.1.0 STS-yellow" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/domain-Computer_Graphics-8A2BE2" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/platform-Cross--Platform-lightgrey" style="display: inline-block;" />
@@ -188,7 +188,7 @@ three/
     ├── bin-reuse/          # Binary artifact reuse example (bin-dependencies + three-deps.a; download release artifacts and use the engine directly)
     ├── general/            # General feature tests (math/data structures/ECS/network/asset pipeline/serialization/encoding...)
     ├── ohos/               # HarmonyOS test projects (audio/base/gui/pc/physics)
-    └── windows/            # Windows test cases (boxshow/geometries/materials/helpers/post-processing/glTF/physics/gui/animation/audio/xr/ssr/gtao/IBL...)
+    └── windows/            # Windows test cases (boxshow/geometries/materials/helpers/post-processing/glTF/physics/gui/animation/audio/xr/ssr/gtao/IBL/compute/storage_texture...)
 ```
 
 ## Requirements
@@ -197,15 +197,15 @@ three/
 |------------|---------|-------|
 | Cangjie Compiler | >= 1.1.0 | Cangjie programming language compiler (cjc) |
 | cjpm | >= 1.1.0 | Cangjie package manager |
-| bgfx4cj | — | bgfx rendering library Cangjie wrapper (git dependency) |
-| openalsoft4cj | — | OpenAL audio library wrapper (git dependency) |
-| jolt4cj | — | Jolt physics engine wrapper (git dependency) |
-| luajit4cj | — | LuaJIT scripting engine wrapper (git dependency) |
-| httpclient4cj | — | HTTP client wrapper (git dependency) |
-| fastjson | — | JSON serialization (git dependency) |
-| sdl4cj | — | SDL3 window/input wrapper (git dependency) |
-| imgui4cj | — | ImGui immediate-mode UI wrapper (git dependency) |
-| tracy4cj | — | Tracy real-time profiler wrapper (git dependency) |
+| bgfx4cj | — | bgfx rendering library Cangjie wrapper |
+| openalsoft4cj | — | OpenAL audio library wrapper |
+| jolt4cj | — | Jolt physics engine wrapper |
+| luajit4cj | — | LuaJIT scripting engine wrapper |
+| httpclient4cj | — | HTTP client wrapper |
+| fastjson | — | JSON serialization |
+| sdl4cj | — | SDL3 window/input wrapper |
+| imgui4cj | — | ImGui immediate-mode UI wrapper |
+| tracy4cj | — | Tracy real-time profiler wrapper |
 | DevEco NDK / OHOS SDK | — | Required for HarmonyOS platform builds |
 
 > Dependencies are automatically pulled via git dependencies defined in `cjpm.toml`; static library files required by the project should be placed in the `libs/` directory as needed.

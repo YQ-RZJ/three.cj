@@ -28,7 +28,8 @@
  * @explain[zh-cn] 四个类共用同一套成员，由 _installBufferAttributeMembers 统一登记到各自的
  * metatable（绑定层无 __index 继承链，子类需重复登记基类成员）。
  * - 构造：无参，或 array + itemSize [+ normalized]；
- * - 属性：kind / name / array / itemSize / normalized / usage / gpuType / version 可读写；
+ * - 属性：kind / name / array / arrayF32 / itemSize / normalized / usage / gpuType / version 可读写；
+ *   arrayF32 为可选 Float32 数据（nil 表示未启用），后端检测到后直接以其为顶点源、零转换上传；
  *   updateRanges 与 onUploadCallback 为嵌套容器 / 闭包，不绑定；
  * - 方法：markNeedsUpdate / setUsage / addUpdateRange / clearUpdateRanges / copy / copyAt /
  *   copyArray / applyMatrix3 / applyMatrix4 / applyNormalMatrix / transformDirection / set /
@@ -45,9 +46,10 @@
  * _installBufferAttributeMembers on each own metatable (the binding layer has no __index
  * inheritance chain, so subclasses repeat the base members).
  * - Constructors: parameterless, or array + itemSize [+ normalized];
- * - Properties: kind / name / array / itemSize / normalized / usage / gpuType / version are
- *   read-write; updateRanges and onUploadCallback are a nested container / a closure and are
- *   not bound;
+ * - Properties: kind / name / array / arrayF32 / itemSize / normalized / usage / gpuType / version
+ *   are read-write; arrayF32 is the optional native Float32 data (nil = disabled), which the
+ *   backend uploads directly as the vertex source with zero conversion; updateRanges and
+ *   onUploadCallback are a nested container / a closure and are not bound;
  * - Methods: markNeedsUpdate / setUsage / addUpdateRange / clearUpdateRanges / copy / copyAt /
  *   copyArray / applyMatrix3 / applyMatrix4 / applyNormalMatrix / transformDirection / set /
  *   getComponent / setComponent / getX..getW / setX..setW / setXY / setXYZ / setXYZW /
@@ -85,6 +87,24 @@ internal func _installBufferAttributeMembers(b: LuaClassBinder, vm: LuaVM): Unit
         setter: Some({ref, v => ref.cast<BufferAttribute>().name = v.stringValue()}))
     b.property("array", getter: Some({ref => LuaValue.of(ref.cast<BufferAttribute>().array)}),
         setter: Some({ref, v => ref.cast<BufferAttribute>().array = prebindFloatArray(vm, [v], 0)}))
+    // 原生 Float32 数据（可选）：nil 表示关闭；非 nil 时按 Lua 数值表读写，后端零转换上传
+    // Native Float32 data (optional): nil disables it; otherwise read/write as a Lua number table,
+    // uploaded by the backend with zero conversion.
+    b.property("arrayF32",
+        getter: Some({
+            ref => match (ref.cast<BufferAttribute>().arrayF32) {
+                case Some(a) => prebindF32ArrayToLua(a)
+                case None => LuaValue.Nil
+            }
+        }),
+        setter: Some({
+            ref, v =>
+                if (v.isNil) {
+                    ref.cast<BufferAttribute>().arrayF32 = None
+                } else {
+                    ref.cast<BufferAttribute>().arrayF32 = Some(prebindF32Array(vm, [v], 0))
+                }
+        }))
     b.property("itemSize", getter: Some({ref => LuaValue.of(ref.cast<BufferAttribute>().itemSize)}),
         setter: Some({ref, v => ref.cast<BufferAttribute>().itemSize = v.intValue()}))
     b.property("count", getter: Some({ref => LuaValue.of(ref.cast<BufferAttribute>().count)}),

@@ -95,7 +95,7 @@ import std.env.*
 import three.profiler.*
 import three.profiler.macros.*
 
-public class SSRPass <: Pass & IReleasable {
+public class SSRPass <: ScenePass {
     /**
      * SSR pass 用的 view ID 段约定：
      * SSAO 160~164，GTAO 165~169，SAO 170~175，SSR 176~181，composer 分配 230+
@@ -113,10 +113,6 @@ public class SSRPass <: Pass & IReleasable {
     public static let OUTPUT_DEPTH: Int64 = 4     // 深度可视化
     public static let OUTPUT_NORMAL: Int64 = 5    // 法线可视化
     public static let OUTPUT_HITNORMALS: Int64 = 6 // 命中点法线可视化（调试用）
-
-    /** 场景/相机（法线/深度 pass 渲场景用） */
-    private var _scene: Option<Scene> = None
-    private var _camera: Option<Camera> = None
 
     // ===== RT 句柄（懒创建，setSize 或首帧时初始化） =====
     /** 法线 RT（RGBA16F，法线编码 0.5+0.5 视图空间） */
@@ -161,10 +157,6 @@ public class SSRPass <: Pass & IReleasable {
     private var _reflDepthRTDepth: GfxTextureHandle = GfxTextureHandle.INVALID
     /** 当前反射 RT 所属的反射器实例（更换反射器时销毁重建） */
     private var _reflRTFor: Option<GroundReflector> = None
-
-    /** RT 尺寸 */
-    private var _width: Int64 = 0
-    private var _height: Int64 = 0
 
     // ===== RT 访问器（暴露 RT 给 capture/debug 工具）=====
     /** 当前 RT 宽（capture.cj 调试回读用） */
@@ -238,28 +230,12 @@ public class SSRPass <: Pass & IReleasable {
     /** MAX_STEP（= sqrt(width² + height²)，编译时传入 shader define） */
     private var _maxStep: Int64 = 0
 
-    private var _renderer: Option<ThreeRenderer> = None
-
-    // ===== 复用暂存（逐帧避免新建原生内存/堆数组） =====
-    /** view 空间 3x3 法线矩阵暂存（normal pass 逐对象写入，写入后立即消费） */
-    private let _nmScratch: Array<Float64> = Array<Float64>(12, { _ => 0.0 })
-    /** view/proj 矩阵暂存（_setViewTransformFor 用，写入后立即消费） */
-    private let _viewScratch: Array<Float64> = Array<Float64>(16, { _ => 0.0 })
-    private let _projScratch: Array<Float64> = Array<Float64>(16, { _ => 0.0 })
-
-    // ===== 场景几何体缓存（对齐 BgfxBackend._createVB/_createIB 模式） =====
-    private var _vbCache: HashMap<Int64, GfxVertexBufferHandle> = HashMap<Int64, GfxVertexBufferHandle>()
-    private var _ibCache: HashMap<Int64, GfxIndexBufferHandle> = HashMap<Int64, GfxIndexBufferHandle>()
-    private var _layoutHandleCache: Option<GfxVertexLayoutHandle> = None
-
     /**
      * 构造：`new SSRPass({ scene, camera, width, height })`。
      * 默认 output=Default（0）；needsSwap=true（Pass 基类默认）。
      */
     public init(scene: Scene, camera: Camera) {
-        super()
-        this._scene = Some(scene)
-        this._camera = Some(camera)
+        super(scene, camera)
         this.needsSwap = true
         // 终结器兜底：GC 回收时自动执行 dispose()（函数值捕获 this，非 open 类构造器允许）
         this._finalizerFallback = Some({ => let _ = this.release() })
@@ -269,8 +245,7 @@ public class SSRPass <: Pass & IReleasable {
     public override func setSize(width: Int64, height: Int64): Unit {
         if (width != this._width || height != this._height) {
             this._destroyRTs()
-            this._width = width
-            this._height = height
+            super.setSize(width, height)
             // MAX_STEP = sqrt(width² + height²)
             // 安全上限 1024：循环采用开放式 [loop] for
             // + `if (i >= MAX_STEP+1) break;` 静态整型比较，D3DCompiler 能识别常量上界。
@@ -293,96 +268,55 @@ public class SSRPass <: Pass & IReleasable {
         if (let Some(renderer) <- this._renderer) {
             @LogTrace(["ssr", "_ensureRTs: creating RTs ${this._width}x${this._height}"])
 
+            // SSR 内部 RT 统一点采样（避免采样插值）
+            let pointFlags: UInt64 = GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP |
+                GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT
+
             // 法线 RT：RGBA16F + D24 depth attachment
-            let normalTex = renderer.backend.createTexture2D(
-                UInt16(this._width), UInt16(this._height), false, 1u16,
-                GfxTextureFormat.RGBA16F,
-                GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-                None)
+            let normalTex = this.createColorRT(renderer, GfxTextureFormat.RGBA16F, flags: pointFlags)
             this._normalTex = normalTex
-            let normalDepthTex = renderer.backend.createTexture2D(
-                UInt16(this._width), UInt16(this._height), false, 1u16,
-                GfxTextureFormat.D24S8,
-                GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-                None)
+            let normalDepthTex = this.createDepthRT(renderer, flags: pointFlags)
             this._normalDepthTex = normalDepthTex
-            this._normalFB = this._createFBWithDepth(renderer, normalTex, normalDepthTex)
+            this._normalFB = this.createFrameBufferWithDepth(renderer, normalTex, normalDepthTex)
             @LogTrace(["ssr", "  normalFB created: normalTex=${normalTex.idx} normalDepthTex=${normalDepthTex.idx}"])
 
             // 深度 RT：RGBA32F（存 NDC 深度 gl_FragCoord.z）+ D24 depth attachment
-            let depthTex = renderer.backend.createTexture2D(
-                UInt16(this._width), UInt16(this._height), false, 1u16,
-                GfxTextureFormat.RGBA32F,
-                GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-                None)
+            let depthTex = this.createColorRT(renderer, GfxTextureFormat.RGBA32F, flags: pointFlags)
             this._depthTex = depthTex
-            let depthDepthTex = renderer.backend.createTexture2D(
-                UInt16(this._width), UInt16(this._height), false, 1u16,
-                GfxTextureFormat.D24S8,
-                GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-                None)
+            let depthDepthTex = this.createDepthRT(renderer, flags: pointFlags)
             this._depthDepthTex = depthDepthTex
-            this._depthFB = this._createFBWithDepth(renderer, depthTex, depthDepthTex)
+            this._depthFB = this.createFrameBufferWithDepth(renderer, depthTex, depthDepthTex)
             @LogTrace(["ssr", "  depthFB created: depthTex=${depthTex.idx} depthDepthTex=${depthDepthTex.idx}"])
 
             // SSR 反射结果 RT：RGBA16F
-            let ssrTex = renderer.backend.createTexture2D(
-                UInt16(this._width), UInt16(this._height), false, 1u16,
-                GfxTextureFormat.RGBA16F,
-                GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-                None)
+            let ssrTex = this.createColorRT(renderer, GfxTextureFormat.RGBA16F, flags: pointFlags)
             this._ssrTex = ssrTex
-            this._ssrFB = this._createFB(renderer, ssrTex)
+            this._ssrFB = this.createFrameBuffer(renderer, ssrTex)
             @LogTrace(["ssr", "  ssrFB created: ssrTex=${ssrTex.idx}"])
 
             // 模糊 RT 1：RGBA16F
-            let blurTex = renderer.backend.createTexture2D(
-                UInt16(this._width), UInt16(this._height), false, 1u16,
-                GfxTextureFormat.RGBA16F,
-                GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-                None)
+            let blurTex = this.createColorRT(renderer, GfxTextureFormat.RGBA16F, flags: pointFlags)
             this._blurTex = blurTex
-            this._blurFB = this._createFB(renderer, blurTex)
+            this._blurFB = this.createFrameBuffer(renderer, blurTex)
             @LogTrace(["ssr", "  blurFB created: blurTex=${blurTex.idx}"])
 
             // 模糊 RT 2：RGBA16F
-            let blur2Tex = renderer.backend.createTexture2D(
-                UInt16(this._width), UInt16(this._height), false, 1u16,
-                GfxTextureFormat.RGBA16F,
-                GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-                None)
+            let blur2Tex = this.createColorRT(renderer, GfxTextureFormat.RGBA16F, flags: pointFlags)
             this._blur2Tex = blur2Tex
-            this._blur2FB = this._createFB(renderer, blur2Tex)
+            this._blur2FB = this.createFrameBuffer(renderer, blur2Tex)
             @LogTrace(["ssr", "  blur2FB created: blur2Tex=${blur2Tex.idx}"])
 
             // 金属度 RT：RGBA16F（r=metalness），仅 selective 模式下创建参与渲染链
             // 对应 metalnessRenderTarget（NearestFilter + HalfFloatType）
             if (this.selective) {
-                let metalnessTex = renderer.backend.createTexture2D(
-                    UInt16(this._width), UInt16(this._height), false, 1u16,
-                    GfxTextureFormat.RGBA16F,
-                    GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-                    None)
+                let metalnessTex = this.createColorRT(renderer, GfxTextureFormat.RGBA16F, flags: pointFlags)
                 this._metalnessTex = metalnessTex
-                this._metalnessFB = this._createFB(renderer, metalnessTex)
+                this._metalnessFB = this.createFrameBuffer(renderer, metalnessTex)
                 @LogTrace(["ssr", "  metalnessFB created (selective): metalnessTex=${metalnessTex.idx}"])
             }
 
             @LogTrace(["ssr", "_ensureRTs done"])
         }
-    }
-
-    private func _createFB(renderer: ThreeRenderer, tex: GfxTextureHandle): GfxFrameBufferHandle {
-        let handles = Array<GfxTextureHandle>(1, { _ => tex })
-        let fb = renderer.backend.createFrameBufferFromHandles(handles, true)
-        return fb
-    }
-
-    /** 创建带 depth attachment 的 frame buffer（color + depth 两纹理）。handle 顺序：[0]=color, [1]=depth */
-    private func _createFBWithDepth(renderer: ThreeRenderer, colorTex: GfxTextureHandle, depthTex: GfxTextureHandle): GfxFrameBufferHandle {
-        let handles = Array<GfxTextureHandle>(2, { i => if (i == 0) { colorTex } else { depthTex } })
-        let fb = renderer.backend.createFrameBufferFromHandles(handles, true)
-        return fb
     }
 
     /**
@@ -415,7 +349,7 @@ public class SSRPass <: Pass & IReleasable {
             UInt16(w), UInt16(h), false, 1u16,
             GfxTextureFormat.D24S8, rtFlags, None)
         this._reflDepthTex = reflDepthTex
-        this._reflFB = this._createFBWithDepth(renderer, reflTex, reflDepthTex)
+        this._reflFB = this.createFrameBufferWithDepth(renderer, reflTex, reflDepthTex)
         @LogTrace(["ssr", "  reflectFB created: tex=${reflTex.idx} depth=${reflDepthTex.idx}"])
 
         if (reflector.useDepthTexture) {
@@ -428,7 +362,7 @@ public class SSRPass <: Pass & IReleasable {
                 UInt16(w), UInt16(h), false, 1u16,
                 GfxTextureFormat.D24S8, rtFlags, None)
             this._reflDepthRTDepth = depthRTDepth
-            this._reflDepthFB = this._createFBWithDepth(renderer, depthRT, depthRTDepth)
+            this._reflDepthFB = this.createFrameBufferWithDepth(renderer, depthRT, depthRTDepth)
             @LogTrace(["ssr", "  reflectDepthFB created: tex=${depthRT.idx} depth=${depthRTDepth.idx}"])
         }
 
@@ -467,27 +401,20 @@ public class SSRPass <: Pass & IReleasable {
 
     private func _destroyRTs(): Unit {
         if (let Some(renderer) <- this._renderer) {
-            let normalFB = this._normalFB; let depthFB = this._depthFB
-            let ssrFB = this._ssrFB; let blurFB = this._blurFB; let blur2FB = this._blur2FB
-            let metalnessFB = this._metalnessFB
-            let normalTex = this._normalTex; let normalDepthTex = this._normalDepthTex
-            let depthTex = this._depthTex; let depthDepthTex = this._depthDepthTex
-            let ssrTex = this._ssrTex; let blurTex = this._blurTex; let blur2Tex = this._blur2Tex
-            let metalnessTex = this._metalnessTex
-            if (normalFB.isValid) { renderer.backend.destroyFrameBuffer(normalFB) }
-            if (depthFB.isValid) { renderer.backend.destroyFrameBuffer(depthFB) }
-            if (ssrFB.isValid) { renderer.backend.destroyFrameBuffer(ssrFB) }
-            if (blurFB.isValid) { renderer.backend.destroyFrameBuffer(blurFB) }
-            if (blur2FB.isValid) { renderer.backend.destroyFrameBuffer(blur2FB) }
-            if (metalnessFB.isValid) { renderer.backend.destroyFrameBuffer(metalnessFB) }
-            if (normalTex.isValid) { renderer.backend.destroyTexture(normalTex) }
-            if (normalDepthTex.isValid) { renderer.backend.destroyTexture(normalDepthTex) }
-            if (depthTex.isValid) { renderer.backend.destroyTexture(depthTex) }
-            if (depthDepthTex.isValid) { renderer.backend.destroyTexture(depthDepthTex) }
-            if (ssrTex.isValid) { renderer.backend.destroyTexture(ssrTex) }
-            if (blurTex.isValid) { renderer.backend.destroyTexture(blurTex) }
-            if (blur2Tex.isValid) { renderer.backend.destroyTexture(blur2Tex) }
-            if (metalnessTex.isValid) { renderer.backend.destroyTexture(metalnessTex) }
+            this.destroyFrameBuffer(renderer, this._normalFB)
+            this.destroyFrameBuffer(renderer, this._depthFB)
+            this.destroyFrameBuffer(renderer, this._ssrFB)
+            this.destroyFrameBuffer(renderer, this._blurFB)
+            this.destroyFrameBuffer(renderer, this._blur2FB)
+            this.destroyFrameBuffer(renderer, this._metalnessFB)
+            this.destroyTexture(renderer, this._normalTex)
+            this.destroyTexture(renderer, this._normalDepthTex)
+            this.destroyTexture(renderer, this._depthTex)
+            this.destroyTexture(renderer, this._depthDepthTex)
+            this.destroyTexture(renderer, this._ssrTex)
+            this.destroyTexture(renderer, this._blurTex)
+            this.destroyTexture(renderer, this._blur2Tex)
+            this.destroyTexture(renderer, this._metalnessTex)
             this._normalFB = GfxFrameBufferHandle.INVALID
             this._normalTex = GfxTextureHandle.INVALID
             this._normalDepthTex = GfxTextureHandle.INVALID
@@ -500,117 +427,11 @@ public class SSRPass <: Pass & IReleasable {
             this._blurTex = GfxTextureHandle.INVALID
             this._blur2FB = GfxFrameBufferHandle.INVALID
             this._blur2Tex = GfxTextureHandle.INVALID
+            this._metalnessFB = GfxFrameBufferHandle.INVALID
+            this._metalnessTex = GfxTextureHandle.INVALID
         }
     }
 
-    // ===== 自建场景几何体 VB/IB/layout（对齐 GTAOPass 模式） =====
-
-    private func _getOrCreateLayout(renderer: ThreeRenderer): GfxVertexLayoutHandle {
-        if (let Some(lh) <- this._layoutHandleCache) {
-            return lh
-        }
-        // 经 renderer.backend.createVertexLayout(attrs) 高阶 API 创建布局句柄（封装 begin/add/end/create 序列）。
-        // _createVB 经 renderer.createVertexBufferFromLayout(handle) 创建顶点缓冲
-        // （renderer 内部从 handle 查回 layout 内存指针，无须接触 CPointer<VertexLayout>）。
-        let handle = renderer.backend.createVertexLayout(this._getLayoutAttrs())
-        this._layoutHandleCache = Some(handle)
-        return handle
-    }
-
-    /** 构建顶点布局属性描述（对齐旧 begin/add/end 序列：position(3) + normal(3) + color(4) + uv(2)） */
-    private func _getLayoutAttrs(): Array<GfxAttributeDesc> {
-        let list = ArrayList<GfxAttributeDesc>()
-        let pos = GfxAttributeDesc(GfxAttrib.Position, 3u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(pos)
-        let normal = GfxAttributeDesc(GfxAttrib.Normal, 3u8, GfxAttribType.Float, normalized: true, asInt: false)
-        list.add(normal)
-        let color = GfxAttributeDesc(GfxAttrib.Color0, 4u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(color)
-        let uv = GfxAttributeDesc(GfxAttrib.TexCoord0, 2u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(uv)
-        return list.toArray()
-    }
-
-    private func _createVB(geom: BufferGeometry): GfxVertexBufferHandle {
-        let geomId = geom.id
-        if (let Some(vb) <- this._vbCache.get(geomId)) {
-            return vb
-        }
-        let posAttrOpt = geom.getAttribute("position")
-        if (let Some(pos) <- posAttrOpt) {
-            let vc = pos.count
-            if (vc == 0) { return GfxVertexBufferHandle.INVALID }
-            // position(3) + normal(3) + color(4) + uv(2) = 12 floats
-            let vertStride: Int64 = 12
-            let totalFloats = vc * vertStride
-            let data = Array<Float64>(totalFloats, { i => 0.0 })
-            let normAttrOpt = geom.getAttribute("normal")
-            let colAttrOpt = geom.getAttribute("color")
-            let uvAttrOpt = geom.getAttribute("uv")
-            for (vi in 0..vc) {
-                let base = vi * vertStride
-                data[base] = pos.getX(vi)
-                data[base + 1] = pos.getY(vi)
-                data[base + 2] = pos.getZ(vi)
-                if (let Some(na) <- normAttrOpt) {
-                    data[base + 3] = na.getX(vi)
-                    data[base + 4] = na.getY(vi)
-                    data[base + 5] = na.getZ(vi)
-                } else {
-                    data[base + 5] = 1.0
-                }
-                if (let Some(ca) <- colAttrOpt) {
-                    data[base + 6] = ca.getX(vi)
-                    data[base + 7] = ca.getY(vi)
-                    data[base + 8] = ca.getZ(vi)
-                    data[base + 9] = if (ca.itemSize > 3) { ca.getW(vi) } else { 1.0 }
-                } else {
-                    for (j in 0..4) { data[base + 6 + j] = 1.0 }
-                }
-                if (let Some(ua) <- uvAttrOpt) {
-                    data[base + 10] = ua.getX(vi)
-                    data[base + 11] = ua.getY(vi)
-                }
-            }
-            let mem = PtrArray<UInt8>(Int64(totalFloats * 4))
-            _writeFloatsToBytes(mem, data, totalFloats)
-            if (let Some(renderer) <- this._renderer) {
-                // 经 renderer 高阶 API 创建顶点缓冲：createVertexLayout(attrs) 建布局句柄，
-                // createVertexBufferFromLayout 内部从 handle 查回 layout 内存指针创建 VB。
-                let layout = this._getOrCreateLayout(renderer)
-                let handle = renderer.backend.createVertexBuffer(layout, mem, 0u16)
-                this._vbCache.add(geomId, handle)
-                return handle
-            } else {
-                return GfxVertexBufferHandle.INVALID
-            }
-        } else {
-            return GfxVertexBufferHandle.INVALID
-        }
-    }
-
-    private func _createIB(geom: BufferGeometry): GfxIndexBufferHandle {
-        let geomId = geom.id
-        if (let Some(ib) <- this._ibCache.get(geomId)) {
-            return ib
-        }
-        if (let Some(idxAttr) <- geom.index) {
-            let count = idxAttr.count
-            if (count == 0) { return GfxIndexBufferHandle.INVALID }
-            let idxData = Array<UInt16>(count, { i => UInt16(idxAttr.getX(i)) })
-            let mem = PtrArray<UInt8>(Int64(count * 2))
-            _writeUInt16Bytes(mem, idxData, count)
-            if (let Some(renderer) <- this._renderer) {
-                let handle = renderer.backend.createIndexBuffer(mem, 0u16)
-                this._ibCache.add(geomId, handle)
-                return handle
-            } else {
-                return GfxIndexBufferHandle.INVALID
-            }
-        } else {
-            return GfxIndexBufferHandle.INVALID
-        }
-    }
 
     // ===== Pass.render 入口 =====
 
@@ -636,229 +457,79 @@ public class SSRPass <: Pass & IReleasable {
         if (!this.enabled) { return }
         this._renderer = Some(renderer)
         // 尺寸未设置时默认取渲染器尺寸
-        if (this._width <= 0 || this._height <= 0) {
-            this._width = Int64(renderer.width)
-            this._height = Int64(renderer.height)
+        let wasUnset = this._width <= 0 || this._height <= 0
+        this.ensureRenderSize(renderer)
+        if (wasUnset) {
             let rawMaxStep = Int64(sqrt(Float64(this._width * this._width + this._height * this._height)))
             this._maxStep = min(rawMaxStep, 1024i64)
         }
 
-        let sceneOpt = this._scene
-        let camOpt = this._camera
-        if (let Some(scene) <- sceneOpt && let Some(camera) <- camOpt) {
-            this._ensureRTs()
-            if (!this._normalFB.isValid) {
-                @LogTrace(["ssr", "render: _ensureRTs failed, normalFB invalid"])
-                return
-            }
+        this._ensureRTs()
+        if (!this._normalFB.isValid) {
+            @LogTrace(["ssr", "render: _ensureRTs failed, normalFB invalid"])
+            return
+        }
 
-            let baseView = SSRPass.SSR_VIEW_ID_BASE
+        let baseView = SSRPass.SSR_VIEW_ID_BASE
+        let camera = this._camera
 
-            // ===== 注意：不再在渲染开始前"预编译所有 shader" =====
-            //   各 _renderXXX 子方法内部已自带懒编译（!GfxProgramHandle.isValid 时才编译）。
-            //   预编译会导致第一帧同时分配 5 个 shader 的 String→Array<UInt8> 临时内存
-            //   （+ @LogDebug 字符串拼接），瞬间 GC 压力过大触发仓颉 STW GC；
-            //   主线程此时在 wndProc / DispatchMessageW 与渲染循环之间切换，
-            //   GC 的 TransitionAllMutatorsToGCPhase 可能因主线程卡在 FFI/C 栈帧
-            //   或 IME 内部消息上无法进入 safe-point → 崩溃（CJ_MRT_FlushGCInfo）。
-            //   改为懒编译：每个 shader 在首次真正需要时才编译，分散 GC 压力。
+        // ===== 注意：不再在渲染开始前"预编译所有 shader" =====
+        //   各 _renderXXX 子方法内部已自带懒编译（!GfxProgramHandle.isValid 时才编译）。
+        //   预编译会导致第一帧同时分配 5 个 shader 的 String→Array<UInt8> 临时内存
+        //   （+ @LogDebug 字符串拼接），瞬间 GC 压力过大触发仓颉 STW GC；
+        //   主线程此时在 wndProc / DispatchMessageW 与渲染循环之间切换，
+        //   GC 的 TransitionAllMutatorsToGCPhase 可能因主线程卡在 FFI/C 栈帧
+        //   或 IME 内部消息上无法进入 safe-point → 崩溃（CJ_MRT_FlushGCInfo）。
+        //   改为懒编译：每个 shader 在首次真正需要时才编译，分散 GC 压力。
 
-            @LogTrace(["ssr", "render: starting 6-pass chain, output=${this.output}"])
+        @LogTrace(["ssr", "render: starting 6-pass chain, output=${this.output}"])
 
-            // ===== 0. 地面反射器协作（可选，render 开头 doRender）=====
-            //   渲反射贴图：computeVirtualCamera（镜像数学）→ 渲场景到反射 RT（view 0 语义
-            //   + renderer.render，参照 RenderPass 范式）→ useDepthTexture 时渲深度 RT。
-            //   防自反射 + SSR 各 pass 不含地面：渲反射期间及 SSR 各 pass 期间反射面
-            //   visible=false（beauty 渲完 groundReflector.visible=false），
-            //   链末恢复 visible=true（下一帧 RenderPass 渲 readBuffer 时地面可见，
-            //   反射贴图滞后一帧可接受——同帧语义是 SSRPass 自己渲 beauty 才有的）。
-            if (let Some(reflector) <- this.groundReflector) {
-                reflector.visible = false
-                this._renderGroundReflector(renderer, scene, camera, reflector)
-            }
+        // ===== 0. 地面反射器协作（可选，render 开头 doRender）=====
+        //   渲反射贴图：computeVirtualCamera（镜像数学）→ 渲场景到反射 RT（view 0 语义
+        //   + renderer.render，参照 RenderPass 范式）→ useDepthTexture 时渲深度 RT。
+        //   防自反射 + SSR 各 pass 不含地面：渲反射期间及 SSR 各 pass 期间反射面
+        //   visible=false（beauty 渲完 groundReflector.visible=false），
+        //   链末恢复 visible=true（下一帧 RenderPass 渲 readBuffer 时地面可见，
+        //   反射贴图滞后一帧可接受——同帧语义是 SSRPass 自己渲 beauty 才有的）。
+        if (let Some(reflector) <- this.groundReflector) {
+            reflector.visible = false
+            this._renderGroundReflector(renderer, this.scene, camera, reflector)
+        }
 
-            // ===== view ID 分配（关键：bgfx 按 view ID 升序执行 GPU draw，不按提交顺序）=====
-            //   数据依赖：normal/depth/metalness 必须在 ssrCalc 之前完成（SSR 采样这三张 RT），
-            //   ssrCalc 必须在 blur 之前，blur 在 output 之前。
-            //   故 ID 必须严格按依赖递增：normal(+0) < depth(+1) < metalness(+2) <
-            //   ssrCalc(+3) < blur1(+4) < blur2(+5) < output(+6)。
-            //   此前 metalness 用 +6、ssrCalc 用 +2，导致 ssrCalc 先于 metalness 执行，
-            //   SSR_FS 采样到上一帧（首帧为清屏黑=metalness 0）的 metalness RT，
-            //   与按 render() 调用顺序同步执行的语义不符。
-            // ===== 1. 法线 pass（view+0）=====
-            this._renderNormals(renderer, scene, camera, baseView)
-            // ===== 2. 深度 pass（view+1）=====
-            this._renderDepth(renderer, scene, camera, UInt16(UInt16(baseView) + 1u16))
-            // ===== 3. 金属度 pass（view+2，仅 selective 时）=====
-            if (this.selective) {
-                this._renderMetalness(renderer, scene, camera, UInt16(UInt16(baseView) + 2u16))
-            }
-            // ===== 4. SSR 计算 pass（view+3）=====
-            this._renderSSRCalc(renderer, camera, readBuffer, UInt16(UInt16(baseView) + 3u16))
-            // ===== 5. 模糊 pass 1（view+4）=====
-            if (this.blur) {
-                this._renderBlur(renderer, UInt16(UInt16(baseView) + 4u16), this._ssrTex, this._blurFB)
-                // ===== 6. 模糊 pass 2（view+5） =====
-                this._renderBlur(renderer, UInt16(UInt16(baseView) + 5u16), this._blurTex, this._blur2FB)
-            }
-            // ===== 7. 输出 pass（view+6）=====
-            this._renderOutput(renderer, readBuffer, writeBuffer, UInt16(UInt16(baseView) + 6u16))
-            @LogTrace(["ssr", "render: 6-pass chain done"])
-            // 链末恢复反射面可见（下一帧 RenderPass 渲 readBuffer 时地面显示反射贴图）
-            if (let Some(reflector) <- this.groundReflector) {
-                reflector.visible = true
-            }
+        // ===== view ID 分配（关键：bgfx 按 view ID 升序执行 GPU draw，不按提交顺序）=====
+        //   数据依赖：normal/depth/metalness 必须在 ssrCalc 之前完成（SSR 采样这三张 RT），
+        //   ssrCalc 必须在 blur 之前，blur 在 output 之前。
+        //   故 ID 必须严格按依赖递增：normal(+0) < depth(+1) < metalness(+2) <
+        //   ssrCalc(+3) < blur1(+4) < blur2(+5) < output(+6)。
+        //   此前 metalness 用 +6、ssrCalc 用 +2，导致 ssrCalc 先于 metalness 执行，
+        //   SSR_FS 采样到上一帧（首帧为清屏黑=metalness 0）的 metalness RT，
+        //   与按 render() 调用顺序同步执行的语义不符。
+        // ===== 1. 法线 pass（view+0）：基础 pass（仅可见对象，跳过反射面自身）=====
+        this.renderSceneNormals(renderer, baseView, this._normalFB, visibleOnly: true, tag: "ssr")
+        // ===== 2. 深度 pass（view+1）：基础 pass（仅可见对象）=====
+        this.renderSceneDepth(renderer, UInt16(UInt16(baseView) + 1u16), this._depthFB,
+            visibleOnly: true, tag: "ssr")
+        // ===== 3. 金属度 pass（view+2，仅 selective 时）=====
+        if (this.selective) {
+            this._renderMetalness(renderer, this.scene, camera, UInt16(UInt16(baseView) + 2u16))
+        }
+        // ===== 4. SSR 计算 pass（view+3）=====
+        this._renderSSRCalc(renderer, camera, readBuffer, UInt16(UInt16(baseView) + 3u16))
+        // ===== 5. 模糊 pass 1（view+4）=====
+        if (this.blur) {
+            this._renderBlur(renderer, UInt16(UInt16(baseView) + 4u16), this._ssrTex, this._blurFB)
+            // ===== 6. 模糊 pass 2（view+5） =====
+            this._renderBlur(renderer, UInt16(UInt16(baseView) + 5u16), this._blurTex, this._blur2FB)
+        }
+        // ===== 7. 输出 pass（view+6）=====
+        this._renderOutput(renderer, readBuffer, writeBuffer, UInt16(UInt16(baseView) + 6u16))
+        @LogTrace(["ssr", "render: 6-pass chain done"])
+        // 链末恢复反射面可见（下一帧 RenderPass 渲 readBuffer 时地面显示反射贴图）
+        if (let Some(reflector) <- this.groundReflector) {
+            reflector.visible = true
         }
     }
 
-    /**
-     * 法线 pass：normal shader 渲场景到法线 RT。
-     */
-    private func _renderNormals(renderer: ThreeRenderer, scene: Scene, camera: Camera, baseView: UInt16): Unit {
-        let viewId = baseView
-        this.setViewport(renderer, viewId, 0u16, 0u16, UInt16(this._width), UInt16(this._height))
-        this.setRenderTarget(renderer, viewId, this._normalFB)
-        this._setViewTransformFor(renderer, viewId, camera)
-        // clear 为中性法线编码：view space +Z = (0,0,1) 编码为 (0.5,0.5,1.0)
-        // bgfx clear color 为 ABGR 格式（见 BgfxBackground.uint32FromRGBA）：
-        //   uint32 = (A<<24)|(B<<16)|(G<<8)|R
-        //   要得到 RGBA=(0.5,0.5,1.0,0.0) 即 R=0x80,G=0x80,B=0xFF,A=0x00
-        //   ABGR = 0x00FF8080（而非 0x008080FF，后者实际产生 RGBA=(1.0,0.5,0.5)=法线+X）
-        // 背景法线朝远处（+Z 在左手系 bgfx 中是远处，即背向相机），
-        // SSR shader 中 dot(viewReflectDir, vN)>=0 会 break，背景不产生反射。
-        this.clearRenderTarget(renderer, viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, 0x00FF8080u32, depth: 1.0f32, stencil: 0u8)
-
-        let normalProgOpt = PostProcessingShaders.get("normal")
-        if (let Some(normalSp) <- normalProgOpt) {
-            if (!normalSp.gfxProgramHandle.isValid) {
-                normalSp.compile()
-            }
-            let normalProg = normalSp.gfxProgramHandle
-            if (!normalProg.isValid) {
-                @LogTrace(["ssr", "normal pass: prog compile FAILED"])
-                return
-            }
-
-            let layout = this._getOrCreateLayout(renderer)
-            // 仅可见对象（SSR 历史行为：跳过不可见的反射面本身，防自反射）
-            let renderObjects = renderer.getSceneMeshes(scene, visibleOnly: true)
-            // view 矩阵 3x3（法线 RT 需要 view space 法线，u_normalMatrix = mat3(view) × mat3(model)）
-            let viewMtx = camera.matrixWorldInverse.elements
-            // 复用的 bgfx 变换内存（setTransform 经 execBgfx 同步消费，可安全复用）
-            let mtxMem = this._uploadMem(0, 64u32)
-            let nmMem = this._uploadMem(1, 48u32)
-            let nmScratch = this._nmScratch
-            var submitCnt: Int64 = 0
-            for (ro in renderObjects) {
-                let vb = this._createVB(ro.geometry)
-                if (!vb.isValid) { continue }
-                let posAttrOpt = ro.geometry.getAttribute("position")
-                if (let Some(_) <- posAttrOpt) {
-                    let mtxArr = ro.worldMatrix.elements
-                    _writeFloats(mtxMem, mtxArr, 16)
-                    renderer.backend.setTransform(mtxMem, num: 1u16)
-
-                    // u_normalMatrix = mat3(view) × mat3(model)（3x3 列主序 → 紧凑 9 floats bgfx UniformType.Mat3）
-                    // 用户实验 + 仓颉 range 语法确认（0..3 = 不含 3 的 0/1/2 三值）：
-                    //   - PostProcessingShaders 自定义 shader 中，bgfx mat3 uniform 实际按
-                    //     紧凑 9 floats 读取（3 列×3 rows 连续，每列不 pad 到 vec4）
-                    //   - 如果写入 c*4+r（主渲染器的 vec4 padding 格式），紧凑读取时
-                    //     Float32[3]=0 会被当成 col1 row0、Float32[6]=[c1r2] 错位，
-                    //     Y 方向列（地板/天花板法线）的分量完全错乱 → 倒影消失；
-                    //     水平侧墙 col0 (X) 的 3 个元素位置恰好正确 → 只剩一点水平反射。
-                    //   - c*3+r（紧凑 9 floats）：写入布局匹配 shader 读取方式，
-                    //     所有方向的法线（含地板/天花板的 Y 分量）都正确 → 倒影完整。
-                    // 注：仓颉 for (c/r/k in 0..3) 中 = 0/1/2（不包含 3），不会迭代第 4 列/行，
-                    //   因此不会越界写 Array。48 字节缓冲 ≥ 12 floats 写入，多写的 3 zeros 是安全富余
-                    //   （bgfx 不读超过 9 的部分），不会导致崩溃。
-                    for (c in 0..3) {   // 仓颉 0..3 = 3 列（0,1,2），不包含 3
-                        for (r in 0..3) { // 仓颉 0..3 = 3 行（0,1,2），不包含 3
-                            var acc = 0.0
-                            for (k in 0..3) { // 仓颉 0..3 = 3 内积项（0,1,2）
-                                acc += viewMtx[k * 4 + r] * mtxArr[c * 4 + k]
-                            }
-                            nmScratch[c * 3 + r] = acc
-                        }
-                    }
-                    let uNormalMat = this._cachedUniform("u_normalMatrix", GfxUniformType.Mat3)
-                    _writeFloats(nmMem, nmScratch, 12)
-                    this.setUniform(renderer, uNormalMat, nmMem)
-
-                    // u_opacity（normalFS 用 alpha，补齐保持材质语义）
-                    let uOpacity = this._cachedUniform("u_opacity", GfxUniformType.Vec4)
-                    this._setScalarUniform(renderer, uOpacity, 3, 1.0)
-
-                    renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-                    let ib = this._createIB(ro.geometry)
-                    if (ib.isValid) {
-                        renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
-                    }
-                    let normalState = GfxState.WRITE_RGB | GfxState.WRITE_A |
-                                      GfxState.WRITE_Z | GfxState.DEPTH_TEST_LESS |
-                                      GfxState.FRONT_CCW
-                    renderer.backend.setState(normalState, rgba: 0x00000000u32)
-                    renderer.backend.submit(viewId, normalProg, depth: 0u32, blend: 0xFFu8)
-                    submitCnt += 1
-                }
-            }
-            @LogTrace(["ssr", "normal pass done: prog= submitCnt="])
-        } else {
-            @LogTrace(["ssr", "normal pass: normal shader NOT registered in PostProcessingShaders"])
-        }
-    }
-
-    /**
-     * 深度 pass：aodepth shader 渲场景到深度 RT（写 gl_FragCoord.z = NDC 深度）。
-     * 用独立深度 RT（对齐 GTAO）。
-     */
-    private func _renderDepth(renderer: ThreeRenderer, scene: Scene, camera: Camera, viewId: UInt16): Unit {
-        this.setViewport(renderer, viewId, 0u16, 0u16, UInt16(this._width), UInt16(this._height))
-        this.setRenderTarget(renderer, viewId, this._depthFB)
-        this._setViewTransformFor(renderer, viewId, camera)
-        // clear 为白色（NDC 深度=1.0=far）：背景无片元时保持 1.0，SSR shader 用 depth>=0.999 跳过背景
-        this.clearRenderTarget(renderer, viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, 0xFFFFFFFFu32, depth: 1.0f32, stencil: 0u8)
-
-        let depthProgOpt = PostProcessingShaders.get("aodepth")
-        if (let Some(depthSp) <- depthProgOpt) {
-            if (!depthSp.gfxProgramHandle.isValid) {
-                depthSp.compile()
-            }
-            let depthProg = depthSp.gfxProgramHandle
-            if (!depthProg.isValid) {
-                @LogTrace(["ssr", "depth pass: aodepth program compile FAILED"])
-                return
-            }
-
-            let layout = this._getOrCreateLayout(renderer)
-            // 仅可见对象（SSR 历史行为：跳过不可见的反射面本身，防自反射）
-            let renderObjects = renderer.getSceneMeshes(scene, visibleOnly: true)
-            // 复用的矩阵暂存与 bgfx 变换内存（避免每个对象一次分配）
-            let mtxScratch = Array<Float64>(16, { _ => 0.0 })
-            let mtxMem = this._uploadMem(4, 64u32)
-            var submitCnt: Int64 = 0
-            for (ro in renderObjects) {
-                let vb = this._createVB(ro.geometry)
-                if (!vb.isValid) { continue }
-                ro.worldMatrix.toArray(mtxScratch)
-                _writeFloats(mtxMem, mtxScratch, 16)
-                renderer.backend.setTransform(mtxMem, num: 1u16)
-                renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-                let ib = this._createIB(ro.geometry)
-                if (ib.isValid) {
-                    renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
-                }
-                let depthRenderState = GfxState.WRITE_RGB | GfxState.WRITE_A |
-                                       GfxState.WRITE_Z | GfxState.DEPTH_TEST_LESS |
-                                       GfxState.FRONT_CCW
-                renderer.backend.setState(depthRenderState, rgba: 0x00000000u32)
-                renderer.backend.submit(viewId, depthProg, depth: 0u32, blend: 0xFFu8)
-                submitCnt += 1
-            }
-            @LogTrace(["ssr", "depth pass done: prog= submitCnt="])
-        } else {
-            @LogTrace(["ssr", "depth pass: aodepth shader NOT registered"])
-        }
-    }
 
     /**
      * 金属度 pass：ssr_metalness shader 渲场景到 metalness RT。
@@ -874,23 +545,13 @@ public class SSRPass <: Pass & IReleasable {
     private func _renderMetalness(renderer: ThreeRenderer, scene: Scene, camera: Camera, viewId: UInt16): Unit {
         this.setViewport(renderer, viewId, 0u16, 0u16, UInt16(this._width), UInt16(this._height))
         this.setRenderTarget(renderer, viewId, this._metalnessFB)
-        this._setViewTransformFor(renderer, viewId, camera)
+        this.setViewTransformFor(renderer, viewId, camera)
         // clear 为黑色（metalness=0 背景）：ABGR=0x00000000（RGBA=(0,0,0,0)），但 RT 不透明故 a=1
         // bgfx clear color 0x00000000 → RGBA=(0,0,0,0)，depth clear 1.0；FS 写 a=1.0 覆盖背景 alpha
         this.clearRenderTarget(renderer, viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, 0x00000000u32, depth: 1.0f32, stencil: 0u8)
 
-        let metalProgOpt = PostProcessingShaders.get("ssr_metalness")
-        if (let Some(metalSp) <- metalProgOpt) {
-            if (!metalSp.gfxProgramHandle.isValid) {
-                metalSp.compile()
-            }
-            let metalProg = metalSp.gfxProgramHandle
-            if (!metalProg.isValid) {
-                @LogTrace(["ssr", "metalness pass: ssr_metalness program compile FAILED"])
-                return
-            }
-
-            let layout = this._getOrCreateLayout(renderer)
+        if (let Some(metalProg) <- this.resolveSceneProgram("ssr_metalness", tag: "ssr")) {
+            let layout = this.ensureSceneLayout(renderer)
             // 仅可见对象（SSR 历史行为：跳过不可见的反射面本身，防自反射）
             let renderObjects = renderer.getSceneMeshes(scene, visibleOnly: true)
             // selects 列表只读引用：每 mesh 比对是否在其中，决定 u_metalness=1.0/0.0
@@ -899,40 +560,24 @@ public class SSRPass <: Pass & IReleasable {
             var onCnt: Int64 = 0
             var submitCnt: Int64 = 0
             let uMetalness = this._cachedUniform("u_metalness", GfxUniformType.Vec4)
-            // 复用的 bgfx 变换内存（setTransform 经 execBgfx 同步消费，可安全复用）
-            let mtxMem = this._uploadMem(5, 64u32)
             for (ro in renderObjects) {
-                let vb = this._createVB(ro.geometry)
-                if (!vb.isValid) { continue }
-                let posAttrOpt = ro.geometry.getAttribute("position")
-                if (let Some(_) <- posAttrOpt) {
-                    let mtxArr = ro.worldMatrix.elements
-                    _writeFloats(mtxMem, mtxArr, 16)
-                    renderer.backend.setTransform(mtxMem, num: 1u16)
-
-                    // 判定本 mesh 是否在 selects 列表内 → u_metalness=1.0 或 0.0
-                    var isOn: Bool = false
-                    if (let Some(selectsList) <- selectsListOpt) {
-                        for (sel in selectsList) {
-                            if (refEq(ro.mesh, sel)) { isOn = true; break }
-                        }
-                    }
-                    let mVal: Float64 = if (isOn) { 1.0 } else { 0.0 }
-                    if (isOn) { onCnt += 1 }
-                    this._setVec4Uniform(renderer, uMetalness, 6, mVal, mVal, mVal, 1.0)
-
-                    renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-                    let ib = this._createIB(ro.geometry)
-                    if (ib.isValid) {
-                        renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
-                    }
-                    let metalState = GfxState.WRITE_RGB | GfxState.WRITE_A |
-                                     GfxState.WRITE_Z | GfxState.DEPTH_TEST_LESS |
-                                     GfxState.FRONT_CCW
-                    renderer.backend.setState(metalState, rgba: 0x00000000u32)
-                    renderer.backend.submit(viewId, metalProg, depth: 0u32, blend: 0xFFu8)
-                    submitCnt += 1
+                if (!this.bindSceneMesh(renderer, ro, layout)) {
+                    continue
                 }
+                // 判定本 mesh 是否在 selects 列表内 → u_metalness=1.0 或 0.0
+                var isOn: Bool = false
+                if (let Some(selectsList) <- selectsListOpt) {
+                    for (sel in selectsList) {
+                        if (refEq(ro.mesh, sel)) { isOn = true; break }
+                    }
+                }
+                let mVal: Float64 = if (isOn) { 1.0 } else { 0.0 }
+                if (isOn) { onCnt += 1 }
+                this._setVec4Uniform(renderer, uMetalness, 6, mVal, mVal, mVal, 1.0)
+                renderer.backend.setState(GfxState.WRITE_RGB | GfxState.WRITE_A | GfxState.WRITE_Z |
+                                          GfxState.DEPTH_TEST_LESS | GfxState.FRONT_CCW, rgba: 0x00000000u32)
+                renderer.backend.submit(viewId, metalProg, depth: 0u32, blend: 0xFFu8)
+                submitCnt += 1
             }
             @LogTrace(["ssr", "metalness pass done: prog= submitCnt= onCnt=${onCnt}"])
         } else {
@@ -1288,12 +933,11 @@ public class SSRPass <: Pass & IReleasable {
                 }
                 let uDepth = this._cachedUniform("tDepth", GfxUniformType.Sampler)
                 this.bindTexture(renderer, 0u8, uDepth, this._depthTex, 0u32)
-                if (let Some(camera) <- this._camera) {
-                    let uNearFar = this._cachedUniform("u_cameraNearFar", GfxUniformType.Vec4)
-                    let nfMem = this._uploadMem(14, 16u32)
-                    _writeFloats(nfMem, [camera.near, camera.far, 0.0, 0.0], 4)
-                    this.setUniform(renderer, uNearFar, nfMem)
-                }
+                let camera = this._camera
+                let uNearFar = this._cachedUniform("u_cameraNearFar", GfxUniformType.Vec4)
+                let nfMem = this._uploadMem(14, 16u32)
+                _writeFloats(nfMem, [camera.near, camera.far, 0.0, 0.0], 4)
+                this.setUniform(renderer, uNearFar, nfMem)
                 @LogTrace(["ssr", "output depth: prog=${depthProg.idx}"])
                 this.submitQuad(viewId, depthProg)
             } else {
@@ -1395,23 +1039,22 @@ public class SSRPass <: Pass & IReleasable {
             _writeFloats(resMem, [Float64(this._width), Float64(this._height), 0.0, 0.0], 4)
             this.setUniform(renderer, uRes, resMem)
 
-            if (let Some(camera) <- this._camera) {
-                let uNearFar = this._cachedUniform("u_cameraNearFar", GfxUniformType.Vec4)
-                let nfMem = this._uploadMem(16, 16u32)
-                _writeFloats(nfMem, [camera.near, camera.far, 0.0, 0.0], 4)
-                this.setUniform(renderer, uNearFar, nfMem)
+            let camera2 = this._camera
+            let uNearFar2 = this._cachedUniform("u_cameraNearFar", GfxUniformType.Vec4)
+            let nfMem2 = this._uploadMem(16, 16u32)
+            _writeFloats(nfMem2, [camera2.near, camera2.far, 0.0, 0.0], 4)
+            this.setUniform(renderer, uNearFar2, nfMem2)
 
-                let uProj = this._cachedUniform("u_projMatrix", GfxUniformType.Mat4)
-                let projMem = this._uploadMem(17, 64u32)
-                _writeFloats(projMem, camera.projectionMatrix.elements, 16)
-                this.setUniform(renderer, uProj, projMem)
+            let uProj2 = this._cachedUniform("u_projMatrix", GfxUniformType.Mat4)
+            let projMem2 = this._uploadMem(17, 64u32)
+            _writeFloats(projMem2, camera2.projectionMatrix.elements, 16)
+            this.setUniform(renderer, uProj2, projMem2)
 
-                let invProj = camera.projectionMatrix.clone().invert()
-                let uInvProj = this._cachedUniform("u_invProjMatrix", GfxUniformType.Mat4)
-                let invMem = this._uploadMem(18, 64u32)
-                _writeFloats(invMem, invProj.elements, 16)
-                this.setUniform(renderer, uInvProj, invMem)
-            }
+            let invProj2 = camera2.projectionMatrix.clone().invert()
+            let uInvProj2 = this._cachedUniform("u_invProjMatrix", GfxUniformType.Mat4)
+            let invMem2 = this._uploadMem(18, 64u32)
+            _writeFloats(invMem2, invProj2.elements, 16)
+            this.setUniform(renderer, uInvProj2, invMem2)
 
             @LogTrace(["ssr", "hitnormals: prog=${prog.idx}"])
             this.submitQuad(viewId, prog)
@@ -1449,22 +1092,6 @@ public class SSRPass <: Pass & IReleasable {
         }
     }
 
-    /**
-     * 为指定 view 设置相机 view/proj 变换（改用 renderer.setViewTransform 高阶 API）。
-     */
-    private func _setViewTransformFor(renderer: ThreeRenderer, viewId: UInt16, camera: Camera): Unit {
-        // 复用暂存与上传缓冲：setViewTransform 两矩阵同时提交且各自独立，需两块缓冲，
-        // 但均为瞬时 memcpy，可跨帧复用（写入下一批数据前已被消费）。
-        let viewMem = this._uploadMem(20, 64u32)
-        let projMem = this._uploadMem(21, 64u32)
-        let viewScratch = this._viewScratch
-        let projScratch = this._projScratch
-        camera.matrixWorldInverse.toArray(viewScratch)
-        camera.projectionMatrix.toArray(projScratch)
-        _writeFloats(viewMem, viewScratch, 16)
-        _writeFloats(projMem, projScratch, 16)
-        renderer.backend.setViewTransform(viewId, viewMem, projMem)
-    }
 
     /**
      * 地面反射器协作：渲反射贴图到反射 RT。
@@ -1559,41 +1186,21 @@ public class SSRPass <: Pass & IReleasable {
         let (texW, texH) = reflector.getTextureSize()
         this.setViewport(renderer, viewId, 0u16, 0u16, UInt16(texW), UInt16(texH))
         this.setRenderTarget(renderer, viewId, this._reflDepthFB)
-        this._setViewTransformFor(renderer, viewId, reflector.virtualCamera)
+        this.setViewTransformFor(renderer, viewId, reflector.virtualCamera)
         // clear 为白色（NDC 深度=1.0=far）
         this.clearRenderTarget(renderer, viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, 0xFFFFFFFFu32, depth: 1.0f32, stencil: 0u8)
 
-        if (let Some(depthSp) <- PostProcessingShaders.get("aodepth")) {
-            if (!depthSp.gfxProgramHandle.isValid) {
-                depthSp.compile()
-            }
-            let depthProg = depthSp.gfxProgramHandle
-            if (!depthProg.isValid) {
-                @LogTrace(["ssr", "reflectorDepth: aodepth compile FAILED"])
-                return
-            }
-            let layout = this._getOrCreateLayout(renderer)
+        if (let Some(depthProg) <- this.resolveSceneProgram("aodepth", tag: "ssr")) {
+            let layout = this.ensureSceneLayout(renderer)
             // 仅可见对象（SSR 历史行为：跳过不可见的反射面本身，防自反射）
             let renderObjects = renderer.getSceneMeshes(scene, visibleOnly: true)
-            // 复用的矩阵暂存与 bgfx 变换内存（避免每个对象一次分配）
-            let mtxScratch = Array<Float64>(16, { _ => 0.0 })
-            let mtxMem = this._uploadMem(22, 64u32)
             var submitCnt: Int64 = 0
             for (ro in renderObjects) {
-                let vb = this._createVB(ro.geometry)
-                if (!vb.isValid) { continue }
-                ro.worldMatrix.toArray(mtxScratch)
-                _writeFloats(mtxMem, mtxScratch, 16)
-                renderer.backend.setTransform(mtxMem, num: 1u16)
-                renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-                let ib = this._createIB(ro.geometry)
-                if (ib.isValid) {
-                    renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
+                if (!this.bindSceneMesh(renderer, ro, layout)) {
+                    continue
                 }
-                let depthRenderState = GfxState.WRITE_RGB | GfxState.WRITE_A |
-                                       GfxState.WRITE_Z | GfxState.DEPTH_TEST_LESS |
-                                       GfxState.FRONT_CCW
-                renderer.backend.setState(depthRenderState, rgba: 0x00000000u32)
+                renderer.backend.setState(GfxState.WRITE_RGB | GfxState.WRITE_A | GfxState.WRITE_Z |
+                                          GfxState.DEPTH_TEST_LESS | GfxState.FRONT_CCW, rgba: 0x00000000u32)
                 renderer.backend.submit(viewId, depthProg, depth: 0u32, blend: 0xFFu8)
                 submitCnt += 1
             }
@@ -1610,24 +1217,8 @@ public class SSRPass <: Pass & IReleasable {
         if (let Some(renderer) <- this._renderer) {
             this._destroyReflectorRTs(renderer)
         }
-        // 全屏 quad 由 EffectComposer 持单例统一管理，不在此 dispose
-        // 释放场景几何体缓存
-        if (let Some(renderer) <- this._renderer) {
-            for ((_, vb) in this._vbCache) {
-                renderer.backend.destroyVertexBuffer(vb)
-            }
-            this._vbCache.clear()
-            for ((_, ib) in this._ibCache) {
-                renderer.backend.destroyIndexBuffer(ib)
-            }
-            this._ibCache.clear()
-            if (let Some(lh) <- this._layoutHandleCache) {
-                renderer.backend.destroyVertexLayout(lh)
-                this._layoutHandleCache = None
-            }
-        }
-        // 必须经 _disposePassUniforms() 释放，否则 composer 重建/切换后句柄泄漏（同 SMAA 修复点①）。
-        this._disposePassUniforms()
+        // 全屏 quad 由 EffectComposer 持单例统一管理；场景几何体缓存与基类 uniform 缓存由基类释放。
+        let _ = super.release()
         return true
     }
 }

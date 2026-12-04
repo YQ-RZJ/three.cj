@@ -23,6 +23,8 @@
  *         profiler（Tracy 门面 zone/frame/plot/message/memory/gpu/lock/scope/state）、
  *         resource（工具/缓存/加载结果/GltfTypes/ZIP/加载器构造/资源管线）、
  *         scene（ECS 运行时 + Lua 装饰器 / Object3D / SceneGraph / 全部实体）
+ *         renderers.common 计算绑定（StorageBuffer / StorageBufferAttribute /
+ *         ComputePipeline / ComputeBinding / ThreeRenderer 计算方法 / GfxCapsSummary）
  *   10. 已登记绑定类在 Lua 侧全部可访问
  */
 package threeScriptBindTest
@@ -128,8 +130,8 @@ main(): Int64 {
     if (installOk) {
         check("installAll 新增数 == count（一次装入无跳过）", installed == cnt)
     }
-    if (cnt != 477) {
-        warn("绑定登记数 = ${cnt}，与任务预期 477 不符")
+    if (cnt != 695) {
+        warn("绑定登记数 = ${cnt}，与任务预期 695 不符")
     }
     let r3exists = runLua(vm, "全局 three 命名空间", "return three ~= nil")
     check("Lua 侧存在 three 全局表", r3exists.size > 0 && r3exists[0].boolValue())
@@ -516,6 +518,29 @@ main(): Int64 {
         check("optimizeCopy 保留轨道数 = 1", r9j[7].intValue() == 1)
         check("resample 返回新动画（名称带 _resampled）", r9j[8].stringValue().endsWith("_resampled"))
         check("RawSkeleton.MAX_JOINTS = 1024", r9j[9].intValue() == 1024)
+    }
+    println("")
+
+    // ---------- 9j2. animation：offline GltfImportAdapter.accessor 解码 ----------
+    println("[9j2] animation.offline：GltfImportAdapter.decodeAccessorFloats（标量入参包装）")
+    let r9j2 = runLua(vm, "gltfAccessor",
+        "local O = three.animation.offline; " +
+        // USHORT SCALAR：byteOffset=2 跳过 2 字节前缀，输出 1/2/3
+        "local a = O.GltfImportAdapter.decodeAccessorFloats(5123, 3, 'SCALAR', 2, 0, " +
+        "{9, 9, 1, 0, 2, 0, 3, 0}); " +
+        // FLOAT VEC3：单元素 (1.5, -2, 0)，小端字节
+        "local b = O.GltfImportAdapter.decodeAccessorFloats(5126, 1, 'VEC3', 0, 0, " +
+        "{0, 0, 192, 63, 0, 0, 0, 192, 0, 0, 0, 0}); " +
+        "return #a, a[1], a[2], a[3], b[1], b[2], b[3]")
+    check("accessor 解码返回有效（7 个值）", r9j2.size == 7)
+    if (r9j2.size >= 7) {
+        check("USHORT SCALAR 元素数 = 3", r9j2[0].intValue() == 3)
+        checkEq("USHORT[0] = 1（byteOffset 生效）", r9j2[1].numberValue(), 1.0)
+        checkEq("USHORT[1] = 2", r9j2[2].numberValue(), 2.0)
+        checkEq("USHORT[2] = 3", r9j2[3].numberValue(), 3.0)
+        checkEq("FLOAT VEC3.x = 1.5", r9j2[4].numberValue(), 1.5)
+        checkEq("FLOAT VEC3.y = -2", r9j2[5].numberValue(), -2.0)
+        checkEq("FLOAT VEC3.z = 0", r9j2[6].numberValue(), 0.0)
     }
     println("")
 
@@ -2371,6 +2396,47 @@ main(): Int64 {
         check("stringify(pretty=4) 按 4 空格缩进", r9N[11].boolValue())
         check("stringify({}) = '{}'", r9N[12].boolValue())
         check("stringify(S.array({})) = '[]'", r9N[13].boolValue())
+    }
+    println("")
+
+    // ---------- 9O. renderers.common GPU 计算：StorageBuffer / ComputePipeline / ComputeBinding ----------
+    println("[9O] renderers.common 计算绑定：StorageBuffer / StorageBufferAttribute / ComputePipeline / ComputeBinding")
+    let r9O = runLua(vm, "renderers.common.compute",
+        "package.path = '../../../resources/lua/?.lua;' .. package.path; " +
+        "local C = require('three.renderers.common'); local R = three.renderers; " +
+        "local sb = C.StorageBuffer.new({ 1, 2, 3, 4 }, false); " +
+        "local sbSize = sb.byteSize; local sbRo = sb.readOnly; " +
+        "sb:setData({ 5, 6 }); local sbSize2 = sb.byteSize; " +
+        "local sba = C.StorageBufferAttribute.new({ 7, 8, 9 }, true); " +
+        "local sbaSize = sba.byteSize; " +
+        "local cp = C.ComputePipeline.new(); cp:setShader('void main() {}'); " +
+        "local shaderOk = cp.computeShader ~= nil and #cp.computeShader > 0; " +
+        "cp.workgroupX = 32; local g = cp:dispatchGroups(100); " +
+        "local groupsOk = g[1] == 4 and g[2] == 1 and g[3] == 1; " +
+        "local cb = C.ComputeBinding.new(0, sb); " +
+        "local cbOk = cb.slot == 0 and cb.buffer ~= nil; " +
+        "local rd = R.ThreeRenderer.new(); " +
+        "local apiOk = type(rd.compute) == 'function' and type(rd.readStorageBuffer) == 'function' " +
+        "and type(rd.isComputeSupported) == 'function'; " +
+        "local caps = C.GfxCapsSummary.new(0); local capsDefault = caps.computeSupported == false; " +
+        "local caps2 = C.GfxCapsSummary.new(0, 0, 0, 0, false, 0, 0, true); " +
+        "local capsTrue = caps2.computeSupported == true; " +
+        "local released = sb:release(); " +
+        "return sbSize, sbRo, sbSize2, sba, sbaSize, shaderOk, groupsOk, cbOk, apiOk, capsDefault, capsTrue, released")
+    check("renderers.common 计算绑定返回有效（12 个值）", r9O.size == 12)
+    if (r9O.size >= 12) {
+        check("StorageBuffer 初始 byteSize = 4", r9O[0].intValue() == 4)
+        check("StorageBuffer 初始 readOnly = false", !r9O[1].boolValue())
+        check("StorageBuffer.setData({5,6}) 后 byteSize = 2", r9O[2].intValue() == 2)
+        check("StorageBufferAttribute 可创建", !r9O[3].isNil)
+        check("StorageBufferAttribute byteSize = 3", r9O[4].intValue() == 3)
+        check("ComputePipeline.setShader 后 computeShader 非空", r9O[5].boolValue())
+        check("ComputePipeline.dispatchGroups(100) = {4,1,1}", r9O[6].boolValue())
+        check("ComputeBinding.slot = 0 且 buffer 非 nil", r9O[7].boolValue())
+        check("ThreeRenderer 暴露 compute / readStorageBuffer / isComputeSupported", r9O[8].boolValue())
+        check("GfxCapsSummary.computeSupported 默认 false", r9O[9].boolValue())
+        check("GfxCapsSummary 构造参数 computeSupported = true 生效", r9O[10].boolValue())
+        check("StorageBuffer.release() 首次返回 true", r9O[11].boolValue())
     }
     println("")
 

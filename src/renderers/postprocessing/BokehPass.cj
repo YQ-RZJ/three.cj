@@ -124,7 +124,7 @@ import three.profiler.macros.*
  *         (bokeh, 41-tap lens blur). focus/aperture/maxblur are exposed as public fields; modifying
  *         them at runtime syncs to bgfx uniforms inside render() every frame.
  */
-public class BokehPass <: Pass & IReleasable {
+public class BokehPass <: ScenePass {
     /**
      * @brief[zh-cn] 焦点距离（世界单位，沿相机朝向）
      * @explain[zh-cn] 默认 1.0。
@@ -174,11 +174,6 @@ public class BokehPass <: Pass & IReleasable {
     public static let BOKEH_VIEW_ID_BASE: UInt16 = 228u16
 
     /** 待渲场景。 */
-    private var _scene: Option<Scene> = None
-
-    /** 相机。 */
-    private var _camera: Option<Camera> = None
-
     /** 深度 RT color texture（RGBA16F，packDepthToRGBA 打包深度）。 */
     private var _depthTex: GfxTextureHandle = GfxTextureHandle.INVALID
 
@@ -188,29 +183,11 @@ public class BokehPass <: Pass & IReleasable {
     /** 深度 RT frame buffer。 */
     private var _depthFB: GfxFrameBufferHandle = GfxFrameBufferHandle.INVALID
 
-    /** 深度 RT 尺寸缓存 */
-    private var _width: Int64 = 0
-    private var _height: Int64 = 0
-
-    /** bokeh_depth shader 是否已编译 */
-    private var _depthCompiled: Bool = false
-
-    /** bokeh_depth program handle 缓存 */
-    private var _depthProg: Option<GfxProgramHandle> = None
-
     /** bokeh shader 是否已编译 */
     private var _bokehCompiled: Bool = false
 
     /** bokeh program handle 缓存 */
     private var _bokehProg: Option<GfxProgramHandle> = None
-
-    // ===== 场景几何体缓存（对齐 SSRPass._createVB/_createIB 模式） =====
-    private var _vbCache: HashMap<Int64, GfxVertexBufferHandle> = HashMap<Int64, GfxVertexBufferHandle>()
-    private var _ibCache: HashMap<Int64, GfxIndexBufferHandle> = HashMap<Int64, GfxIndexBufferHandle>()
-    private var _layoutHandleCache: Option<GfxVertexLayoutHandle> = None
-
-    /** 渲染器引用（render() 时缓存，setSize/dispose 销毁 GPU 资源时经其高阶 API 序列化） */
-    private var _renderer: Option<ThreeRenderer> = None
 
     // ===== 逐帧复用的上传缓冲 =====
     // 背景：原实现每帧新建原生上传缓冲与 Array：
@@ -224,55 +201,10 @@ public class BokehPass <: Pass & IReleasable {
     // 调用时即把数据拷贝进引擎内部缓冲（memCopy），而 ThreeRenderer.setXxx
     // 经 _execBgfx 排队路径时会等待渲染线程执行完毕才返回，
     // 因此同一块缓冲在两次写入之间必然已被消费。
-    /** 深度 pass 的模型矩阵上传缓冲（16 个 Float32）。 */
-    private var _mtxMemStore: Option<PtrArray<Float32>> = None
-    /** view 矩阵上传缓冲（16 个 Float32）。 */
-    private var _viewMemStore: Option<PtrArray<Float32>> = None
-    /** proj 矩阵上传缓冲（16 个 Float32）。 */
-    private var _projMemStore: Option<PtrArray<Float32>> = None
     /** 标量 vec4 uniform 上传缓冲（4 个 Float32）。 */
     private var _uniformMemStore: Option<PtrArray<Float32>> = None
     /** 标量 vec4 暂存（4 元素）。 */
     private var _uniformScratch: Array<Float64> = Array<Float64>(4, { _ => 0.0 })
-
-    /** 深度 pass 的模型矩阵上传缓冲（惰性分配）。 */
-    private prop _mtxMem: PtrArray<Float32> {
-        get() {
-            if (let Some(m) <- this._mtxMemStore) {
-                m
-            } else {
-                let m = PtrArray<Float32>(16)
-                this._mtxMemStore = Some(m)
-                m
-            }
-        }
-    }
-
-    /** view 矩阵上传缓冲（惰性分配）。 */
-    private prop _viewMem: PtrArray<Float32> {
-        get() {
-            if (let Some(m) <- this._viewMemStore) {
-                m
-            } else {
-                let m = PtrArray<Float32>(16)
-                this._viewMemStore = Some(m)
-                m
-            }
-        }
-    }
-
-    /** proj 矩阵上传缓冲（惰性分配）。 */
-    private prop _projMem: PtrArray<Float32> {
-        get() {
-            if (let Some(m) <- this._projMemStore) {
-                m
-            } else {
-                let m = PtrArray<Float32>(16)
-                this._projMemStore = Some(m)
-                m
-            }
-        }
-    }
 
     /** 标量 vec4 uniform 上传缓冲（惰性分配）。 */
     private prop _uniformMem: PtrArray<Float32> {
@@ -303,9 +235,7 @@ public class BokehPass <: Pass & IReleasable {
         aperture!: Float64 = 0.025,
         maxblur!: Float64 = 1.0
     ) {
-        super()
-        this._scene = Some(scene)
-        this._camera = Some(camera)
+        super(scene, camera)
         this.focus = focus
         this.aperture = aperture
         this.maxblur = maxblur
@@ -332,8 +262,7 @@ public class BokehPass <: Pass & IReleasable {
     public override func setSize(width: Int64, height: Int64): Unit {
         if (width != this._width || height != this._height) {
             this._destroyRTs()
-            this._width = width
-            this._height = height
+            super.setSize(width, height)
             @LogTrace(["bokeh", "setSize: " + width.toString() + "x" + height.toString() +
                           " (depth RT will be recreated on next render)"])
         }
@@ -351,175 +280,30 @@ public class BokehPass <: Pass & IReleasable {
 
         @LogTrace(["bokeh", "_ensureRTs: creating depth RT ${this._width}x${this._height}"])
 
-        let depthTex = renderer.backend.createTexture2D(
-            UInt16(this._width), UInt16(this._height), false, 1u16,
-            GfxTextureFormat.RGBA16F,
-            GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-            None)
+        // 点采样（最近邻）避免深度插值
+        let pointFlags: UInt64 = GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP |
+            GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT
+        let depthTex = this.createColorRT(renderer, GfxTextureFormat.RGBA16F, flags: pointFlags)
         this._depthTex = depthTex
-        let depthDepthTex = renderer.backend.createTexture2D(
-            UInt16(this._width), UInt16(this._height), false, 1u16,
-            GfxTextureFormat.D24S8,
-            GfxTextureFlag.RT | GfxTextureFlag.SAMPLER_U_CLAMP | GfxTextureFlag.SAMPLER_V_CLAMP | GfxTextureFlag.SAMPLER_MIN_POINT | GfxTextureFlag.SAMPLER_MAG_POINT,
-            None)
+        let depthDepthTex = this.createDepthRT(renderer, flags: pointFlags)
         this._depthDepthTex = depthDepthTex
-        this._depthFB = this._createFBWithDepth(renderer, depthTex, depthDepthTex)
+        this._depthFB = this.createFrameBufferWithDepth(renderer, depthTex, depthDepthTex)
         @LogTrace(["bokeh", "  depthFB created: depthTex=${depthTex.idx} depthDepthTex=${depthDepthTex.idx}"])
-    }
-
-    /** 创建带 depth attachment 的 frame buffer（color + depth 两纹理）。handle 顺序：[0]=color, [1]=depth */
-    private func _createFBWithDepth(renderer: ThreeRenderer, colorTex: GfxTextureHandle, depthTex: GfxTextureHandle): GfxFrameBufferHandle {
-        let handles = Array<GfxTextureHandle>(2, { i => if (i == 0) { colorTex } else { depthTex } })
-        let fb = renderer.backend.createFrameBufferFromHandles(handles, true)
-        return fb
     }
 
     /** 销毁深度 RT（setSize 重建或 dispose 时调用） */
     private func _destroyRTs(): Unit {
-        let depthFB = this._depthFB
-        let depthTex = this._depthTex
-        let depthDepthTex = this._depthDepthTex
         if (let Some(renderer) <- this._renderer) {
-            if (depthFB.isValid) { renderer.backend.destroyFrameBuffer(depthFB) }
-            if (depthTex.isValid) { renderer.backend.destroyTexture(depthTex) }
-            if (depthDepthTex.isValid) { renderer.backend.destroyTexture(depthDepthTex) }
+            this.destroyFrameBuffer(renderer, this._depthFB)
+            this.destroyTexture(renderer, this._depthTex)
+            this.destroyTexture(renderer, this._depthDepthTex)
         }
         this._depthFB = GfxFrameBufferHandle.INVALID
         this._depthTex = GfxTextureHandle.INVALID
         this._depthDepthTex = GfxTextureHandle.INVALID
     }
 
-    // ===== 场景几何体缓存（对齐 SSRPass/_renderDepth 范式） =====
-
-    private func _getOrCreateLayout(renderer: ThreeRenderer): GfxVertexLayoutHandle {
-        if (let Some(lh) <- this._layoutHandleCache) {
-            return lh
-        }
-        // 经 renderer.backend.createVertexLayout(attrs) 高阶 API 创建布局句柄（封装 begin/add/end/create 序列）。
-        // _createVB 经 renderer.createVertexBufferFromLayout(handle) 创建顶点缓冲
-        // （renderer 内部从 handle 查回 layout 内存指针，无须接触 CPointer<VertexLayout>）。
-        let handle = renderer.backend.createVertexLayout(this._getLayoutAttrs())
-        this._layoutHandleCache = Some(handle)
-        return handle
-    }
-
-    /** 构建顶点布局属性描述（对齐旧 begin/add/end 序列：position(3) + normal(3) + color(4) + uv(2)） */
-    private func _getLayoutAttrs(): Array<GfxAttributeDesc> {
-        let list = ArrayList<GfxAttributeDesc>()
-        let pos = GfxAttributeDesc(GfxAttrib.Position, 3u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(pos)
-        let normal = GfxAttributeDesc(GfxAttrib.Normal, 3u8, GfxAttribType.Float, normalized: true, asInt: false)
-        list.add(normal)
-        let color = GfxAttributeDesc(GfxAttrib.Color0, 4u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(color)
-        let uv = GfxAttributeDesc(GfxAttrib.TexCoord0, 2u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(uv)
-        return list.toArray()
-    }
-
-    private func _createVB(renderer: ThreeRenderer, geom: BufferGeometry): GfxVertexBufferHandle {
-        let geomId = geom.id
-        if (let Some(vb) <- this._vbCache.get(geomId)) {
-            return vb
-        }
-        let posAttrOpt = geom.getAttribute("position")
-        if (let Some(pos) <- posAttrOpt) {
-            let vc = pos.count
-            if (vc == 0) { return GfxVertexBufferHandle.INVALID }
-            // position(3) + normal(3) + color(4) + uv(2) = 12 floats
-            let vertStride: Int64 = 12
-            let totalFloats = vc * vertStride
-            let data = Array<Float64>(totalFloats, { i => 0.0 })
-            let normAttrOpt = geom.getAttribute("normal")
-            let colAttrOpt = geom.getAttribute("color")
-            let uvAttrOpt = geom.getAttribute("uv")
-            for (vi in 0..vc) {
-                let base = vi * vertStride
-                data[base] = pos.getX(vi)
-                data[base + 1] = pos.getY(vi)
-                data[base + 2] = pos.getZ(vi)
-                if (let Some(na) <- normAttrOpt) {
-                    data[base + 3] = na.getX(vi)
-                    data[base + 4] = na.getY(vi)
-                    data[base + 5] = na.getZ(vi)
-                } else {
-                    data[base + 5] = 1.0
-                }
-                if (let Some(ca) <- colAttrOpt) {
-                    data[base + 6] = ca.getX(vi)
-                    data[base + 7] = ca.getY(vi)
-                    data[base + 8] = ca.getZ(vi)
-                    data[base + 9] = if (ca.itemSize > 3) { ca.getW(vi) } else { 1.0 }
-                } else {
-                    for (j in 0..4) { data[base + 6 + j] = 1.0 }
-                }
-                if (let Some(ua) <- uvAttrOpt) {
-                    data[base + 10] = ua.getX(vi)
-                    data[base + 11] = ua.getY(vi)
-                }
-            }
-            let mem = PtrArray<UInt8>(Int64(totalFloats * 4))
-            _writeFloatsToBytes(mem, data, totalFloats)
-            let layout = this._getOrCreateLayout(renderer)
-            let handle = renderer.backend.createVertexBuffer(layout, mem, 0u16)
-            this._vbCache.add(geomId, handle)
-            return handle
-        } else {
-            return GfxVertexBufferHandle.INVALID
-        }
-    }
-
-    private func _createIB(renderer: ThreeRenderer, geom: BufferGeometry): GfxIndexBufferHandle {
-        let geomId = geom.id
-        if (let Some(ib) <- this._ibCache.get(geomId)) {
-            return ib
-        }
-        if (let Some(idxAttr) <- geom.index) {
-            let count = idxAttr.count
-            if (count == 0) { return GfxIndexBufferHandle.INVALID }
-            let idxData = Array<UInt16>(count, { i => UInt16(idxAttr.getX(i)) })
-            let mem = PtrArray<UInt8>(Int64(count * 2))
-            _writeUInt16Bytes(mem, idxData, count)
-            let handle = renderer.backend.createIndexBuffer(mem, 0u16)
-            this._ibCache.add(geomId, handle)
-            return handle
-        } else {
-            return GfxIndexBufferHandle.INVALID
-        }
-    }
-
-    /** 设置 view transform（view=matrixWorldInverse, proj=projectionMatrix，对齐 SSRPass） */
-    private func _setViewTransformFor(renderer: ThreeRenderer, viewId: UInt16, camera: Camera): Unit {
-        // 复用上传缓冲，且直接取 Matrix4.elements（与 toArray 的结果逐元素一致，
-        // 但省去每帧两个 16 元素数组的分配与拷贝）。
-        let viewMem = this._viewMem
-        let projMem = this._projMem
-        _writeFloats(viewMem, camera.matrixWorldInverse.elements, 16)
-        _writeFloats(projMem, camera.projectionMatrix.elements, 16)
-        renderer.backend.setViewTransform(viewId, viewMem, projMem)
-    }
-
     // ===== shader 编译 =====
-
-    /**
-     * 编译 bokeh_depth shader（深度 pass 用）。
-     * 功能等价 MeshDepthMaterial（RGBADepthPacking + NoBlending）。
-     */
-    private func _compileDepth(): Option<GfxProgramHandle> {
-        if (let Some(sp) <- PostProcessingShaders.get("bokeh_depth")) {
-            if (!this._depthCompiled) {
-                sp.compile()
-                this._depthProg = Some(sp.gfxProgramHandle)
-                this._depthCompiled = true
-                @LogTrace(["bokeh", "bokeh_depth shader compiled: prog.idx=" +
-                              sp.gfxProgramHandle.idx.toString()])
-            }
-            return this._depthProg
-        } else {
-            @LogTrace(["bokeh", "bokeh_depth shader not registered"])
-            return None
-        }
-    }
 
     /**
      * 编译 bokeh shader（合成 pass 用）。
@@ -587,82 +371,28 @@ public class BokehPass <: Pass & IReleasable {
         if (!this.enabled) { return }
         this._renderer = Some(renderer)
         // 尺寸未设置时默认取渲染器尺寸（composer.setSize 会转发，但防御性兜底）
-        if (this._width <= 0 || this._height <= 0) {
-            this._width = Int64(renderer.width)
-            this._height = Int64(renderer.height)
+        this.ensureRenderSize(renderer)
+
+        this._ensureRTs(renderer)
+        if (!this._depthFB.isValid) {
+            @LogTrace(["bokeh", "render: _ensureRTs failed, depthFB invalid"])
+            return
         }
 
-        let sceneOpt = this._scene
-        let camOpt = this._camera
-        if (let Some(scene) <- sceneOpt && let Some(camera) <- camOpt) {
-            this._ensureRTs(renderer)
-            if (!this._depthFB.isValid) {
-                @LogTrace(["bokeh", "render: _ensureRTs failed, depthFB invalid"])
-                return
-            }
+        let baseView = BokehPass.BOKEH_VIEW_ID_BASE
 
-            let baseView = BokehPass.BOKEH_VIEW_ID_BASE
+        // ===== 1. 深度 pass（view+0）：基础 pass 渲深度到深度 RT（clear 白=far）=====
+        this.renderSceneDepth(renderer, baseView, this._depthFB,
+            shaderName: "bokeh_depth", tag: "bokeh")
 
-            // ===== 1. 深度 pass（view+0）=====
-            // overrideMaterial=深度材质，clear(白=far)，再渲场景
-            this._renderDepth(renderer, scene, camera, baseView)
+        // ===== 2. bokeh 合成 pass（view+1）=====
+        this._renderBokeh(renderer, this._camera, readBuffer, writeBuffer,
+                          UInt16(UInt16(baseView) + 1u16))
 
-            // ===== 2. bokeh 合成 pass（view+1）=====
-            this._renderBokeh(renderer, camera, readBuffer, writeBuffer,
-                              UInt16(UInt16(baseView) + 1u16))
-
-            @LogTrace(["bokeh", "render done: focus=" + this.focus.toString() +
-                          " aperture=" + this.aperture.toString() +
-                          " maxblur=" + this.maxblur.toString() +
-                          " depthFB=${this._depthFB.idx} readBuffer=${readBuffer.idx}"])
-        }
-    }
-
-    /**
-     * 深度 pass：bokeh_depth shader 渲场景到深度 RT（写 packDepthToRGBA(gl_FragCoord.z)）。
-     * overrideMaterial=深度材质，clear 为白色（ABGR=0xFFFFFFFF → RGBA=(1,1,1,1) → unpack 深度=1.0=far）：
-     * 背景无片元时保持 far，bokeh shader 用深度 1.0 → viewZ=far → factor=focus-far → 背景全糊。
-     */
-    private func _renderDepth(renderer: ThreeRenderer, scene: Scene, camera: Camera, viewId: UInt16): Unit {
-        this.setViewport(renderer, viewId, 0u16, 0u16, UInt16(this._width), UInt16(this._height))
-        this.setRenderTarget(renderer, viewId, this._depthFB)
-        this._setViewTransformFor(renderer, viewId, camera)
-        this.clearRenderTarget(renderer, viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, 0xFFFFFFFFu32, depth: 1.0f32, stencil: 0u8)
-
-        if (let Some(depthProg) <- this._compileDepth()) {
-            if (!depthProg.isValid) {
-                @LogTrace(["bokeh", "depth pass: bokeh_depth program compile FAILED"])
-                return
-            }
-
-            let layout = this._getOrCreateLayout(renderer)
-            let renderObjects = renderer.getSceneMeshes(scene)
-            // 复用的 bgfx 变换内存（惰性创建，逐帧复用）：
-            // set_transform 在调用时即把矩阵拷进引擎内部矩阵缓存，
-            // 因此同一块缓冲在两次写入之间必然已被消费。
-            let mtxMem = this._mtxMem
-            var submitCnt: Int64 = 0
-            for (ro in renderObjects) {
-                let vb = this._createVB(renderer, ro.geometry)
-                if (!vb.isValid) { continue }
-                _writeFloats(mtxMem, ro.worldMatrix.elements, 16)
-                renderer.backend.setTransform(mtxMem, num: 1u16)
-                renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-                let ib = this._createIB(renderer, ro.geometry)
-                if (ib.isValid) {
-                    renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
-                }
-                let depthRenderState = GfxState.WRITE_RGB | GfxState.WRITE_A |
-                                       GfxState.WRITE_Z | GfxState.DEPTH_TEST_LESS |
-                                       GfxState.FRONT_CCW
-                renderer.backend.setState(depthRenderState, rgba: 0x00000000u32)
-                renderer.backend.submit(viewId, depthProg, depth: 0u32, blend: 0xFFu8)
-                submitCnt += 1
-            }
-            @LogTrace(["bokeh", "depth pass done: prog=${depthProg.idx} submitCnt=${submitCnt}"])
-        } else {
-            @LogTrace(["bokeh", "depth pass: bokeh_depth shader NOT registered"])
-        }
+        @LogTrace(["bokeh", "render done: focus=" + this.focus.toString() +
+                      " aperture=" + this.aperture.toString() +
+                      " maxblur=" + this.maxblur.toString() +
+                      " depthFB=${this._depthFB.idx} readBuffer=${readBuffer.idx}"])
     }
 
     /**
@@ -741,13 +471,8 @@ public class BokehPass <: Pass & IReleasable {
      */
     public override func release(): Bool {
         this._destroyRTs()
-        // 释放场景几何体共享 layout handle
-        if (let Some(renderer) <- this._renderer && let Some(lh) <- this._layoutHandleCache) {
-            renderer.backend.destroyVertexLayout(lh)
-            this._layoutHandleCache = None
-        }
-        // 必须经 _disposePassUniforms() 释放，否则 composer 重建/切换后句柄泄漏（同 SMAA 修复点①）。
-        this._disposePassUniforms()
+        // 全屏 quad 由 EffectComposer 持单例统一管理；场景几何体缓存与基类 uniform 缓存由基类释放。
+        let _ = super.release()
         @LogTrace(["bokeh", "released"])
         return true
     }

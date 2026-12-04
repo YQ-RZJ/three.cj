@@ -51,6 +51,44 @@ import three.renderers.shaders.{ShaderCompiler, ShaderCompileJob}
 import three.renderers.shaders.SamplerStages
 import three.renderers.shaders.BGFX_SHADER_SOURCE
 
+/**
+ * @brief[zh-cn] 以 NUL 结尾的 C 字符串宿主（shaderc 参数传递用）
+ * @explain[zh-cn] 构造函数把仓颉字符串拷贝到本对象自管的 C 内存（malloc），
+ *          指针在对象存活期间有效；GC 回收时由 AutoFreePtr 终结器释放。
+ *
+ * @brief[en] NUL-terminated C string host (for passing shaderc parameters)
+ * @explain[en] The constructor copies the Cangjie string into self-owned C memory
+ *          (malloc); the pointer stays valid while this object lives, and the
+ *          AutoFreePtr finalizer frees it on GC collection.
+ */
+internal class SafeCStrHolder {
+    private let holder: AutoFreePtr<UInt8>
+    private let len: Int64
+
+    internal init(s: String) {
+        let bytes = s.toArray()
+        this.len = Int64(bytes.size + 1)
+        this.holder = AutoFreePtr<UInt8>(unsafe { LibC.malloc<UInt8>(count: this.len) })
+        let p = this.holder.get()
+        unsafe {
+            for (i in 0..bytes.size) {
+                (p + i).write(bytes[i])
+            }
+            (p + Int64(bytes.size)).write(0u8)
+        }
+    }
+
+    /** C 字符串指针（含结尾 NUL）。 */
+    internal func ptr(): CPointer<UInt8> {
+        this.holder.get()
+    }
+
+    /** 占用字节数（含结尾 NUL）。 */
+    internal func size(): Int64 {
+        this.len
+    }
+}
+
 // ===== 跨平台着色器编译配置 =====
 // 使用 @When 条件编译在编译期根据目标平台选择对应的 shader 编译参数
 
@@ -3432,6 +3470,107 @@ vec2 a_texcoord0 : TEXCOORD0;
                 }
             }
         }
+    }
+
+    /**
+     * @brief[zh-cn] 编译计算着色器（shaderc ScType.Compute → bgfx shader 句柄）
+     * @explain[zh-cn] 与 VS/FS 编译使用同一套跨平台参数：
+     * - profile = SHADER_PROFILE（Windows 为 s_5_0，shaderc 按 shaderType='c' 生成 cs_5_0）；
+     * - platform = SHADER_PLATFORM；
+     * - defines 第 0 项固定为 SHADER_LANGUAGE_DEFINE（BGFX_SHADER_LANGUAGE_*），其后为调用方宏；
+     * - 计算阶段不需要 varying 定义：传空 C 字符串（shaderc 内部会对该指针做 strlen，
+     *   不能传 NULL）。
+     * 编译在 ShaderCompiler 的大栈工作线程执行；成功后用 bgfx_create_shader_cj 上传。
+     * @param[zh-cn] source 计算着色器源码
+     * defines 额外编译宏，默认空
+     * @return[zh-cn] 成功返回着色器句柄；失败返回 None
+     *
+     * @brief[en] Compiles a compute shader (shaderc ScType.Compute → bgfx shader handle)
+     * @explain[en] Shares the VS/FS cross-platform parameters:
+     * - profile = SHADER_PROFILE (s_5_0 on Windows; shaderc emits cs_5_0 for shaderType='c');
+     * - platform = SHADER_PLATFORM;
+     * - define[0] is always SHADER_LANGUAGE_DEFINE (BGFX_SHADER_LANGUAGE_*), the rest are caller defines;
+     * - compute needs no varying definition: pass an empty C string (shaderc calls strlen on
+     *   this pointer internally, so NULL must not be passed).
+     * Compilation runs on the large-stack ShaderCompiler worker; on success the binary is
+     * uploaded via bgfx_create_shader_cj.
+     * @param[en] source Compute shader source
+     * defines Extra compile defines, default empty
+     * @return[en] Shader handle on success; None on failure
+     */
+    public static func compileCompute(source: String, defines!: Array<String> = Array<String>()): Option<GfxShaderHandle> {
+        // 空 varying 定义（shaderc 要求非空 C 字符串指针）
+        let varyingHolder = SafeCStrHolder("")
+        // 源码 C 字符串
+        let srcHolder = SafeCStrHolder(source)
+        let profileHolder = SafeCStrHolder(SHADER_PROFILE)
+        let platformHolder = SafeCStrHolder(SHADER_PLATFORM)
+        let langHolder = SafeCStrHolder(SHADER_LANGUAGE_DEFINE)
+
+        // 宏定义数组：第 0 项为跨平台语言宏，其后为调用方宏
+        let totalDefines = UInt32(1 + defines.size)
+        let definesArrHolder = AutoFreePtr<CPointer<UInt8>>(
+            unsafe { LibC.malloc<CPointer<UInt8>>(count: Int64(totalDefines)) })
+        let definesArr = definesArrHolder.get()
+        unsafe { definesArr.write(CPointer<UInt8>(langHolder.ptr())) }
+        let extraHolders = ArrayList<SafeCStrHolder>()
+        for (i in 0..defines.size) {
+            let h = SafeCStrHolder(defines[i])
+            extraHolders.add(h)
+            unsafe { (definesArr + Int64(1) + i).write(CPointer<UInt8>(h.ptr())) }
+        }
+
+        var options = ScOptions()
+        options.shaderType = ScType.Compute.value()
+        options.profile = CPointer<UInt8>(profileHolder.ptr())
+        options.platform = CPointer<UInt8>(platformHolder.ptr())
+        options.defines = CPointer<CPointer<UInt8>>(definesArr)
+        options.numDefines = totalDefines
+        let optHolder = AutoFreePtr<ScOptions>(unsafe { LibC.malloc<ScOptions>() })
+        unsafe { optHolder.get().write(options) }
+        let resultHolder = AutoFreePtr<ScResult>(unsafe { LibC.malloc<ScResult>() })
+        let resultPtr = resultHolder.get()
+        unsafe { resultPtr.write(ScResult()) }
+
+        // 计算阶段 varying 大小传 1（仅含结尾 NUL）
+        let job = ShaderCompileJob(
+            "CS",
+            CPointer<Unit>(varyingHolder.ptr()),
+            1u32,
+            CPointer<Unit>(srcHolder.ptr()),
+            UInt32(srcHolder.size()),
+            CPointer<ScOptions>(optHolder.get()),
+            CPointer<ScResult>(resultPtr)
+        )
+        ShaderCompiler.submit(job)
+        job.waitFor()
+
+        var handle = ShaderHandle(65535u16)
+        if (job.compileResult == 0) {
+            let resultVal = unsafe { resultPtr.read() }
+            let memBuf = BgfxMemory(CPointer<Unit>(resultVal.data), UInt32(resultVal.size))
+            bgfxCallMtx.lock()
+            try {
+                handle = bgfx_create_shader_cj(memBuf.get())
+            } finally {
+                bgfxCallMtx.unlock()
+            }
+            sc_result_free_cj(resultPtr)
+            @LogDebug(["shader", "CS compiled: size=" + resultVal.size.toString() +
+                " handle=" + handle.idx.toString()])
+        } else {
+            let errResult = unsafe { resultPtr.read() }
+            var msg = ""
+            if (!errResult.message.isNull()) {
+                msg = unsafe { CString(errResult.message) }.toString()
+            }
+            @LogError(["shader", "CS compilation FAILED: ret=" + job.compileResult.toString() + " " + msg])
+        }
+
+        if (handle.idx == 65535u16) {
+            return None
+        }
+        return Some(GfxShaderHandle(handle.idx))
     }
 
     /**

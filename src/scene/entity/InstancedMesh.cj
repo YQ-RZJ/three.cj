@@ -62,7 +62,7 @@ import three.utils.safe.IReleasable
  * @brief[en] Instanced mesh that renders the same geometry/material multiple times with independent transform/color
  */
 @JsonAdapter[polymorphic = true ; ignorePrivate = true ; withSuperClass = Mesh]
-public class InstancedMesh <: Mesh & IReleasable {
+public open class InstancedMesh <: Mesh & IReleasable {
 
     /**
      * @brief[zh-cn] 实例变换矩阵缓冲（每实例 16 个 Float64，column-major）
@@ -100,7 +100,11 @@ public class InstancedMesh <: Mesh & IReleasable {
         this.morphTexture = None
         this.boundingBox = None
         this.boundingSphere = None
-        for (i in 0..count) { this.setMatrixAt(i, Matrix4()) }
+        // 直接写入单位矩阵：open class 的构造器内不能调用可被覆写的实例方法，
+        // 故不调用 setMatrixAt，改为就地写 instanceMatrix。
+        // Write identity matrices directly: an open class constructor cannot call overridable
+        // instance methods, so write into instanceMatrix in place instead of calling setMatrixAt.
+        for (i in 0..count) { Matrix4().toArray(this.instanceMatrix.array, offset: i * 16) }
     }
 
     // 设置指定实例的变换矩阵。

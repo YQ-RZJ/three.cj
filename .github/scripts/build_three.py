@@ -23,6 +23,7 @@ build_three.py — three.cj CI 统一构建脚本（GitHub Actions 用）
 import argparse
 import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -285,18 +286,17 @@ def find_toolchain_libs(platform, arch, triple, env, libs_dir):
 
 
 def set_output_type(original_text, ptype):
-    """按产物类型切换 cjpm.toml 主包 output-type。
+    """强制 cjpm.toml 主包 output-type 为指定产物类型。
 
-    主包（[package]）是全 toml 唯一的 output-type = "dynamic"；
-    依赖包均为 static 不受影响。返回切换后的文本。
+    不假设源码 toml 的当前值（默认状态可能随时变化）：正则替换全 toml
+    首个 output-type 赋值（[package] 段，主包唯一）为 ptype；
+    依赖包的 output-type 不受影响。返回切换后的文本。
     """
-    if ptype == "static":
-        text = original_text.replace('output-type = "dynamic"',
-                                     'output-type = "static"')
-        if text == original_text:
-            log("WARN: cjpm.toml 未找到 output-type = \"dynamic\"（可能已是 static）")
-        return text
-    return original_text
+    pattern = re.compile(r'output-type\s*=\s*"[^"]*"')
+    if not pattern.search(original_text):
+        sys.exit("error: cjpm.toml 未找到 output-type 赋值（[package] 段）")
+    # 仅替换首个：依赖包的 output-type 保持原样
+    return pattern.sub('output-type = "%s"' % ptype, original_text, count=1)
 
 
 def merge_static_products(env, toolchain_found=None, toolchain_missing=None):
@@ -590,8 +590,8 @@ def main():
     first_overall = True
 
     for ptype in types:
-        # 3a. 切换 cjpm.toml 主包 output-type（dynamic=原文；static 替换唯一
-        #     的 output-type = "dynamic"）
+        # 3a. 强制切换 cjpm.toml 主包 output-type（不依赖 toml 当前值：
+        #     dynamic/static 均强制替换首个赋值）
         with open(toml_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(set_output_type(toml_original, ptype))
         log("=== 产物类型 %s：output-type 已切换 ===" % ptype)

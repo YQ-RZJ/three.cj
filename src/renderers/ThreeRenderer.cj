@@ -357,6 +357,12 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
                     }
             }
         )
+        if (!this._initBgfxResult) {
+            // 初始化失败：回收已启动的 shader 编译器线程与 bgfx 命令线程，
+            // 避免调用方走 skip 分支时进程因残留线程无法退出（表现为测试挂起）。
+            ShaderLibs.release()
+            this.backend.shutdown()
+        }
         return this._initBgfxResult
     }
 
@@ -413,10 +419,12 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
         camera: Camera,
         viewId!: Option<UInt16> = None,
         viewport!: Option<(Int32, Int32, Int32, Int32)> = None,
-        clearColor!: Option<UInt32> = None
+        clearColor!: Option<UInt32> = None,
+        opaqueOnly!: Bool = false
     ): Unit {
         gfxBackendExec.execSync({
-            => super.renderPass(scene, camera, present: false, viewId: viewId, viewport: viewport, clearColor: clearColor)
+            => super.renderPass(scene, camera, present: false, viewId: viewId, viewport: viewport,
+                clearColor: clearColor, opaqueOnly: opaqueOnly)
         })
     }
 
@@ -550,6 +558,105 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
                 bb.setShadowType(value)
             }
         })
+    }
+
+    /**
+     * @brief[zh-cn] 预处理 pass 执行钩子（由 preprocessing.PreProcessingPipeline 注入）
+     * @explain[zh-cn] 签名：(scene, camera, viewId, width, height) -> Unit。
+     *               框架在每主视主 pass 前调用一次（单眼一次；ArrayCamera 逐眼一次）。
+     *
+     * @brief[en] Pre-processing pass hook (injected by preprocessing.PreProcessingPipeline)
+     * @explain[en] Signature: (scene, camera, viewId, width, height) -> Unit.
+     *              The framework invokes it once per main view before the main pass
+     *              (once for a single eye, once per eye for ArrayCamera).
+     */
+    private var _prePassHook: Option<(Scene, Camera, UInt16, Int64, Int64) -> Unit> = None
+    /**
+     * 预处理 pass 重入保护：预 pass 内部可能再次触发离屏场景渲染（如 SceneColorPrePass 抓取
+     * 不透明场景颜色），该渲染会再次进入 _renderPass；置真时跳过预 pass，避免无限递归。
+     */
+    private var _inPrePass: Bool = false
+    /**
+     * 场景颜色捕获钩子（由 preprocessing.SceneColorCapture 注入）。
+     * 签名：(scene, camera, renderItems, renderContext, viewId, viewport) -> Unit。
+     */
+    private var _sceneColorCaptureHook: Option<(Scene, Camera, ArrayList<RenderItem>, RenderContext, UInt16,
+        (Int32, Int32, Int32, Int32)) -> Unit> = None
+
+    /**
+     * @brief[zh-cn] 设置/清除预处理 pass 执行钩子
+     * @explain[zh-cn] 供 preprocessing 包在不与 renderers 形成循环依赖的前提下接入：
+     *         PreProcessingPipeline 构造时注入自身调度闭包，释放时传 None 清除。
+     * @param[zh-cn] hook 执行闭包（None 表示不启用预处理）
+     *
+     * @brief[en] Sets/clears the pre-processing pass hook
+     * @explain[en] Lets the preprocessing package hook in without forming a circular dependency
+     *         with renderers: PreProcessingPipeline injects its dispatch closure on construction
+     *         and passes None on release to clear it.
+     * @param[en] hook Execution closure (None disables pre-processing)
+     */
+    public func setPreProcessingHook(hook: Option<(Scene, Camera, UInt16, Int64, Int64) -> Unit>): Unit {
+        this._prePassHook = hook
+    }
+
+    /**
+     * @brief[zh-cn] 执行该主视注册的预处理 pass（覆写 Renderer 钩子）
+     * @param[zh-cn] scene 场景
+     * @param[zh-cn] camera 该主视相机
+     * @param[zh-cn] viewId 该主视 viewId
+     * @param[zh-cn] width 该主视视口宽（像素）
+     * @param[zh-cn] height 该主视视口高（像素）
+     *
+     * @brief[en] Runs the pre-processing passes registered for this view (overrides the Renderer hook)
+     */
+    protected override func _prepareViewPrePasses(scene: Scene, camera: Camera, viewId: UInt16,
+        width: Int64, height: Int64): Unit {
+        // 预 pass 内部离屏渲染会递归进入本钩子，直接跳过
+        if (this._inPrePass) {
+            return
+        }
+        if (let Some(h) <- this._prePassHook) {
+            this._inPrePass = true
+            h(scene, camera, viewId, width, height)
+            this._inPrePass = false
+        }
+    }
+
+    /**
+     * @brief[zh-cn] 设置/清除场景颜色捕获钩子
+     * @param[zh-cn] hook 捕获调度闭包（None 表示不捕获）
+     *
+     * @brief[en] Sets/clears the scene-color capture hook
+     * @param[en] hook Capture dispatch closure (None disables capture)
+     */
+    public func setSceneColorCaptureHook(hook: Option<(Scene, Camera, ArrayList<RenderItem>, RenderContext,
+        UInt16, (Int32, Int32, Int32, Int32)) -> Unit>): Unit {
+        this._sceneColorCaptureHook = hook
+    }
+
+    /**
+     * @brief[zh-cn] 把本帧不透明项绘制到捕获 view（供 SceneColorCapture 调用，转发 Renderer 受保护实现）
+     * @param[zh-cn] scene 场景
+     * @param[zh-cn] camera 相机
+     * @param[zh-cn] renderItems 本帧渲染项
+     * @param[zh-cn] renderContext 渲染上下文
+     * @param[zh-cn] viewId 捕获 view id
+     * @param[zh-cn] viewport 捕获视口
+     *
+     * @brief[en] Draws this frame's opaque items into the capture view (for SceneColorCapture; forwards
+     * the protected Renderer implementation)
+     */
+    public func drawOpaqueCapture(scene: Scene, camera: Camera, renderItems: ArrayList<RenderItem>,
+        renderContext: RenderContext, viewId: UInt16, viewport: (Int32, Int32, Int32, Int32)): Unit {
+        this.drawOpaqueItemsToView(scene, camera, renderItems, renderContext, viewId, viewport)
+    }
+
+    protected override func _captureSceneColorPasses(scene: Scene, camera: Camera,
+        renderItems: ArrayList<RenderItem>, renderContext: RenderContext, viewId: UInt16,
+        viewport: (Int32, Int32, Int32, Int32)): Unit {
+        if (let Some(h) <- this._sceneColorCaptureHook) {
+            h(scene, camera, renderItems, renderContext, viewId, viewport)
+        }
     }
 
     /**

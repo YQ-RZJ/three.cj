@@ -72,6 +72,7 @@ public func installBokehPass(vm: LuaVM): Unit {
             aperture: prebindNum(args, 3, default: 0.025), maxblur: prebindNum(args, 4, default: 1.0))
     }
     _prebindPpPassMembers(b, vm)
+    _prebindPpScenePassMembers(b, vm)
     b.property("focus", getter: Some({ref => LuaValue.of(ref.cast<BokehPass>().focus)}),
         setter: Some({ref, v => ref.cast<BokehPass>().focus = v.numberValue()}))
     b.property("aperture", getter: Some({ref => LuaValue.of(ref.cast<BokehPass>().aperture)}),

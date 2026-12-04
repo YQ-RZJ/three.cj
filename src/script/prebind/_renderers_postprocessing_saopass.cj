@@ -72,6 +72,7 @@ public func installSAOPass(vm: LuaVM): Unit {
         args => SAOPass(prebindAs<Scene>(args, 0), prebindAs<Camera>(args, 1))
     }
     _prebindPpPassMembers(b, vm)
+    _prebindPpScenePassMembers(b, vm)
     b.property("output", getter: Some({ref => LuaValue.of(ref.cast<SAOPass>().output)}),
         setter: Some({ref, v => ref.cast<SAOPass>().output = v.intValue()}))
     b.property("saoBias", getter: Some({ref => LuaValue.of(ref.cast<SAOPass>().saoBias)}),

@@ -175,6 +175,25 @@ public class SamplerStages {
      */
     public static let STAGE_SHADOW_BLIT: UInt8 = 0u8
 
+    // ===== 自定义着色器材质段（`Material.samplerBindings`）=====
+    /**
+     * @brief[zh-cn] 自定义着色器材质的起始 sampler stage
+     * @explain[zh-cn] 自定义着色器（`ShaderMaterial` / `RawShaderMaterial`）通过
+     *          `Material.samplerBindings` 按 stage 绑定的起始编号。该段与固定材质段
+     *          共用 8..15：纹理 stage 是逐 draw 生效的，自定义着色器只使用自己声明的
+     *          sampler，因此不会与同帧其他材质的内置 sampler 互相覆盖；
+     *          但同一个着色器内不得同时声明内置材质 sampler 与自定义 sampler 于同一 stage。
+     *
+     * @brief[en] Base sampler stage for custom shader materials
+     * @explain[en] Starting stage for bindings declared through `Material.samplerBindings` on
+     *          custom shaders (`ShaderMaterial` / `RawShaderMaterial`). It shares 8..15 with the
+     *          fixed material segment: texture stages are per-draw, and a custom shader only uses
+     *          its own declared samplers, so it will not clobber other materials' built-in samplers
+     *          in the same frame. A single shader must not declare both built-in and custom samplers
+     *          at the same stage.
+     */
+    public static let STAGE_CUSTOM_MATERIAL_BASE: UInt8 = 8u8
+
     public init() {}
 
     /**

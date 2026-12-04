@@ -83,6 +83,7 @@ public func installOutlinePass(vm: LuaVM): Unit {
             prebindObjList<Object3D>(vm, args, 3))
     }
     _prebindPpPassMembers(b, vm)
+    _prebindPpScenePassMembers(b, vm)
     b.property("renderScene", getter: Some({
         ref => prebindRegister(ref.cast<OutlinePass>().renderScene, "three.scene.scenegraph.Scene")
     }))

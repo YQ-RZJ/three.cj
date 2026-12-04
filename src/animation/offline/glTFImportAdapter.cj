@@ -427,7 +427,7 @@ public class GltfImportAdapter {
      *                  5123 (USHORT) / 5125 (UINT) / 5126 (FLOAT), SCALAR/VEC2/VEC3/VEC4
      *                  component counts, and interleaved layouts via bufferView.byteStride.
      */
-    private static func readAccessorFloats(
+    public static func readAccessorFloats(
         accessorIdx: Int,
         accessors: Array<Any>,
         bufferViews: Array<Any>,
@@ -469,6 +469,61 @@ public class GltfImportAdapter {
         if (bufferIdx < 0 || bufferIdx >= loadedBuffers.size) { return empty }
         let bufferData = loadedBuffers[bufferIdx]
 
+        let bvByteOffset = GltfImportAdapter.asIntOpt(bufferView.get("byteOffset"))
+        let accessorByteOffset = GltfImportAdapter.asIntOpt(accessor.get("byteOffset"))
+        let bvByteStride = GltfImportAdapter.asIntOpt(bufferView.get("byteStride"))
+        return GltfImportAdapter.decodeAccessorFloats(
+            Int64(componentType),
+            Int64(count),
+            typeStr,
+            Int64(bvByteOffset + accessorByteOffset),
+            Int64(bvByteStride),
+            bufferData
+        )
+    }
+
+    /**
+     * @brief[zh-cn] 按标量字段与原始字节缓冲解码 accessor，返回 Float32 数组
+     * @explain[zh-cn] 供脚本侧（Lua）以「数值 + 字节数组」形式调用：全部参数均为可绑定的
+     *                  原子类型，避免暴露 accessors/bufferViews 的 HashMap 容器。
+     *                  支持 componentType 5120(BYTE)/5121(UBYTE)/5122(SHORT)/5123(USHORT)/
+     *                  5125(UINT)/5126(FLOAT)，SCALAR/VEC2/VEC3/VEC4 分量数与交错布局。
+     * @param[zh-cn] componentType glTF 分量类型码（5120/5121/5122/5123/5125/5126）
+     * @param[zh-cn] count 元素个数
+     * @param[zh-cn] typeStr 分量布局（SCALAR/VEC2/VEC3/VEC4）
+     * @param[zh-cn] byteOffset 起始字节偏移（bufferView.byteOffset + accessor.byteOffset）
+     * @param[zh-cn] byteStride 元素间字节跨度；<=0 时按「分量数 × 分量字节数」推算
+     * @param[zh-cn] buffer 原始字节缓冲
+     * @return[zh-cn] 解码后的数值数组（长度 = count × 分量数）
+     *
+     * @brief[en] Decodes an accessor from scalar fields and a raw byte buffer into a Float32 array
+     * @explain[en] Lets scripts (Lua) call it with "numbers + byte array": every parameter is a
+     *                  bind-able atom, avoiding exposure of accessors/bufferViews HashMap
+     *                  containers. Supports componentType 5120/5121/5122/5123/5125/5126,
+     *                  SCALAR/VEC2/VEC3/VEC4 component counts and interleaved layouts.
+     * @param[en] componentType glTF component type code (5120/5121/5122/5123/5125/5126)
+     * @param[en] count Element count
+     * @param[en] typeStr Component layout (SCALAR/VEC2/VEC3/VEC4)
+     * @param[en] byteOffset Start byte offset (bufferView.byteOffset + accessor.byteOffset)
+     * @param[en] byteStride Byte stride between elements; when <=0, numComponents × componentSize
+     * @param[en] buffer Raw byte buffer
+     * @return[en] Decoded number array (length = count × component count)
+     */
+    public static func decodeAccessorFloats(
+        componentType: Int64,
+        count: Int64,
+        typeStr: String,
+        byteOffset: Int64,
+        byteStride: Int64,
+        buffer: Array<UInt8>
+    ): Array<Float32> {
+        let numComponents = match (typeStr) {
+            case "SCALAR" => 1
+            case "VEC2" => 2
+            case "VEC3" => 3
+            case "VEC4" => 4
+            case _ => 1
+        }
         let componentSize = match (componentType) {
             case 5120 => 1
             case 5121 => 1
@@ -478,47 +533,43 @@ public class GltfImportAdapter {
             case 5126 => 4
             case _ => 4
         }
-        let bvByteOffset = GltfImportAdapter.asIntOpt(bufferView.get("byteOffset"))
-        let accessorByteOffset = GltfImportAdapter.asIntOpt(accessor.get("byteOffset"))
-        let bvByteStride = GltfImportAdapter.asIntOpt(bufferView.get("byteStride"))
-        let stride = if (bvByteStride > 0) { bvByteStride } else { numComponents * componentSize }
-        let start = bvByteOffset + accessorByteOffset
+        let stride = if (byteStride > 0) { byteStride } else { numComponents * componentSize }
 
         let result = Array<Float32>(count * numComponents, { _ => 0.0f32 })
         for (i in 0..count) {
             for (c in 0..numComponents) {
-                let bytePos = start + i * stride + c * componentSize
-                if (bytePos < 0 || bytePos + componentSize > bufferData.size) { continue }
+                let bytePos = byteOffset + i * stride + c * componentSize
+                if (bytePos < 0 || bytePos + componentSize > buffer.size) { continue }
                 let outIdx = i * numComponents + c
                 match (componentType) {
                     case 5126 =>
                         // Float32：4 字节小端 → 位模式 → Float32
-                        let bits = UInt32(bufferData[bytePos]) |
-                            (UInt32(bufferData[bytePos + 1]) << 8) |
-                            (UInt32(bufferData[bytePos + 2]) << 16) |
-                            (UInt32(bufferData[bytePos + 3]) << 24)
+                        let bits = UInt32(buffer[bytePos]) |
+                            (UInt32(buffer[bytePos + 1]) << 8) |
+                            (UInt32(buffer[bytePos + 2]) << 16) |
+                            (UInt32(buffer[bytePos + 3]) << 24)
                         result[outIdx] = Float32.fromBits(bits)
                     case 5125 =>
                         // UInt32
-                        let bits = UInt32(bufferData[bytePos]) |
-                            (UInt32(bufferData[bytePos + 1]) << 8) |
-                            (UInt32(bufferData[bytePos + 2]) << 16) |
-                            (UInt32(bufferData[bytePos + 3]) << 24)
+                        let bits = UInt32(buffer[bytePos]) |
+                            (UInt32(buffer[bytePos + 1]) << 8) |
+                            (UInt32(buffer[bytePos + 2]) << 16) |
+                            (UInt32(buffer[bytePos + 3]) << 24)
                         result[outIdx] = Float32(bits)
                     case 5123 =>
                         // UInt16
-                        let bits = UInt32(bufferData[bytePos]) | (UInt32(bufferData[bytePos + 1]) << 8)
+                        let bits = UInt32(buffer[bytePos]) | (UInt32(buffer[bytePos + 1]) << 8)
                         result[outIdx] = Float32(bits)
                     case 5122 =>
                         // Int16
-                        let bits = UInt32(bufferData[bytePos]) | (UInt32(bufferData[bytePos + 1]) << 8)
+                        let bits = UInt32(buffer[bytePos]) | (UInt32(buffer[bytePos + 1]) << 8)
                         result[outIdx] = Float32(Int16(bits))
                     case 5121 =>
                         // UInt8
-                        result[outIdx] = Float32(bufferData[bytePos])
+                        result[outIdx] = Float32(buffer[bytePos])
                     case 5120 =>
                         // Int8
-                        result[outIdx] = Float32(Int8(bufferData[bytePos]))
+                        result[outIdx] = Float32(Int8(buffer[bytePos]))
                     case _ => ()
                 }
             }

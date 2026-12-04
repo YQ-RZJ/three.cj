@@ -30,6 +30,7 @@
  * @explain[en] BgfxBackend implements the IRenderBackend/IRenderPipeline contracts, mapping bgfx deferred command buffers to an immediate command model.
  */
 protected package three.renderers._bgfx
+import three.utils.constants.*
 import three.renderers._gfx.*
 import three.renderers.common.*
 import three.renderers.shaders.ShaderVariant
@@ -115,18 +116,70 @@ private class GeomPlan {
 private class MatState {
     var cullMode: UInt64 = 0u64
     var blendState: UInt64 = 0u64
+    // 深度/颜色写入状态：由材质 depthTest/depthWrite/depthFunc/colorWrite 决定
+    var depthState: UInt64 = BgfxConstants.WRITE_Z | BgfxConstants.DEPTH_TEST_LEQUAL
+    var colorWriteState: UInt64 = BgfxConstants.WRITE_RGB | BgfxConstants.WRITE_A
     var isLineKind: Bool = false
     var isPointsKind: Bool = false
     // 简易材质（Points/Sprite）：其着色器（ShaderLibs "points"/"sprite"）只声明
     // u_color/u_opacity(+map)，不声明 u_normalMatrix / receiveShadow / diffuse。
     // 逐 draw 上传这些 uniform 是纯空转（每次 3 个 bgfx_set_uniform + 临时缓冲写入）。
     var simpleKind: Bool = false
-    // 参与缓存的材质属性指纹：side/transparent/kind 任一变化即失效
+    // 参与缓存的材质属性指纹：side/transparent/kind/blending/depth/colorWrite 任一变化即失效
     var sideKey: Int64 = 0
     var transparentKey: Bool = false
     var kindKey: String = ""
+    var blendingKey: Int64 = 0
+    var blendSrcKey: Int64 = 0
+    var blendDstKey: Int64 = 0
+    var blendEquationKey: Int64 = 0
+    var blendSrcAlphaKey: Option<Int64> = None
+    var blendDstAlphaKey: Option<Int64> = None
+    var blendEquationAlphaKey: Option<Int64> = None
+    var premultipliedKey: Bool = false
+    var depthTestKey: Bool = true
+    var depthWriteKey: Bool = true
+    var depthFuncKey: Int64 = 0
+    var colorWriteKey: Bool = true
 
     init() {}
+}
+
+/**
+ * 预处理纹理绑定：某主视的一个 sampler（名字 + stage + 纹理 + 采样 flags）。
+ * 由 preprocessing pass 登记，主 pass 逐 draw 时绑定到自定义着色器。
+ */
+private class PrePassTextureBinding {
+    let samplerName: String
+    let stage: UInt8
+    let texture: GfxTextureHandle
+    let flags: UInt32
+
+    init(samplerName: String, stage: UInt8, texture: GfxTextureHandle, flags: UInt32) {
+        this.samplerName = samplerName
+        this.stage = stage
+        this.texture = texture
+        this.flags = flags
+    }
+}
+
+/**
+ * 预处理 vec4 uniform 绑定：某主视的一个 vec4 uniform 值（名字 + 4 分量）。
+ */
+private class PrePassVec4Binding {
+    let name: String
+    var x: Float64
+    var y: Float64
+    var z: Float64
+    var w: Float64
+
+    init(name: String, x: Float64, y: Float64, z: Float64, w: Float64) {
+        this.name = name
+        this.x = x
+        this.y = y
+        this.z = z
+        this.w = w
+    }
 }
 
 /**
@@ -686,7 +739,23 @@ protected class BgfxBackend <: IReleasable {
     private var _ibCache: HashMap<Int64, IndexBufferHandle> = HashMap<Int64, IndexBufferHandle>()
     // 顶点布局结构指针缓存：布局是常量，逐次重建（malloc + 4 次 bgfx 调用）纯属浪费
     private var _layoutPtrCache: ?CPointer<VertexLayout> = None
+    // 可选逐粒子属性变体（efkData0..2，vec4）对应的布局与句柄缓存；
+    // 仅当几何体显式提供这些属性时才使用，普通几何仍走 12 float 布局。
+    private var _layoutPtrCacheData1: ?CPointer<VertexLayout> = None
+    private var _layoutPtrCacheData2: ?CPointer<VertexLayout> = None
+    private var _layoutPtrCacheData3: ?CPointer<VertexLayout> = None
     private var _layoutCache: Option<VertexLayoutHandle> = None
+    private var _layoutCacheData1: Option<VertexLayoutHandle> = None
+    private var _layoutCacheData2: Option<VertexLayoutHandle> = None
+    private var _layoutCacheData3: Option<VertexLayoutHandle> = None
+    // 扩展变体缓存：key = customCount*2 + (有 efkUv0..2 ? 1 : 0)，customCount 0..3。
+    // efkUv0..2 是粒子系统逐槽位 UV（vec4，TEXCOORD4..6），仅高级混合批次使用。
+    // Extended variant cache: key = customCount*2 + (has efkUv0..2 ? 1 : 0), customCount 0..3.
+    // efkUv0..2 are particle per-slot UVs (vec4, TEXCOORD4..6), used only by advanced batches.
+    private var _layoutPtrVariants: Array<Option<CPointer<VertexLayout>>> =
+        Array<Option<CPointer<VertexLayout>>>(8, { _ => None })
+    private var _layoutHandleVariants: Array<Option<VertexLayoutHandle>> =
+        Array<Option<VertexLayoutHandle>>(8, { _ => None })
     private var _currentLayout: VertexLayoutHandle = VertexLayoutHandle(65535u16)
     // 材质纹理 → bgfx TextureHandle 缓存。key = texture.uuid.hashCode()。
     // PBR 路径要求把 material.map/metalnessMap/roughnessMap/normalMap/aoMap/emissiveMap
@@ -779,6 +848,16 @@ protected class BgfxBackend <: IReleasable {
         ArrayList<AmbientLight>, ArrayList<SpotLight>,
         ArrayList<HemisphereLight>, ArrayList<LightProbe>) = None
 
+    // ===== 预处理 pass 输出绑定（preprocessing 机制）=====
+    // 预处理 pass 把产物登记到某个主视（viewId）；主 pass 逐 draw 时绑定到自定义着色器。
+    // 按 viewId 分桶：VR/XR 左右眼各自一份，互不干扰。
+    // 绑定只在 ShaderMaterial/RawShaderMaterial 的 draw 生效（见 _bindViewPrePassBindings），
+    // 避免覆盖标准材质的内置 sampler（如 stage 11 normalMap）。
+    private var _viewPrePassTextures: HashMap<UInt16, ArrayList<PrePassTextureBinding>> =
+        HashMap<UInt16, ArrayList<PrePassTextureBinding>>()
+    private var _viewPrePassVec4: HashMap<UInt16, ArrayList<PrePassVec4Binding>> =
+        HashMap<UInt16, ArrayList<PrePassVec4Binding>>()
+
     /**
      * _cachedUniform：按名取 uniform 句柄，首次创建后缓存，避免每 draw 重复 createUniform 的
      * 全局互斥锁与字符串查找（E 项）。num 为数组 uniform 长度，非数组时恒 1。
@@ -815,14 +894,19 @@ protected class BgfxBackend <: IReleasable {
 
     /** 材质渲染状态缓存（MatState 为文件级私有类），key = Material.id（整数，避免逐 draw 对 uuid 字符串求哈希） */
     private var _matStates: HashMap<Int64, MatState> = HashMap<Int64, MatState>()
-    // 固定渲染状态：与材质/对象无关，逐 draw 无需重算 OR
-    private let _baseRenderState: UInt64 = BgfxConstants.WRITE_RGB | BgfxConstants.WRITE_A |
-        BgfxConstants.WRITE_Z | BgfxConstants.DEPTH_TEST_LESS |
-        BgfxConstants.MSAA | BgfxConstants.FRONT_CCW
+    // 固定渲染状态：与材质/对象无关，逐 draw 无需重算 OR（颜色/深度写入按材质状态追加）
+    private let _baseRenderState: UInt64 = BgfxConstants.MSAA | BgfxConstants.FRONT_CCW
 
     private func _getMatState(mat: Material): MatState {
         if (let Some(st) <- this._matStates.get(mat.id)) {
-            if (st.sideKey == mat.side && st.transparentKey == mat.transparent && st.kindKey == mat.kind) {
+            if (st.sideKey == mat.side && st.transparentKey == mat.transparent && st.kindKey == mat.kind &&
+                st.blendingKey == mat.blending && st.blendSrcKey == mat.blendSrc &&
+                st.blendDstKey == mat.blendDst && st.blendEquationKey == mat.blendEquation &&
+                st.blendSrcAlphaKey == mat.blendSrcAlpha && st.blendDstAlphaKey == mat.blendDstAlpha &&
+                st.blendEquationAlphaKey == mat.blendEquationAlpha &&
+                st.premultipliedKey == mat.premultipliedAlpha &&
+                st.depthTestKey == mat.depthTest && st.depthWriteKey == mat.depthWrite &&
+                st.depthFuncKey == mat.depthFunc && st.colorWriteKey == mat.colorWrite) {
                 return st
             }
             this._refreshMatState(st, mat)
@@ -838,33 +922,110 @@ protected class BgfxBackend <: IReleasable {
         st.sideKey = mat.side
         st.transparentKey = mat.transparent
         st.kindKey = mat.kind
+        st.blendingKey = mat.blending
+        st.blendSrcKey = mat.blendSrc
+        st.blendDstKey = mat.blendDst
+        st.blendEquationKey = mat.blendEquation
+        st.blendSrcAlphaKey = mat.blendSrcAlpha
+        st.blendDstAlphaKey = mat.blendDstAlpha
+        st.blendEquationAlphaKey = mat.blendEquationAlpha
+        st.premultipliedKey = mat.premultipliedAlpha
+        st.depthTestKey = mat.depthTest
+        st.depthWriteKey = mat.depthWrite
+        st.depthFuncKey = mat.depthFunc
+        st.colorWriteKey = mat.colorWrite
         st.cullMode = BgfxConstants.convertCullMode(mat.side)
-        // 透明材质启用 alpha blend：BGFX_STATE_BLEND_FUNC(SRC_ALPHA, INV_SRC_ALPHA)
-        // 对照 bgfx defines.h: BGFX_STATE_BLEND_FUNC(_src,_dst) = _src | (_dst<<4)
-        //   其中 _src/_dst 是 STATE_BLEND_* 常量（enum<<12）
-        //   BGFX_STATE_BLEND_ALPHA = FUNC(SRC_ALPHA, INV_SRC_ALPHA) = 0x6565000
-        // 注意：不能直接 OR 三个 BLEND_* 常量 —— 那会把 src/dst factor 合并成
-        // 单一 factor（0x7000），导致 alpha blend 完全失效（渲染为不透明）。
-        st.blendState = if (mat.transparent) {
-            BgfxBackend.makeBlendFunc(
-                BgfxConstants.BLEND_SRC_ALPHA,
-                BgfxConstants.BLEND_ONE_MINUS_SRC_ALPHA
-            )
+        // 深度状态：depthTest 关闭 → ALWAYS；depthWrite 关闭 → 不写 Z
+        let depthFunc = if (mat.depthTest) {
+            BgfxConstants.convertDepthFunc(mat.depthFunc)
+        } else {
+            BgfxConstants.DEPTH_TEST_ALWAYS
+        }
+        st.depthState = depthFunc | (if (mat.depthWrite) { BgfxConstants.WRITE_Z } else { 0u64 })
+        st.colorWriteState = if (mat.colorWrite) {
+            BgfxConstants.WRITE_RGB | BgfxConstants.WRITE_A
         } else {
             0u64
         }
+        // 混合状态：按 material.blending 预设或自定义因子（含 premultipliedAlpha 变体）
+        st.blendState = BgfxBackend._blendStateFor(mat)
         st.isLineKind = (mat.kind == "LineBasicMaterial" || mat.kind == "LineDashedMaterial")
         st.isPointsKind = (mat.kind == "PointsMaterial")
         st.simpleKind = (mat.kind == "PointsMaterial" || mat.kind == "SpriteMaterial")
     }
 
+    /**
+     * @brief[zh-cn] 按材质混合配置构建 bgfx 混合状态
+     * @explain[zh-cn] 预设模式对齐 three.js 语义：Normal=SRC_ALPHA/INV_SRC_ALPHA、Additive=SRC_ALPHA/ONE、
+     * Subtractive=ZERO/INV_SRC_COLOR、Multiply=ZERO/SRC_COLOR；Custom 直接取 blendSrc/blendDst/blendEquation。
+     * 粒子等调用方可用 Custom 表达 Effekseer 的反减/乘算精确语义。
+     * @param[zh-cn] mat 材质
+     * @return[zh-cn] bgfx 混合状态位（关闭混合时为 0）
+     *
+     * @brief[en] Builds the bgfx blend state from a material's blending configuration
+     * @explain[en] Presets follow three.js: Normal=SRC_ALPHA/INV_SRC_ALPHA, Additive=SRC_ALPHA/ONE,
+     * Subtractive=ZERO/INV_SRC_COLOR, Multiply=ZERO/SRC_COLOR; Custom uses blendSrc/blendDst/blendEquation.
+     * Particle callers can use Custom to express Effekseer's reverse-subtract/multiply exactly.
+     * @param[en] mat Material
+     * @return[en] bgfx blend state bits (0 when blending is disabled)
+     */
+    private static func _blendStateFor(mat: Material): UInt64 {
+        if (!mat.transparent || mat.blending == NoBlending) {
+            return 0u64
+        }
+        var src: Int64 = SrcAlphaFactor
+        var dst: Int64 = OneMinusSrcAlphaFactor
+        var eq: Int64 = AddEquation
+        if (mat.blending == AdditiveBlending) {
+            src = SrcAlphaFactor
+            dst = OneFactor
+        } else if (mat.blending == SubtractiveBlending) {
+            src = ZeroFactor
+            dst = OneMinusSrcColorFactor
+        } else if (mat.blending == MultiplyBlending) {
+            src = ZeroFactor
+            dst = SrcColorFactor
+        } else if (mat.blending == CustomBlending) {
+            src = mat.blendSrc
+            dst = mat.blendDst
+            eq = mat.blendEquation
+        }
+        // premultipliedAlpha 仅作用于预设模式（与 three.js WebGLState.setBlending 一致）
+        if (mat.premultipliedAlpha && mat.blending != CustomBlending) {
+            if (mat.blending == AdditiveBlending) {
+                src = OneFactor
+                dst = OneFactor
+            } else if (mat.blending == SubtractiveBlending) {
+                src = ZeroFactor
+                dst = OneMinusSrcColorFactor
+            } else if (mat.blending == MultiplyBlending) {
+                src = DstColorFactor
+                dst = OneMinusSrcAlphaFactor
+            } else {
+                src = OneFactor
+                dst = OneMinusSrcAlphaFactor
+            }
+        }
+        // Alpha 通道参数：Custom 允许独立指定，其余预设与 RGB 一致
+        var srcAlpha = src
+        var dstAlpha = dst
+        var eqAlpha = eq
+        if (mat.blending == CustomBlending) {
+            if (let Some(v) <- mat.blendSrcAlpha) { srcAlpha = v }
+            if (let Some(v) <- mat.blendDstAlpha) { dstAlpha = v }
+            if (let Some(v) <- mat.blendEquationAlpha) { eqAlpha = v }
+        }
+        return BgfxConstants.convertBlendFunc(src, dst, srcAlpha, dstAlpha) |
+            BgfxConstants.convertBlendEquation(eq) | BgfxConstants.convertBlendEquationAlpha(eqAlpha)
+    }
+
     @Zone[three.renderers._bgfx.BgfxBackend._getGeomPlan]
     private func _getGeomPlan(geom: BufferGeometry): GeomPlan {
         let geomId = geom.id
-        // position 属性版本号：CPU 蒙皮/变形等每帧改写顶点数据时会自增
-        let posVersion = if (let Some(p) <- geom.getAttribute("position")) { p.version } else { 0 }
+        // 顶点数据版本：position 或可选逐粒子属性变化时重建（CPU 蒙皮/形态目标/粒子数据）
+        let version = this._geometryVersion(geom)
         if (let Some(pl) <- this._geomPlans.get(geomId)) {
-            if (pl.posVersion == posVersion) { return pl }
+            if (pl.posVersion == version) { return pl }
         }
         let pl = GeomPlan(geomId)
         pl.vb = this._createVB(geom)
@@ -877,10 +1038,130 @@ protected class BgfxBackend <: IReleasable {
         } else {
             pl.triCount = 0
         }
-        pl.posVersion = posVersion
+        pl.posVersion = version
         this._geomPlans[geomId] = pl
         return pl
     }
+
+    /**
+     * @brief[zh-cn] 几何体顶点数据版本（position + 可选逐粒子属性）
+     * @explain[zh-cn] 无逐粒子属性时返回 position 版本，保持原有行为；存在时把各属性版本混合进同一整数，
+     *          使任一属性变化都能触发顶点缓冲与绘制计划重建。
+     * @param[zh-cn] geom 几何体
+     * @return[zh-cn] 组合版本号
+     *
+     * @brief[en] Geometry vertex-data version (position + optional per-particle attributes)
+     * @explain[en] Returns the position version when no per-particle attributes exist (preserving old behaviour);
+     *          otherwise mixes each attribute version into one integer so any change rebuilds the VB and draw plan.
+     * @param[en] geom Geometry
+     * @return[en] Combined version
+     */
+    private func _geometryVersion(geom: BufferGeometry): Int64 {
+        let posVersion = if (let Some(p) <- geom.getAttribute("position")) { p.version } else { 0 }
+        var version = posVersion
+        for (i in 0..3) {
+            if (let Some(attr) <- geom.getAttribute("efkData" + i.toString())) {
+                version = version * 31 + attr.version
+            }
+        }
+        for (i in 0..3) {
+            if (let Some(attr) <- geom.getAttribute("efkUv" + i.toString())) {
+                version = version * 31 + attr.version
+            }
+        }
+        return version
+    }
+
+    /**
+     * @brief[zh-cn] 几何体携带的可选逐粒子属性数量（0..3，连续）
+     * @explain[zh-cn] 仅识别 itemSize==4 的 `efkData0/1/2`；用户可通过这些 vec4 属性向自定义着色器
+     *          传递逐粒子数据（如时间与 Effekseer customData），后端把它们追加为 TEXCOORD1..3。
+     * @param[zh-cn] geom 几何体
+     * @return[zh-cn] 属性数量
+     *
+     * @brief[en] Number of optional per-particle attributes (0..3, contiguous)
+     * @explain[en] Recognises `efkData0/1/2` with itemSize==4 only; user code can pass per-particle data
+     *          (e.g. time and Effekseer customData) and the backend appends them as TEXCOORD1..3.
+     * @param[en] geom Geometry
+     * @return[en] Attribute count
+     */
+    private func _customDataAttrCount(geom: BufferGeometry): Int64 {
+        var count: Int64 = 0
+        for (i in 0..3) {
+            match (geom.getAttribute("efkData" + i.toString())) {
+                case Some(attr) => if (attr.itemSize == 4) {
+                    count += 1
+                } else {
+                    break
+                }
+                case None => break
+            }
+        }
+        return count
+    }
+
+    /**
+     * @brief[zh-cn] 几何体携带的逐槽位 UV 属性数量（0..3，连续）
+     * @explain[zh-cn] 识别 itemSize==4 的 `efkUv0/1/2`；这是粒子系统高级混合的逐槽位 UV 数据
+     *          （每顶点 3 个 vec4，打包 Alpha/Distortion/Blend/BlendAlpha/BlendUVDistortion 的最终 UV），
+     *          后端把它们追加为 TEXCOORD4..6。
+     * @param[zh-cn] geom 几何体
+     * @return[zh-cn] 属性数量
+     *
+     * @brief[en] Number of per-slot UV attributes (0..3, contiguous)
+     * @explain[en] Recognises `efkUv0/1/2` with itemSize==4; this is the particle system's per-slot UV data
+     *          for advanced blending (3 vec4 per vertex packing the final UVs for
+     *          Alpha/Distortion/Blend/BlendAlpha/BlendUVDistortion), appended as TEXCOORD4..6.
+     * @param[en] geom Geometry
+     * @return[en] Attribute count
+     */
+    private func _slotUvAttrCount(geom: BufferGeometry): Int64 {
+        var count: Int64 = 0
+        for (i in 0..3) {
+            match (geom.getAttribute("efkUv" + i.toString())) {
+                case Some(attr) => if (attr.itemSize == 4) {
+                    count += 1
+                } else {
+                    break
+                }
+                case None => break
+            }
+        }
+        return count
+    }
+
+    /**
+     * @brief[zh-cn] 查询后端是否支持计算着色器（结果缓存，绘制热路径复用）
+     * @explain[zh-cn] 直接读 bgfx Caps 的 CAPS_COMPUTE 位；与 getCapsSummary 的判据一致，
+     * 但避免逐 draw 走命令队列。设备能力在初始化后不变，故缓存一次即可。
+     * @return[zh-cn] 支持返回 true
+     *
+     * @brief[en] Queries whether the backend supports compute shaders (result cached for
+     * the draw hot path)
+     * @explain[en] Reads the CAPS_COMPUTE bit of the bgfx Caps directly; the criterion
+     * matches getCapsSummary but avoids the command queue per draw. Device capabilities
+     * do not change after initialization, so a single cached value is enough.
+     * @return[en] true when supported
+     */
+    private func _isComputeSupported(): Bool {
+        if (let Some(v) <- this._computeSupportedCache) {
+            return v
+        }
+        var supported = false
+        let capsPtr = bgfx_get_caps_cj()
+        if (!capsPtr.isNull()) {
+            supported = (unsafe { capsPtr.read() }.supported & CAPS_COMPUTE) != 0u64
+        }
+        this._computeSupportedCache = Some(supported)
+        return supported
+    }
+
+    /**
+     * @brief[zh-cn] 计算能力查询缓存（None 表示尚未查询）
+     *
+     * @brief[en] Compute capability query cache (None means not queried yet)
+     */
+    private var _computeSupportedCache: ?Bool = None
 
     /**
      * 用具体 RenderObject 绘制：直接创建顶点缓冲并提交
@@ -890,10 +1171,35 @@ protected class BgfxBackend <: IReleasable {
         let geom = renderObject.geometry
         let mat = renderObject.material
         let meshName = renderObject.mesh.name
+        // GPU 顶点流：数据由 compute 写入 StorageBuffer，绘制时作为每实例数据流绑定。
+        // 设了 GPU 流的几何体优先走实例数据通道，此时不再走 InstancedMesh 的 CPU 实例缓冲。
+        let gpuStream = geom.firstGpuVertexStream()
+        if (let Some(gs) <- gpuStream) {
+            @LogDebug(["gpuStream", "guard obj=${meshName} handle.idx=${toBgfx(gs.gpuBufferHandle).idx} valid=${gs.gpuBufferHandle.isValid} stride=${gs.stride} count=${gs.instanceCount}"])
+            // 能力不足或布局/句柄无效时直接跳过本次 draw（不影响其它对象）。
+            if (!this._isComputeSupported()) {
+                @LogWarnOnce(["draw", "GPU vertex stream requires compute support; draw skipped obj=${meshName}"])
+                return
+            }
+            if (gs.instanceCount <= 0) {
+                @LogDebug(["gpuStream", "skip obj=${meshName} instanceCount<=0"])
+                return
+            }
+            if (!gs.gpuBufferHandle.isValid || gs.stride <= 0 || gs.stride % 16 != 0 || gs.stride > 256) {
+                @LogWarn(["draw", "invalid GPU vertex stream obj=${meshName} stride=${gs.stride} count=${gs.instanceCount}"])
+                return
+            }
+        } else {
+            @LogDebug(["gpuStream", "none obj=${meshName} geomId=${geom.id}"])
+        }
         // 实例化对象（InstancedMesh）：走 USE_INSTANCING 变体程序 + 实例数据缓冲（对照方案 C1）。
         // transform/normalMatrix 仍用对象自身 matrixWorld：VS 中 u_model * instanceMatrix 组合变换
         // （聚合自动路由时 matrixWorld=单位阵，手动 InstancedMesh 时实例矩阵在局部空间），均正确。
-        let isInstanced = if (let Some(_) <- (renderObject.mesh as InstancedMesh)) { true } else { false }
+        let isInstanced = if (let Some(_) <- (renderObject.mesh as InstancedMesh)) {
+            gpuStream.isNone()
+        } else {
+            false
+        }
         @LogTrace(["draw", "ENTER obj=${meshName} matKind=${mat.kind} geomId=${geom.id} side=${mat.side} instanced=${isInstanced}"])
 
         // 1. 顶点缓冲（draw plan 一次查表拿到 VB/IB/三角形数）
@@ -903,7 +1209,7 @@ protected class BgfxBackend <: IReleasable {
             @LogWarn(["draw", "VB INVALID obj=${meshName}"])
             return
         }
-        let layout = this._getOrCreateLayout()
+        let layout = this._getOrCreateLayoutFor(geom)
         // 材质渲染状态提前取用（步骤 3/4 需要 simpleKind 判定是否跳过无带着色器 uniform）
         let matState = this._getMatState(mat)
 
@@ -961,9 +1267,25 @@ protected class BgfxBackend <: IReleasable {
         bgfx_set_vertex_buffer_with_layout_cj(0u8, vb, 0u32, 0xFFFFFFFFu32, layout)
 
         // 6. index buffer（若有）
+        // 支持 BufferGeometry.drawRange：count 为有限值时只提交 [start, start+count) 区间的索引，
+        // 与渲染统计使用同一口径（Ribbon/Track 等动态几何据此每帧只提交存活段，避免退化三角形）。
         let ib = plan.ib
         if (ib.idx != 65535u16) {
-            bgfx_set_index_buffer_cj(ib, 0u32, 0xFFFFFFFFu32)
+            var ibStart: UInt32 = 0u32
+            var ibNum: UInt32 = 0xFFFFFFFFu32
+            let (drStart, drCount) = geom.drawRange
+            if (drCount != Int64.Max) {
+                let idxTotal = match (geom.index) {
+                    case Some(idx) => idx.count
+                    case None => 0
+                }
+                let start = if (drStart > 0) { drStart } else { 0 }
+                let avail = if (idxTotal > start) { idxTotal - start } else { 0 }
+                let n = if (drCount < avail) { drCount } else { avail }
+                ibStart = UInt32(start)
+                ibNum = UInt32(n)
+            }
+            bgfx_set_index_buffer_cj(ib, ibStart, ibNum)
         }
 
         // 6.5 instance data buffer（仅实例化对象，对照方案 C1）：
@@ -992,6 +1314,19 @@ protected class BgfxBackend <: IReleasable {
             }
         }
 
+        // 6.6 GPU 顶点流作为每实例数据流（数据在 GPU 上由 compute 写入，不做 CPU 上传）：
+        // 直接把 StorageBuffer 的顶点缓冲句柄设为实例数据源，num = 实例数。bgfx 从该缓冲
+        // 创建时的顶点布局取 stride（VertexBuffer::m_stride，见 bgfx.cpp Encoder::
+        // setInstanceDataBuffer(VertexBufferHandle,...)），因此存储缓冲必须以每实例
+        // 4×vec4 = 64 字节布局创建（见 BgfxBackendGfxCompute._createStorageBufferOnCmd），
+        // D3D11 据此生成 4 个 PER_INSTANCE 元素 TEXCOORD31..28，对应 VS 的 i_data0..i_data3。
+        // 说明：bgfx_set_instance_count_cj 只设置实例数、不携带每实例属性；把缓冲作为普通
+        // 第二顶点流绑定在 D3D11 上则是逐顶点步进，故这里使用实例数据缓冲通道。
+        if (let Some(gs) <- gpuStream) {
+            @LogDebug(["gpuStream", "setInstanceDataFromVB obj=${meshName} handle.idx=${toBgfx(gs.gpuBufferHandle).idx} startVertex=0 num=${gs.instanceCount} stride=${gs.stride}"])
+            bgfx_set_instance_data_from_vertex_buffer_cj(toBgfx(gs.gpuBufferHandle), 0u32, UInt32(gs.instanceCount))
+        }
+
         // 7. state —— FRONT_CCW（CCW=front，与主流 Web 引擎/OpenGL 一致）+ 按 material.side 设置 CULL
         // bgfx 默认 CW=front（Direct3D 惯例），主流 Web 引擎几何体使用 CCW winding，故加 FRONT_CCW
         // 与 kind 相关的判定（cullMode / blendState / 线点图元）只取决于材质属性，
@@ -1004,7 +1339,8 @@ protected class BgfxBackend <: IReleasable {
         let isLineObj = (mesh is Line) || matState.isLineKind
         let isPointsObj = (mesh is Points) || matState.isPointsKind
         let primState = if (isLineObj) { BgfxConstants.LINES } else if (isPointsObj) { BgfxConstants.POINTS } else { 0u64 }
-        bgfx_set_state_cj(this._baseRenderState | primState | cullMode | blendState, 0x00000000u32)
+        bgfx_set_state_cj(this._baseRenderState | matState.colorWriteState | matState.depthState |
+            primState | cullMode | blendState, 0x00000000u32)
 
         // 7.5 绑定材质 uniform（u_color / u_opacity + 各材质特有 uniform）
         // 通用 chunk 系统的 meshbasic/meshphong/meshstandard FS 均声明：
@@ -1024,9 +1360,16 @@ protected class BgfxBackend <: IReleasable {
         // 但 sampler 读取的是 bgfx 默认采样结果（黑/白）→ 小球渐变失效、呈现纯金属/纯粗糙
         this._bindMaterialTextures(mat)
 
+        // 7.7 绑定该主视的预处理产物（场景深度等自定义着色器采样）
+        // 仅自定义着色器材质生效，未登记绑定或标准材质时内部直接跳过，无额外开销。
+        this._bindViewPrePassBindings(mat, renderObject.context.viewId)
+
         // 8. 获取程序句柄 — 从材质量编译 shader program（实例化对象用 USE_INSTANCING 变体）
         let prog = this._getOrCreateProgram(mat, instanced: isInstanced)
         @LogTrace(["drawRenderObject", "obj=${meshName} prog.idx=${prog.idx}"])
+        // GPU 间接绘制：几何体声明了间接缓冲且句柄有效时，draw 参数（索引数/实例数等）
+        // 由 compute 写入 GPU 缓冲，这里改用 submit_indirect 提交（实例数不再取自 CPU 侧）。
+        let gpuIndirect = geom.getGpuIndirect()
         if (prog.idx != 65535u16) {
             // 用实际 view id（renderObject.context.viewId）而非硬编码 0：
             // RenderPass 渲 readBuffer 用 view 0，GroundReflector 渲反射场景
@@ -1040,17 +1383,48 @@ protected class BgfxBackend <: IReleasable {
             // 用 Mesh 的索引（如 Box 的 36 索引）索引 Line 的少量顶点 → 越界读垃圾
             // 内存 → 线条放射状/三角形平面/时立方体时乱线，且随渲染顺序变化而闪烁。
             // 每个 draw 均已完整重设 transform/VB/IB/state/uniform，DISCARD_ALL 安全。
-            bgfx_submit_cj(renderObject.context.viewId, prog, 0u32, 0xFFu8)
+            // 间接绘制路径：start=0、num=1（1 条 draw 参数），depth=0、blend=0xFF（DISCARD_ALL）。
+            var submittedIndirect = false
+            if (let Some(ind) <- gpuIndirect) {
+                if (ind.gpuHandle.isValid) {
+                    bgfx_submit_indirect_cj(renderObject.context.viewId, prog, toBgfx(ind.gpuHandle), 0u32, 1u32,
+                        0u32, 0xFFu8)
+                    submittedIndirect = true
+                } else {
+                    @LogWarnOnce(["draw", "GPU indirect buffer has no valid handle; falling back to direct submit obj=${meshName}"])
+                }
+            }
+            if (!submittedIndirect) {
+                bgfx_submit_cj(renderObject.context.viewId, prog, 0u32, 0xFFu8)
+            }
             // 渲染统计（对照通用引擎惯例的 info.render.calls/triangles）：直接提交路径不经过
             // BufferRenderer（其 info.update 不会被触发），在此手动累加。
             // 帧末由 Renderer._syncRenderStats 同步到抽象层 Info 并清零本统计。
+            // 统计口径与真实提交量一致：
+            // - 索引数按 `drawRange` 限制后的实际提交索引数计算（与上方 IB 绑定同一口径）；
+            // - 实例数取 `GpuVertexStream.instanceCount`（每帧实例数）。使用 GPU 间接绘制的调用方
+            //   必须把该值保持为 compute 写入间接缓冲的实例数（二者同源），因此为真实值而非近似。
             this.info.render.calls += 1
-            var triCount: Int64 = plan.triCount
+            var submittedTriangles: Int64 = plan.triCount
+            let (statsDrStart, statsDrCount) = geom.drawRange
+            if (statsDrCount != Int64.Max) {
+                let idxTotal = match (geom.index) {
+                    case Some(idx) => idx.count
+                    case None => plan.triCount * 3
+                }
+                let start = if (statsDrStart > 0) { statsDrStart } else { 0 }
+                let avail = if (idxTotal > start) { idxTotal - start } else { 0 }
+                let n = if (statsDrCount < avail) { statsDrCount } else { avail }
+                submittedTriangles = n / 3
+            }
             if (isInstanced) {
                 let imStat = (renderObject.mesh as InstancedMesh).getOrThrow()
-                triCount *= imStat.count
+                submittedTriangles *= imStat.count
             }
-            this.info.render.triangles += triCount
+            if (let Some(gsStat) <- gpuStream) {
+                submittedTriangles *= gsStat.instanceCount
+            }
+            this.info.render.triangles += submittedTriangles
             @LogTrace(["drawRenderObject", "obj=${meshName} submit OK"])
         } else {
             @LogDebug(["drawRenderObject", "obj=${meshName} prog 无效, 跳过 submit"])
@@ -1220,6 +1594,38 @@ protected class BgfxBackend <: IReleasable {
                         bgfx_set_uniform_cj(uMtxWorld.value, unsafe { CPointer<Unit>(this._uMem64.data()) }, 1u16)
                     case _ => ()
                 }
+            case "ShaderMaterial" =>
+                // 自定义着色器 uniform 表：运行时生成的材质着色器（如 .efkmat）通过它传参。
+                // 支持 vec4（4 个 Float64 / 标量）、mat4（16 个 Float64）。
+                // 纹理由 Material.samplerBindings 处理，不在此绑定。
+                match (mat) {
+                    case sm: ShaderMaterial =>
+                        for ((name, value) in sm.uniforms) {
+                            match (value) {
+                                case arr: Array<Float64> =>
+                                    if (arr.size == 16) {
+                                        let h = this._cachedUniform(name, UniformType.Mat4.value())
+                                        this._uMem64.writeFloats(arr, 16)
+                                        bgfx_set_uniform_cj(h.value,
+                                            unsafe { CPointer<Unit>(this._uMem64.data()) }, 1u16)
+                                    } else if (arr.size == 4) {
+                                        let h = this._cachedUniform(name, UniformType.Vec4.value())
+                                        this._setVec4(h, arr[0], arr[1], arr[2], arr[3])
+                                    }
+                                case v: Float64 =>
+                                    let h = this._cachedUniform(name, UniformType.Vec4.value())
+                                    this._setVec4(h, v, 0.0, 0.0, 0.0)
+                                case v: Float32 =>
+                                    let h = this._cachedUniform(name, UniformType.Vec4.value())
+                                    this._setVec4(h, Float64(v), 0.0, 0.0, 0.0)
+                                case v: Int64 =>
+                                    let h = this._cachedUniform(name, UniformType.Vec4.value())
+                                    this._setVec4(h, Float64(v), 0.0, 0.0, 0.0)
+                                case _ => ()
+                            }
+                        }
+                    case _ => ()
+                }
             case _ => ()
         }
     }
@@ -1280,8 +1686,41 @@ protected class BgfxBackend <: IReleasable {
                 }
             case _ => ()
         }
+        // 自定义着色器纹理绑定：按 Material.samplerBindings 声明的 name + stage 逐个绑定。
+        // 未声明时列表为空，不产生任何状态变更；自定义 sampler 无内置 UV 变换 uniform，跳过 transform。
+        // 绑定级环绕模式（如 `.efkmat` 的 TextureWrapType）转为 bgfx sampler flags 逐 draw 覆盖。
+        for (binding in mat.samplerBindings) {
+            this._bindMatTexture(binding.name, Some(binding.texture), binding.stage,
+                setTransform: false, samplerFlags: BgfxBackend._samplerWrapFlags(binding.wrapS, binding.wrapT))
+        }
         // 环境贴图（IBL）：常规材质贴图绑定完成后统一处理
         this._bindEnvMap(mat)
+    }
+
+    /**
+     * @brief[zh-cn] 把 three 环绕常量转为 bgfx sampler flags
+     * @explain[zh-cn] `RepeatWrapping` 对应 0（沿用纹理自身状态，即 bgfx 默认 Repeat）；
+     * `ClampToEdgeWrapping` / `MirroredRepeatWrapping` 分别置 U/V 的 CLAMP/MIRROR 位，
+     * 在 `bgfx_set_texture_cj` 的 flags 参数中逐 draw 覆盖采样状态。
+     *
+     * @brief[en] Converts three wrapping constants into bgfx sampler flags
+     * @explain[en] `RepeatWrapping` maps to 0 (keeps the texture's own state, i.e. bgfx Repeat);
+     * `ClampToEdgeWrapping` / `MirroredRepeatWrapping` set the U/V CLAMP/MIRROR bits and
+     * override the sampler state per draw through `bgfx_set_texture_cj`'s flags argument.
+     */
+    private static func _samplerWrapFlags(wrapS: Int64, wrapT: Int64): UInt32 {
+        var flags: UInt64 = 0
+        if (wrapS == ClampToEdgeWrapping) {
+            flags = flags | GfxTextureFlag.SAMPLER_U_CLAMP
+        } else if (wrapS == MirroredRepeatWrapping) {
+            flags = flags | GfxTextureFlag.SAMPLER_U_MIRROR
+        }
+        if (wrapT == ClampToEdgeWrapping) {
+            flags = flags | GfxTextureFlag.SAMPLER_V_CLAMP
+        } else if (wrapT == MirroredRepeatWrapping) {
+            flags = flags | GfxTextureFlag.SAMPLER_V_MIRROR
+        }
+        return UInt32(flags)
     }
 
     /**
@@ -1296,15 +1735,30 @@ protected class BgfxBackend <: IReleasable {
      * @param[zh-cn] samplerName shader 中声明的 sampler 名
      * @param[zh-cn] texOpt 材质贴图（None 表示该材质无此贴图）
      * @param[zh-cn] stage bgfx 纹理阶段
+     * @param[zh-cn] setTransform 是否写入内置 UV 变换 uniform（自定义 sampler 传 false）
      *
      * @brief[en] Binds a single material texture to the given texture stage
      * @explain[en] Uploads (cached by texture.uuid, avoiding per-frame re-upload),
      *               binds the sampler and sets the matching mat3 uv transform
      *               (identity by default).
      */
-    private func _bindMatTexture(samplerName: String, texOpt: Option<Texture>, stage: UInt8): Unit {
+    private func _bindMatTexture(samplerName: String, texOpt: Option<Texture>, stage: UInt8,
+        setTransform!: Bool = true, samplerFlags!: UInt32 = 0u32): Unit {
         let tex = if (let Some(t) <- texOpt) { t } else { return }
         let texId = tex.id
+        // 存储纹理（compute 写入）直接复用其 GPU 句柄，绝不走 CPU 上传（image 为空）：
+        // 这类纹理的内容完全由 compute 在 GPU 侧维护（如粒子轨迹历史）。
+        if (let Some(storageTex) <- (tex as StorageTexture)) {
+            let storageHandle = toBgfx(storageTex.gpuHandle)
+            if (storageHandle.idx == 65535u16) {
+                @LogWarn(["bindTex", "sampler=${samplerName} storage tex not created yet, skip"])
+                return
+            }
+            let storageSampler = this._cachedUniform(samplerName, UniformType.Sampler.value())
+            bgfx_set_texture_cj(stage, storageSampler.value, storageHandle, samplerFlags)
+            @LogTrace(["bindTex", "sampler=${samplerName} stage=${stage.toString()} storage w=${tex.width.toString()} h=${tex.height.toString()}"])
+            return
+        }
         // 1. 取/创建 bgfx 纹理句柄（按 texture.uuid 缓存，避免每帧重传）
         var handle = TextureHandle(65535u16)
         if (let Some(h) <- this._matTexCache.get(texId)) {
@@ -1321,9 +1775,12 @@ protected class BgfxBackend <: IReleasable {
         }
         // 2. 创建 sampler uniform（按 shader 中声明的名字）并绑定到 stage
         let sampler = this._cachedUniform(samplerName, UniformType.Sampler.value())
-        bgfx_set_texture_cj(stage, sampler.value, handle, 0u32)
+        bgfx_set_texture_cj(stage, sampler.value, handle, samplerFlags)
         @LogTrace(["bindTex", "sampler=${samplerName} stage=${stage.toString()} tex=${tex.uuid} w=${tex.width.toString()} h=${tex.height.toString()}"])
-        // 3. 设置对应 mat3 transform uniform（默认单位矩阵）
+        // 3. 设置对应 mat3 transform uniform（默认单位矩阵）；自定义 sampler 无内置 UV 变换，跳过
+        if (!setTransform) {
+            return
+        }
         let transformName = match (samplerName) {
             case "map" => "mapTransform"
             case "roughnessMap" => "roughnessMapTransform"
@@ -1460,9 +1917,10 @@ protected class BgfxBackend <: IReleasable {
      *
      * _uploadMaterialTexture：把单个材质纹理上传为 bgfx 2D 纹理
      *
-     * 当前实现假定 tex.image 为已解码的 RGBA8 字节流（DataTexture 直接持有，
-     * GltfLoader.loadTexture 已通过 bimg 解码 PNG → RGBA8）。
-     * 格式固定 RGBA8（TextureFormat.RGBA8 = 67），纹理标志 0（无 sRGB，材质管线自己处理色彩空间）。
+     * 像素格式按 `Texture.type` 选择：`FloatType` → RGBA32F、`HalfFloatType` → RGBA16F，
+     * 其余按 RGBA8（纹理标志 0，无 sRGB，材质管线自己处理色彩空间）。
+     * 这样 `DataTexture(type: FloatType)`（如 EFK 多帧 Model 的帧数据纹理）可按原始 float 上传，
+     * 而不是被截断为 RGBA8 字节。
      *
      * @return[en] bgfx TextureHandle; returns INVALID (65535) on failure
      */
@@ -1474,13 +1932,17 @@ protected class BgfxBackend <: IReleasable {
             @LogWarn(["uploadTex", "tex=${tex.uuid} empty data w=${w.toString()} h=${h.toString()}"])
             return TextureHandle(65535u16)
         }
-        // 拷贝 RGBA8 字节到 bgfx 内存
+        // 拷贝原始字节到 bgfx 内存（RGBA8：4B/px，RGBA16F：8B/px，RGBA32F：16B/px）
         let mem = BgfxMemory(UInt32(img.size))
         mem.writeUInt8(img, Int64(img.size))
         let memPtr = mem.get()
-        // RGBA8 = TextureFormat.RGBA8 = 67
-        let handle = bgfx_create_texture_2d_cj(UInt16(w), UInt16(h), false, 1u16, TextureFormat.RGBA8.value(), 0u64, memPtr)
-        @LogDebug(["uploadTex", "tex=${tex.uuid} w=${w.toString()} h=${h.toString()} size=${img.size.toString()} handle.idx=${handle.idx.toString()}"])
+        let format = match (tex.`type`) {
+            case FloatType => TextureFormat.RGBA32F.value()
+            case HalfFloatType => TextureFormat.RGBA16F.value()
+            case _ => TextureFormat.RGBA8.value()
+        }
+        let handle = bgfx_create_texture_2d_cj(UInt16(w), UInt16(h), false, 1u16, format, 0u64, memPtr)
+        @LogDebug(["uploadTex", "tex=${tex.uuid} w=${w.toString()} h=${h.toString()} size=${img.size.toString()} fmt=${format.toString()} handle.idx=${handle.idx.toString()}"])
         return handle
     }
 
@@ -1617,7 +2079,13 @@ protected class BgfxBackend <: IReleasable {
                         return prog
                     }
                     @LogDebug(["program", "compiling custom shader key=${key} vsLen=${sm.vertexShader.size} fsLen=${sm.fragmentShader.size}"])
-                    let varyingDef = this._extractVaryingDef(sm.vertexShader)
+                    // 材质显式提供 varying 定义时优先使用：名字推断只能表达少量固定语义，
+                    // 运行时生成的材质着色器（如 .efkmat）varying 类型任意，必须显式声明。
+                    let varyingDef = if (sm.varyingDef != "") {
+                        sm.varyingDef
+                    } else {
+                        this._extractVaryingDef(sm.vertexShader)
+                    }
                     @LogDebug(["program", "varyingDef=${varyingDef}"])
                     let prog = ShaderProgram(key, sm.vertexShader, sm.fragmentShader, varyingDef: varyingDef)
                     prog.compileBgfx()
@@ -1921,15 +2389,25 @@ protected class BgfxBackend <: IReleasable {
         }
         var result = ""
         // 1. $output → varying def（供 FS 使用，需包含默认值）
+        // 输出 varying 的语义必须互不重复：除 COLOR0 外统一按声明顺序分配 TEXCOORDn，
+        // 否则 D3D 会报 X4503（output TEXCOORD0 used more than once），多 varying 自定义着色器无法编译。
+        var outputTexcoordIndex: Int64 = 0
         for (i in 0..outputDefs.size) {
             let attrs = parseAttrs(outputDefs[i])
             for (j in 0..attrs.size) {
                 let name = attrs[j]
                 let (semantic, semaType) = getSemanticAndType(name)
+                let outputSemantic = if (semantic == "COLOR0") {
+                    semantic
+                } else {
+                    let s = "TEXCOORD" + outputTexcoordIndex.toString()
+                    outputTexcoordIndex += 1
+                    s
+                }
                 let defaultVal = if (semaType == "vec3") { "= vec3(0.0, 0.0, 0.0)" }
                                 else if (semaType == "vec4") { "= vec4(0.0, 0.0, 0.0, 1.0)" }
                                 else { "= vec2(0.0, 0.0)" }
-                result = result + semaType + " " + name + " : " + semantic + " " + defaultVal + ";\n"
+                result = result + semaType + " " + name + " : " + outputSemantic + " " + defaultVal + ";\n"
             }
         }
         // 2. $input → varying def（供 VS 使用）
@@ -1955,12 +2433,12 @@ protected class BgfxBackend <: IReleasable {
     @Zone[three.renderers._bgfx.BgfxBackend._createVB]
     internal func _createVB(geom: BufferGeometry): VertexBufferHandle {
         let geomId = geom.id
-        // position 属性版本号：CPU 蒙皮等每帧修改数据时会自增
-        let posVersion = if (let Some(p) <- geom.getAttribute("position")) { p.version } else { 0 }
+        // 顶点数据版本：position + 可选逐粒子属性
+        let version = this._geometryVersion(geom)
         if (let Some(vb) <- this._vbCache.get(geomId)) {
             // 版本未变 → 复用缓存
             if (let Some(v) <- this._vbVersions.get(geomId)) {
-                if (v == posVersion) { return vb }
+                if (v == version) { return vb }
             }
             // 版本变化 → 销毁旧缓冲并重建
             if (vb.idx != 65535u16) {
@@ -1972,8 +2450,18 @@ protected class BgfxBackend <: IReleasable {
         if (let Some(pos) <- posAttrOpt) {
             let vc = pos.count
             if (vc == 0) { return VertexBufferHandle(65535u16) }
-            // position(3) + normal(3) + color(4) + uv(2) = 12 floats
-            let vertStride: Int64 = 12
+            // position(3) + normal(3) + color(4) + uv(2) = 12 floats；
+            // 可选逐粒子属性 efkData0..2 每个追加 vec4（TEXCOORD1..3）；
+            // 可选逐槽位 UV efkUv0..2 每个追加 vec4（TEXCOORD4..6）。
+            let customCount = this._customDataAttrCount(geom)
+            let slotUvCount = this._slotUvAttrCount(geom)
+            let vertStride: Int64 = 12 + customCount * 4 + slotUvCount * 4
+            // 原生 Float32 路径：position 携带 arrayF32 时直接以其为顶点源，避免 Float64→Float32 逐元素转换
+            // Native Float32 path: when position carries arrayF32, use it directly as the vertex source to
+            // avoid the per-element Float64→Float32 conversion.
+            if (pos.arrayF32.isSome()) {
+                return this._createVBNativeF32(geom, pos, vc, vertStride, customCount, slotUvCount, version)
+            }
             let totalFloats = vc * vertStride
             // ★直接以 Float32 写入 bgfx 内存：原实现先落一份 Float64 中间数组
             //   （每帧 vc*12 个 double），再由 writeFloats 逐个转成 Float32——
@@ -2011,6 +2499,56 @@ protected class BgfxBackend <: IReleasable {
                 uvArr = ua.array
                 uvStep = ua.itemSize
                 hasUv = true
+            }
+            // 可选逐粒子属性数据（仅 customCount>0 时读取）
+            var d0Arr = Array<Float64>(0, { _ => 0.0 })
+            var d0Step: Int64 = 0
+            var d1Arr = Array<Float64>(0, { _ => 0.0 })
+            var d1Step: Int64 = 0
+            var d2Arr = Array<Float64>(0, { _ => 0.0 })
+            var d2Step: Int64 = 0
+            if (customCount >= 1) {
+                if (let Some(a) <- geom.getAttribute("efkData0")) {
+                    d0Arr = a.array
+                    d0Step = a.itemSize
+                }
+            }
+            if (customCount >= 2) {
+                if (let Some(a) <- geom.getAttribute("efkData1")) {
+                    d1Arr = a.array
+                    d1Step = a.itemSize
+                }
+            }
+            if (customCount >= 3) {
+                if (let Some(a) <- geom.getAttribute("efkData2")) {
+                    d2Arr = a.array
+                    d2Step = a.itemSize
+                }
+            }
+            // 逐槽位 UV（efkUv0..2，vec4）
+            var u0Arr = Array<Float64>(0, { _ => 0.0 })
+            var u0Step: Int64 = 0
+            var u1Arr = Array<Float64>(0, { _ => 0.0 })
+            var u1Step: Int64 = 0
+            var u2Arr = Array<Float64>(0, { _ => 0.0 })
+            var u2Step: Int64 = 0
+            if (slotUvCount >= 1) {
+                if (let Some(a) <- geom.getAttribute("efkUv0")) {
+                    u0Arr = a.array
+                    u0Step = a.itemSize
+                }
+            }
+            if (slotUvCount >= 2) {
+                if (let Some(a) <- geom.getAttribute("efkUv1")) {
+                    u1Arr = a.array
+                    u1Step = a.itemSize
+                }
+            }
+            if (slotUvCount >= 3) {
+                if (let Some(a) <- geom.getAttribute("efkUv2")) {
+                    u2Arr = a.array
+                    u2Step = a.itemSize
+                }
             }
                 for (vi in 0..vc) {
                     let base = vi * vertStride
@@ -2051,15 +2589,203 @@ protected class BgfxBackend <: IReleasable {
                             fPtr.write(base + 10, 0.0)
                             fPtr.write(base + 11, 0.0)
                         }
+                        if (customCount >= 1) {
+                            let d = vi * d0Step
+                            fPtr.write(base + 12, Float32(d0Arr[d]))
+                            fPtr.write(base + 13, Float32(d0Arr[d + 1]))
+                            fPtr.write(base + 14, Float32(d0Arr[d + 2]))
+                            fPtr.write(base + 15, Float32(d0Arr[d + 3]))
+                        }
+                        if (customCount >= 2) {
+                            let d = vi * d1Step
+                            fPtr.write(base + 16, Float32(d1Arr[d]))
+                            fPtr.write(base + 17, Float32(d1Arr[d + 1]))
+                            fPtr.write(base + 18, Float32(d1Arr[d + 2]))
+                            fPtr.write(base + 19, Float32(d1Arr[d + 3]))
+                        }
+                        if (customCount >= 3) {
+                            let d = vi * d2Step
+                            fPtr.write(base + 20, Float32(d2Arr[d]))
+                            fPtr.write(base + 21, Float32(d2Arr[d + 1]))
+                            fPtr.write(base + 22, Float32(d2Arr[d + 2]))
+                            fPtr.write(base + 23, Float32(d2Arr[d + 3]))
+                        }
+                        let slotBase = 12 + customCount * 4
+                        if (slotUvCount >= 1) {
+                            let d = vi * u0Step
+                            fPtr.write(base + slotBase, Float32(u0Arr[d]))
+                            fPtr.write(base + slotBase + 1, Float32(u0Arr[d + 1]))
+                            fPtr.write(base + slotBase + 2, Float32(u0Arr[d + 2]))
+                            fPtr.write(base + slotBase + 3, Float32(u0Arr[d + 3]))
+                        }
+                        if (slotUvCount >= 2) {
+                            let d = vi * u1Step
+                            fPtr.write(base + slotBase + 4, Float32(u1Arr[d]))
+                            fPtr.write(base + slotBase + 5, Float32(u1Arr[d + 1]))
+                            fPtr.write(base + slotBase + 6, Float32(u1Arr[d + 2]))
+                            fPtr.write(base + slotBase + 7, Float32(u1Arr[d + 3]))
+                        }
+                        if (slotUvCount >= 3) {
+                            let d = vi * u2Step
+                            fPtr.write(base + slotBase + 8, Float32(u2Arr[d]))
+                            fPtr.write(base + slotBase + 9, Float32(u2Arr[d + 1]))
+                            fPtr.write(base + slotBase + 10, Float32(u2Arr[d + 2]))
+                            fPtr.write(base + slotBase + 11, Float32(u2Arr[d + 3]))
+                        }
                     }
                 }
-                let layout = this._getOrCreateLayoutPtr()
+                let layout = this._getOrCreateLayoutPtrVariant(customCount, slotUvCount)
                 let handle = bgfx_create_vertex_buffer_cj(mem.get(), layout, 0u16)
                 this._vbCache.add(geomId, handle)
-                this._vbVersions.add(geomId, posVersion)
+                this._vbVersions.add(geomId, version)
                 return handle
         }
         return VertexBufferHandle(65535u16)
+    }
+
+    /**
+     * @brief[zh-cn] Float32 原生顶点缓冲创建（`arrayF32` 为源，无 Float64→Float32 转换）
+     * @explain[zh-cn] 仅供携带 `arrayF32` 的几何体使用（如粒子系统）：逐属性取 Float32 源，
+     * 按其 itemSize 交错写入 bgfx Float32 顶点内存；属性缺失时写零/默认值。混合布局（部分属性
+     * 仍为 Float64）会就地转换一次，保证正确性。
+     * @param[zh-cn] geom 几何体
+     * @param[zh-cn] pos position 属性（已确认携带 arrayF32）
+     * @param[zh-cn] vc 顶点数
+     * @param[zh-cn] vertStride 每顶点 float 数
+     * @param[zh-cn] customCount 逐粒子属性数量（0..3）
+     * @param[zh-cn] slotUvCount 逐槽位 UV 属性数量（0..3）
+     * @param[zh-cn] version 几何版本号
+     * @return[zh-cn] 顶点缓冲句柄
+     *
+     * @brief[en] Creates a native Float32 vertex buffer (`arrayF32` as source, no conversion)
+     * @explain[en] Only for geometries carrying `arrayF32` (e.g. the particle system): each attribute's Float32
+     * source is interleaved into bgfx Float32 vertex memory by its itemSize; missing attributes write zeros/defaults.
+     * Mixed layouts (some attributes still Float64) are converted in place once for correctness.
+     * @param[en] geom Geometry
+     * @param[en] pos Position attribute (known to carry arrayF32)
+     * @param[en] vc Vertex count
+     * @param[en] vertStride Floats per vertex
+     * @param[en] customCount Per-particle attribute count (0..3)
+     * @param[en] slotUvCount Per-slot UV attribute count (0..3)
+     * @param[en] version Geometry version
+     * @return[en] Vertex buffer handle
+     */
+    private func _createVBNativeF32(geom: BufferGeometry, pos: BufferAttribute, vc: Int64,
+        vertStride: Int64, customCount: Int64, slotUvCount: Int64, version: Int64): VertexBufferHandle {
+        let geomId = geom.id
+        let totalFloats = vc * vertStride
+        let mem = BgfxMemory(UInt32(totalFloats * 4))
+        let fPtr = unsafe { CPointer<Float32>(mem.data()) }
+        // 取属性的 Float32 源：优先 arrayF32，缺失则从 Float64 就地转换
+        // Resolve an attribute's Float32 source: prefer arrayF32, otherwise convert from Float64 once
+        func src(name: String): (Array<Float32>, Int64, Bool) {
+            match (geom.getAttribute(name)) {
+                case Some(a) =>
+                    match (a.arrayF32) {
+                        case Some(f) => (f, a.itemSize, true)
+                        case None => (Array<Float32>(a.array.size, {i => Float32(a.array[i])}), a.itemSize, true)
+                    }
+                case None => (Array<Float32>(), 0, false)
+            }
+        }
+        let (posArr, posStep, _) = src("position")
+        let (normArr, normStep, hasNormal) = src("normal")
+        let (colArr, colStep, hasColor) = src("color")
+        let colHasW = hasColor && colStep > 3
+        let (uvArr, uvStep, hasUv) = src("uv")
+        let (d0Arr, d0Step, _) = if (customCount >= 1) { src("efkData0") } else { (Array<Float32>(), 0, false) }
+        let (d1Arr, d1Step, _) = if (customCount >= 2) { src("efkData1") } else { (Array<Float32>(), 0, false) }
+        let (d2Arr, d2Step, _) = if (customCount >= 3) { src("efkData2") } else { (Array<Float32>(), 0, false) }
+        let (u0Arr, u0Step, _) = if (slotUvCount >= 1) { src("efkUv0") } else { (Array<Float32>(), 0, false) }
+        let (u1Arr, u1Step, _) = if (slotUvCount >= 2) { src("efkUv1") } else { (Array<Float32>(), 0, false) }
+        let (u2Arr, u2Step, _) = if (slotUvCount >= 3) { src("efkUv2") } else { (Array<Float32>(), 0, false) }
+        let slotBase = 12 + customCount * 4
+        for (vi in 0..vc) {
+            let base = vi * vertStride
+            let pb = vi * posStep
+            unsafe {
+                fPtr.write(base, posArr[pb])
+                fPtr.write(base + 1, posArr[pb + 1])
+                fPtr.write(base + 2, posArr[pb + 2])
+                if (hasNormal) {
+                    let nb = vi * normStep
+                    fPtr.write(base + 3, normArr[nb])
+                    fPtr.write(base + 4, normArr[nb + 1])
+                    fPtr.write(base + 5, normArr[nb + 2])
+                } else {
+                    fPtr.write(base + 3, 0.0)
+                    fPtr.write(base + 4, 0.0)
+                    fPtr.write(base + 5, 1.0)
+                }
+                if (hasColor) {
+                    let cb = vi * colStep
+                    fPtr.write(base + 6, colArr[cb])
+                    fPtr.write(base + 7, colArr[cb + 1])
+                    fPtr.write(base + 8, colArr[cb + 2])
+                    fPtr.write(base + 9, if (colHasW) { colArr[cb + 3] } else { 1.0 })
+                } else {
+                    fPtr.write(base + 6, 1.0)
+                    fPtr.write(base + 7, 1.0)
+                    fPtr.write(base + 8, 1.0)
+                    fPtr.write(base + 9, 1.0)
+                }
+                if (hasUv) {
+                    let ub = vi * uvStep
+                    fPtr.write(base + 10, uvArr[ub])
+                    fPtr.write(base + 11, uvArr[ub + 1])
+                } else {
+                    fPtr.write(base + 10, 0.0)
+                    fPtr.write(base + 11, 0.0)
+                }
+                if (customCount >= 1) {
+                    let d = vi * d0Step
+                    fPtr.write(base + 12, d0Arr[d])
+                    fPtr.write(base + 13, d0Arr[d + 1])
+                    fPtr.write(base + 14, d0Arr[d + 2])
+                    fPtr.write(base + 15, d0Arr[d + 3])
+                }
+                if (customCount >= 2) {
+                    let d = vi * d1Step
+                    fPtr.write(base + 16, d1Arr[d])
+                    fPtr.write(base + 17, d1Arr[d + 1])
+                    fPtr.write(base + 18, d1Arr[d + 2])
+                    fPtr.write(base + 19, d1Arr[d + 3])
+                }
+                if (customCount >= 3) {
+                    let d = vi * d2Step
+                    fPtr.write(base + 20, d2Arr[d])
+                    fPtr.write(base + 21, d2Arr[d + 1])
+                    fPtr.write(base + 22, d2Arr[d + 2])
+                    fPtr.write(base + 23, d2Arr[d + 3])
+                }
+                if (slotUvCount >= 1) {
+                    let d = vi * u0Step
+                    fPtr.write(base + slotBase, u0Arr[d])
+                    fPtr.write(base + slotBase + 1, u0Arr[d + 1])
+                    fPtr.write(base + slotBase + 2, u0Arr[d + 2])
+                    fPtr.write(base + slotBase + 3, u0Arr[d + 3])
+                }
+                if (slotUvCount >= 2) {
+                    let d = vi * u1Step
+                    fPtr.write(base + slotBase + 4, u1Arr[d])
+                    fPtr.write(base + slotBase + 5, u1Arr[d + 1])
+                    fPtr.write(base + slotBase + 6, u1Arr[d + 2])
+                    fPtr.write(base + slotBase + 7, u1Arr[d + 3])
+                }
+                if (slotUvCount >= 3) {
+                    let d = vi * u2Step
+                    fPtr.write(base + slotBase + 8, u2Arr[d])
+                    fPtr.write(base + slotBase + 9, u2Arr[d + 1])
+                    fPtr.write(base + slotBase + 10, u2Arr[d + 2])
+                    fPtr.write(base + slotBase + 11, u2Arr[d + 3])
+                }
+            }
+        }
+        let layout = this._getOrCreateLayoutPtrVariant(customCount, slotUvCount)
+        let handle = bgfx_create_vertex_buffer_cj(mem.get(), layout, 0u16)
+        this._vbCache.add(geomId, handle)
+        this._vbVersions.add(geomId, version)
+        return handle
     }
 
     /**
@@ -2089,45 +2815,161 @@ protected class BgfxBackend <: IReleasable {
      * 获取/创建顶点布局指针（供 bgfx_create_vertex_buffer_cj 使用）
      */
     private func _getOrCreateLayoutPtr(): CPointer<VertexLayout> {
-        // 布局是常量：缓存结构指针，避免每次创建顶点缓冲都 malloc + 重建一次布局。
-        // 注意：此处刻意不用 AutoFreePtr（其终结器会在 GC 回收时 free 掉内存，
-        // 缓存后即成悬垂指针）；改为一次性 malloc 并常驻，布局体积极小。
-        if (let Some(p) <- this._layoutPtrCache) { return p }
-        let layoutPtr = unsafe { LibC.malloc<VertexLayout>() }
-        unsafe { layoutPtr.write(VertexLayout()) }
-        bgfx_vertex_layout_begin_cj(layoutPtr, 0u32)
-        bgfx_vertex_layout_add_cj(layoutPtr, Attrib.Position.value(), 3u8, AttribType.Float.value(), false, false)
-        bgfx_vertex_layout_add_cj(layoutPtr, Attrib.Normal.value(), 3u8, AttribType.Float.value(), true, false)
-        bgfx_vertex_layout_add_cj(layoutPtr, Attrib.Color0.value(), 4u8, AttribType.Float.value(), false, false)
-        bgfx_vertex_layout_add_cj(layoutPtr, Attrib.TexCoord0.value(), 2u8, AttribType.Float.value(), false, false)
-        bgfx_vertex_layout_end_cj(layoutPtr)
-        // bgfx_create_vertex_buffer_cj 会在内部复制布局数据，因此布局结构本身可长期持有
-        this._layoutPtrCache = Some(layoutPtr)
-        return layoutPtr
+        return this._getOrCreateLayoutPtrVariant(0, 0)
     }
 
     /**
      * 获取/创建布局句柄（供 bgfx_set_vertex_buffer_with_layout_cj 使用）
      */
     internal func _getOrCreateLayout(): VertexLayoutHandle {
-        return this._getOrCreateLayoutHandle()
+        return this._getOrCreateLayoutHandleVariant(0, 0)
     }
 
-    private var _layoutHandleCache: Option<VertexLayoutHandle> = None
     private func _getOrCreateLayoutHandle(): VertexLayoutHandle {
-        if (let Some(lh) <- this._layoutHandleCache) { return lh }
-        let layoutPtrHolder = AutoFreePtr<VertexLayout>(unsafe { LibC.malloc<VertexLayout>() })
-        let layoutPtr = layoutPtrHolder.get()
-        unsafe { layoutPtr.write(VertexLayout()) }
+        return this._getOrCreateLayoutHandleVariant(0, 0)
+    }
+
+    /**
+     * @brief[zh-cn] 追加可选逐粒子属性到顶点布局
+     * @explain[zh-cn] `customCount` 为 1..3 时依次追加 `efkData0/1/2`（vec4，TEXCOORD1/2/3）。
+     * @param[zh-cn] layoutPtr 布局指针
+     * customCount 追加数量
+     *
+     * @brief[en] Appends optional per-particle attributes to a vertex layout
+     * @explain[en] For `customCount` 1..3, appends `efkData0/1/2` (vec4, TEXCOORD1/2/3) in order.
+     * @param[en] layoutPtr Layout pointer
+     * customCount Number of attributes to append
+     */
+    private func _appendCustomLayout(layoutPtr: CPointer<VertexLayout>, customCount: Int64): Unit {
+        if (customCount >= 1) {
+            bgfx_vertex_layout_add_cj(layoutPtr, Attrib.TexCoord1.value(), 4u8,
+                AttribType.Float.value(), false, false)
+        }
+        if (customCount >= 2) {
+            bgfx_vertex_layout_add_cj(layoutPtr, Attrib.TexCoord2.value(), 4u8,
+                AttribType.Float.value(), false, false)
+        }
+        if (customCount >= 3) {
+            bgfx_vertex_layout_add_cj(layoutPtr, Attrib.TexCoord3.value(), 4u8,
+                AttribType.Float.value(), false, false)
+        }
+    }
+
+    /**
+     * @brief[zh-cn] 追加可选逐槽位 UV 属性到顶点布局（efkUv0..2，vec4，TEXCOORD4..6）
+     *
+     * @brief[en] Appends optional per-slot UV attributes to a vertex layout (efkUv0..2, vec4, TEXCOORD4..6)
+     */
+    private func _appendSlotUvLayout(layoutPtr: CPointer<VertexLayout>): Unit {
+        bgfx_vertex_layout_add_cj(layoutPtr, Attrib.TexCoord4.value(), 4u8,
+            AttribType.Float.value(), false, false)
+        bgfx_vertex_layout_add_cj(layoutPtr, Attrib.TexCoord5.value(), 4u8,
+            AttribType.Float.value(), false, false)
+        bgfx_vertex_layout_add_cj(layoutPtr, Attrib.TexCoord6.value(), 4u8,
+            AttribType.Float.value(), false, false)
+    }
+
+    private func _layoutVariantKey(customCount: Int64, slotCount: Int64): Int64 {
+        var c = customCount
+        if (c < 0) {
+            c = 0
+        } else if (c > 3) {
+            c = 3
+        }
+        let slotFlag: Int64 = if (slotCount > 0) { 1 } else { 0 }
+        return c * 2 + slotFlag
+    }
+
+    private func _beginBaseLayout(layoutPtr: CPointer<VertexLayout>): Unit {
         bgfx_vertex_layout_begin_cj(layoutPtr, 0u32)
         bgfx_vertex_layout_add_cj(layoutPtr, Attrib.Position.value(), 3u8, AttribType.Float.value(), false, false)
         bgfx_vertex_layout_add_cj(layoutPtr, Attrib.Normal.value(), 3u8, AttribType.Float.value(), true, false)
         bgfx_vertex_layout_add_cj(layoutPtr, Attrib.Color0.value(), 4u8, AttribType.Float.value(), false, false)
         bgfx_vertex_layout_add_cj(layoutPtr, Attrib.TexCoord0.value(), 2u8, AttribType.Float.value(), false, false)
+    }
+
+    /**
+     * @brief[zh-cn] 获取指定变体的布局指针（创建顶点缓冲用）
+     * @param[zh-cn] customCount 可选逐粒子属性数量（0..3）
+     * @param[zh-cn] slotCount 可选逐槽位 UV 属性数量（0 或 3）
+     * @return[zh-cn] 布局指针
+     *
+     * @brief[en] Gets the layout pointer for a variant (used when creating vertex buffers)
+     * @param[en] customCount Optional per-particle attribute count (0..3)
+     * @param[en] slotCount Optional per-slot UV attribute count (0 or 3)
+     * @return[en] Layout pointer
+     */
+    private func _getOrCreateLayoutPtrVariant(customCount: Int64, slotCount: Int64): CPointer<VertexLayout> {
+        let key = this._layoutVariantKey(customCount, slotCount)
+        match (this._layoutPtrVariants[key]) {
+            case Some(p) => return p
+            case None => ()
+        }
+        let layoutPtr = unsafe { LibC.malloc<VertexLayout>() }
+        unsafe { layoutPtr.write(VertexLayout()) }
+        this._beginBaseLayout(layoutPtr)
+        this._appendCustomLayout(layoutPtr, if (key / 2 > 0) { key / 2 } else { 0 })
+        if (key % 2 == 1) {
+            this._appendSlotUvLayout(layoutPtr)
+        }
+        bgfx_vertex_layout_end_cj(layoutPtr)
+        // bgfx_create_vertex_buffer_cj 会在内部复制布局数据，因此布局结构本身可长期持有
+        // bgfx_create_vertex_buffer_cj copies the layout internally, so the struct can be kept
+        this._layoutPtrVariants[key] = Some(layoutPtr)
+        return layoutPtr
+    }
+
+    private func _getOrCreateLayoutPtrForCount(customCount: Int64): CPointer<VertexLayout> {
+        return this._getOrCreateLayoutPtrVariant(customCount, 0)
+    }
+
+    /**
+     * @brief[zh-cn] 获取指定变体的布局句柄（设置顶点缓冲用）
+     * @param[zh-cn] customCount 可选逐粒子属性数量（0..3）
+     * @param[zh-cn] slotCount 可选逐槽位 UV 属性数量（0 或 3）
+     * @return[zh-cn] 布局句柄
+     *
+     * @brief[en] Gets the layout handle for a variant (used when setting vertex buffers)
+     * @param[en] customCount Optional per-particle attribute count (0..3)
+     * @param[en] slotCount Optional per-slot UV attribute count (0 or 3)
+     * @return[en] Layout handle
+     */
+    private func _getOrCreateLayoutHandleVariant(customCount: Int64, slotCount: Int64): VertexLayoutHandle {
+        let key = this._layoutVariantKey(customCount, slotCount)
+        match (this._layoutHandleVariants[key]) {
+            case Some(h) => return h
+            case None => ()
+        }
+        let layoutPtrHolder = AutoFreePtr<VertexLayout>(unsafe { LibC.malloc<VertexLayout>() })
+        let layoutPtr = layoutPtrHolder.get()
+        unsafe { layoutPtr.write(VertexLayout()) }
+        this._beginBaseLayout(layoutPtr)
+        this._appendCustomLayout(layoutPtr, key / 2)
+        if (key % 2 == 1) {
+            this._appendSlotUvLayout(layoutPtr)
+        }
         bgfx_vertex_layout_end_cj(layoutPtr)
         let handle = bgfx_create_vertex_layout_cj(layoutPtr)
-        this._layoutHandleCache = Some(handle)
+        this._layoutHandleVariants[key] = Some(handle)
         return handle
+    }
+
+    private func _getOrCreateLayoutHandleForCount(customCount: Int64): VertexLayoutHandle {
+        return this._getOrCreateLayoutHandleVariant(customCount, 0)
+    }
+
+    /**
+     * @brief[zh-cn] 按几何体携带的可选逐粒子属性返回匹配的布局句柄
+     * @param[zh-cn] geom 几何体
+     * @return[zh-cn] 布局句柄
+     *
+     * @brief[en] Returns the layout handle matching the geometry's optional per-particle attributes
+     * @param[en] geom Geometry
+     * @return[en] Layout handle
+     */
+    internal func _getOrCreateLayoutFor(geom: BufferGeometry): VertexLayoutHandle {
+        return this._getOrCreateLayoutHandleVariant(this._customDataAttrCount(geom),
+            this._slotUvAttrCount(geom))
     }
 
     // ===== 2.5 finishRender =====
@@ -2246,6 +3088,111 @@ protected class BgfxBackend <: IReleasable {
     }
 
     /**
+     * 登记某主视的预处理纹理（逐 draw 绑定到自定义着色器 sampler）。
+     * 由 PreProcessingPipeline 中的 pass 调用；同名 sampler 覆盖旧绑定，避免逐帧无限增长。
+     */
+    public func setViewPrePassTexture(viewId: UInt16, samplerName: String, stage: UInt8,
+        texture: GfxTextureHandle, flags: UInt32): Unit {
+        let list = if (let Some(l) <- this._viewPrePassTextures.get(viewId)) {
+            l
+        } else {
+            let l = ArrayList<PrePassTextureBinding>()
+            this._viewPrePassTextures.add(viewId, l)
+            l
+        }
+        for (i in 0..list.size) {
+            if (list[i].samplerName == samplerName) {
+                list[i] = PrePassTextureBinding(samplerName, stage, texture, flags)
+                return
+            }
+        }
+        list.add(PrePassTextureBinding(samplerName, stage, texture, flags))
+    }
+
+    /**
+     * 登记某主视的预处理 vec4 uniform（逐 draw 绑定时写入）。同名覆盖。
+     */
+    public func setViewPrePassVec4(viewId: UInt16, uniformName: String, x: Float64, y: Float64, z: Float64,
+        w: Float64): Unit {
+        let list = if (let Some(l) <- this._viewPrePassVec4.get(viewId)) {
+            l
+        } else {
+            let l = ArrayList<PrePassVec4Binding>()
+            this._viewPrePassVec4.add(viewId, l)
+            l
+        }
+        for (b in list) {
+            if (b.name == uniformName) {
+                b.x = x
+                b.y = y
+                b.z = z
+                b.w = w
+                return
+            }
+        }
+        list.add(PrePassVec4Binding(uniformName, x, y, z, w))
+    }
+
+    /**
+     * 清空某主视的全部预处理绑定（每帧预 pass 执行前调用，清除过期产物）。
+     */
+    public func clearViewPrePassBindings(viewId: UInt16): Unit {
+        this._viewPrePassTextures.remove(viewId)
+        this._viewPrePassVec4.remove(viewId)
+    }
+
+    /**
+     * 取某主视已登记的预处理纹理（未登记返回 None）。
+     * 供后处理等下游 pass 复用预 pass 产物，避免重复采集。
+     */
+    public func getViewPrePassTexture(viewId: UInt16, samplerName: String): ?GfxTextureHandle {
+        if (let Some(list) <- this._viewPrePassTextures.get(viewId)) {
+            for (b in list) {
+                if (b.samplerName == samplerName) {
+                    return Some(b.texture)
+                }
+            }
+        }
+        return None
+    }
+
+    /**
+     * 取某主视已登记的预处理 vec4（未登记返回 None）。
+     */
+    public func getViewPrePassVec4(viewId: UInt16, uniformName: String): ?(Float64, Float64, Float64, Float64) {
+        if (let Some(list) <- this._viewPrePassVec4.get(viewId)) {
+            for (b in list) {
+                if (b.name == uniformName) {
+                    return Some((b.x, b.y, b.z, b.w))
+                }
+            }
+        }
+        return None
+    }
+
+    /**
+     * 逐 draw 绑定该主视的预处理产物（仅 ShaderMaterial/RawShaderMaterial）。
+     * submit(DISCARD_ALL) 会清空纹理绑定，故必须每 draw 重绑。
+     */
+    private func _bindViewPrePassBindings(mat: Material, viewId: UInt16): Unit {
+        if (!(mat is ShaderMaterial)) {
+            return
+        }
+        if (let Some(texList) <- this._viewPrePassTextures.get(viewId)) {
+            for (b in texList) {
+                let sampler = this._cachedUniform(b.samplerName, UniformType.Sampler.value())
+                bgfx_set_texture_cj(b.stage, sampler.value, toBgfx(b.texture), b.flags)
+            }
+        }
+        if (let Some(vecList) <- this._viewPrePassVec4.get(viewId)) {
+            for (b in vecList) {
+                let h = this._cachedUniform(b.name, UniformType.Vec4.value())
+                this._setVec4(h, b.x, b.y, b.z, b.w)
+            }
+        }
+    }
+
+    /**
      * 全屏 blit 阴影贴图到屏幕（debug mode 6 用）。
      */
     public func blitShadowMap(mainViewId: UInt16): Unit {
@@ -2323,6 +3270,8 @@ protected class BgfxBackend <: IReleasable {
         programs.release()
         shadowMap.release()
         environments.release()
+        // 计算程序缓存由引擎持有，须在 bgfx_shutdown 前显式销毁
+        gfxComputePrograms.clearAndDestroy()
         bgfx_shutdown_cj()
         return true
     }

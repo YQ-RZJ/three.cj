@@ -531,7 +531,6 @@ public class BgfxShadowPass {
             // 帧内共享的 caster 列表（所有阴影光源复用，避免每光源/每 cube 面全树遍历）
             let renderObjects = this._getShadowCasters(scene)
             @LogTrace(["shadow", "_renderShadowDepth casters.size=${renderObjects.size}"])
-            let layout = backend._getOrCreateLayout()
             // 复用的矩阵暂存与 bgfx 上传缓冲：原实现每次调用都新建
             // Array<Float64>(16) + BgfxMemory(64)（后者走 bgfx_alloc，
             // 内存交给 bgfx 后不会被归还，逐帧新建等于持续泄漏）。
@@ -546,7 +545,8 @@ public class BgfxShadowPass {
                     ro.worldMatrix.toArray(mtxScratch)
                     mtxMem.writeFloats(mtxScratch, 16)
                     bgfx_set_transform_cj(unsafe { CPointer<Unit>(mtxMem.data()) }, 1u16)
-                    bgfx_set_vertex_buffer_with_layout_cj(0u8, vb, 0u32, UInt32(posAttr.count), layout)
+                    bgfx_set_vertex_buffer_with_layout_cj(0u8, vb, 0u32, UInt32(posAttr.count),
+                        backend._getOrCreateLayoutFor(ro.geometry))
                     let ib = backend._createIB(ro.geometry)
                     if (ib.idx != 65535u16) {
                         bgfx_set_index_buffer_cj(ib, 0u32, 0xFFFFFFFFu32)
@@ -791,7 +791,6 @@ public class BgfxShadowPass {
             if (depthProg.idx == 65535u16) { return }
 
             let renderObjects = this._getShadowCasters(scene)
-            let layout = backend._getOrCreateLayout()
             // 复用的矩阵暂存与 bgfx 上传缓冲（原实现每次调用新建，含一次 bgfx_alloc 泄漏）
             let mtxScratch = this._shadowMtxScratch
             let mtxMem = this._shadowMtxMem
@@ -804,7 +803,8 @@ public class BgfxShadowPass {
                     ro.worldMatrix.toArray(mtxScratch)
                     mtxMem.writeFloats(mtxScratch, 16)
                     bgfx_set_transform_cj(unsafe { CPointer<Unit>(mtxMem.data()) }, 1u16)
-                    bgfx_set_vertex_buffer_with_layout_cj(0u8, vb, 0u32, UInt32(posAttr.count), layout)
+                    bgfx_set_vertex_buffer_with_layout_cj(0u8, vb, 0u32, UInt32(posAttr.count),
+                        backend._getOrCreateLayoutFor(ro.geometry))
                     let ib = backend._createIB(ro.geometry)
                     if (ib.idx != 65535u16) {
                         bgfx_set_index_buffer_cj(ib, 0u32, 0xFFFFFFFFu32)
@@ -941,7 +941,6 @@ public class BgfxShadowPass {
         let mtxScratch = this._shadowMtxScratch
         let mtxMem = this._shadowMtxMem
         let renderObjects = this._getShadowCasters(scene)
-        let layout = backend._getOrCreateLayout()
 
         for (faceIdx in 0..6) {
             let faceViewId = UInt16(UInt16(baseViewId) + UInt16(faceIdx))
@@ -994,7 +993,8 @@ public class BgfxShadowPass {
                         ro.worldMatrix.toArray(mtxScratch)
                         mtxMem.writeFloats(mtxScratch, 16)
                         bgfx_set_transform_cj(unsafe { CPointer<Unit>(mtxMem.data()) }, 1u16)
-                        bgfx_set_vertex_buffer_with_layout_cj(0u8, vb, 0u32, UInt32(posAttr.count), layout)
+                        bgfx_set_vertex_buffer_with_layout_cj(0u8, vb, 0u32, UInt32(posAttr.count),
+                        backend._getOrCreateLayoutFor(ro.geometry))
                         let ib = backend._createIB(ro.geometry)
                         if (ib.idx != 65535u16) {
                             bgfx_set_index_buffer_cj(ib, 0u32, 0xFFFFFFFFu32)

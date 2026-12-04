@@ -1,3 +1,40 @@
+# [1.3.0]
+
+## Feature
+
+feat: 新增外部登记绑定安装方法，允许外部插件、扩展注册；
+feat： 允许按照纹理自身像素格式上传，解除假定的格式；
+feat：引擎侧新增warpS/T
+chore：开放InstancedMesh类，允许其被继承；
+feat：扩展引擎顶点属性，为逐槽位独立UV做准备；
+feat：加入原生Float32相关能力，以供EFK粒子系统使用
+docs: 修正文档关于依赖库依赖方式的描述（已从git依赖改为内嵌依赖）
+skills: 加强`three.cj-project-constraints`技能的能力，引入核对清单；
+skills: 为 `three.cj-project-constraints` 加入对内存安全相关的检查；
+chore: 引擎三角形统计以真实提交量为准；
+chore: 调整 glTF GltfImportAdapter 的成员公开，以供与外部访问数据使用；
+feat: 完善存储纹理族相关能力；
+feat: three.cj 加入GPU 间接绘制缓冲能力，及相关Lua绑定；
+feat: 新增、调整最近变更中所需的 lua 侧绑定代码；
+chore: 调整测试项目的 three.cj 项目引入方式，避免反复编译 three.cj 引擎；
+feat: 加入顶点流相关能力和接口；
+test: 加入顶点流相关测试案例：
+feat: 引擎正式加入 GPU compute 能力；
+test: 新增 GPU compute 相关测试项目；
+chore: 调整引擎的默认构建类型为 static，并且同步调整 .github 流程编排；
+feat: 为 three.cj-efk 加入底层支持（顶点布局增加可选的逐粒子属性，替代旧有的固定 12 float 布局）
+feat: 新增 three.cj 侧`ShaderMaterial.varyingDef` 和`uniforms` 绑定能力；
+feat: 加入预处理PASS机制，并打通预处理、后处理数据总线，允许后处理复用预处理数据产物，避免重复计算；
+feat: 加入已渲染背景的场景颜色捕获能力；
+feat: 加入自定义着色器纹理相关能力（供 `ShaderMaterial` 等自定义着色器材质声明「sampler 名称 + stage + 纹理」）；
+feat: 加入ScenePass，集合各Pass的公用部分，避免重复实现；
+
+## fix
+
+fix: 修复透明纹理 Alpha 丢失与混合状态缺陷，新增 Material RGB/Alpha 分离混合能力
+fix: 修复HTTP客户端在OHOS的TLS崩溃问题；
+fix: 修正二进制依赖运用项目的toml配置；
+
 # [1.2.0]
 
 ## Feature

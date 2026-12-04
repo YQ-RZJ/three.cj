@@ -42,6 +42,8 @@
  *   getSize()（返回 [w, h]）/ setPixelRatio / getPixelRatio；
  * - 渲染统计：info（返回 three.renderers.common.Info 注册对象，与渲染器同一实例，实时反映
  *   calls / triangles / vertices / frame 及 render / compute / memory 子统计）；
+ * - GPU 计算：compute(pipeline, bindings, x[, y, z, indirect, textures]) / readStorageBuffer(buffer)
+ *   （Some → 字节数组，None → nil）/ isComputeSupported()；
  * - 渲染目标：setRenderTarget(renderTarget, cubeFace[, mipLevel]) /
  *   getRenderTarget()（返回 RenderTarget 或 nil）；
  * - 线程序列化逃生舱：runOnRenderThread(callback)（同步投递到渲染线程执行，回调在渲染线程运行）；
@@ -53,7 +55,10 @@
  * 阻塞等待。new() / 属性读写 / 工厂方法可安全调用。
  * 跳过成员：Renderer 内部数据结构（renderLists / renderContexts / renderObjects / lighting /
  * background / renderBundles 等复杂容器）、渲染管线内部钩子 getRenderViewId /
- * _syncRenderStats、getSceneMeshes（返回内部渲染对象列表）。
+ * _syncRenderStats、getSceneMeshes（返回内部渲染对象列表）；预处理 / 场景颜色捕获钩子
+ * setPreProcessingHook / setSceneColorCaptureHook（参数为携带引擎对象的闭包，由
+ * preprocessing 包在构造时注入）、drawOpaqueCapture（参数含内部 RenderItem / RenderContext，
+ * 无 Lua 通道）。
  *
  * @file[en] renderers_threerenderer  Lua binding of the ThreeRenderer renderer
  * (three.script.prebind)
@@ -78,6 +83,8 @@
  * - render statistics: info (returns the registered three.renderers.common.Info object; it is the
  *   same instance as the renderer's, so calls / triangles / vertices / frame and the
  *   render / compute / memory sub-statistics are always current);
+ * - GPU compute: compute(pipeline, bindings, x[, y, z, indirect, textures]) / readStorageBuffer(buffer)
+ *   (Some -> byte array, None -> nil) / isComputeSupported();
  * - render target: setRenderTarget(renderTarget, cubeFace[, mipLevel]) /
  *   getRenderTarget() (returns a RenderTarget or nil);
  * - thread-serialization escape hatch: runOnRenderThread(callback) (posts synchronously onto the
@@ -92,14 +99,19 @@
  * otherwise the caller thread blocks. new() / property reads / factory methods are safe at any time.
  * Skipped members: Renderer internal data structures (renderLists / renderContexts / renderObjects /
  * lighting / background / renderBundles and other complex containers), the internal pipeline
- * hooks getRenderViewId / _syncRenderStats, and getSceneMeshes (returns internal render objects).
+ * hooks getRenderViewId / _syncRenderStats, and getSceneMeshes (returns internal render objects);
+ * the pre-processing / scene-color capture hooks setPreProcessingHook / setSceneColorCaptureHook
+ * (their arguments are closures carrying engine objects, injected by the preprocessing package on
+ * construction), and drawOpaqueCapture (its arguments include internal RenderItem / RenderContext,
+ * with no Lua channel).
  */
 package three.script.prebind
 
 import three.renderers.{ThreeRenderer, DEFAULT_RENDERER_TYPE, CLEAR_COLOR, CLEAR_DEPTH, BGFX_ATTRIB_POSITION, 
     BGFX_UNIFORM_VEC4, BGFX_UNIFORM_MAT4}
 import three.renderers.cameras.Camera
-import three.renderers.common.GfxRendererType
+import three.renderers.common.{GfxRendererType, ComputePipeline, ComputeBinding, ComputeTextureBinding, StorageBuffer,
+    IndirectBuffer}
 import three.renderers.rendertarget.RenderTarget
 import three.scene.scenegraph.Scene
 import three.core.math.Color
@@ -261,6 +273,33 @@ public func installThreeRenderer(vm: LuaVM): Unit {
                 }
             })
             Array<LuaValue>()
+    }
+    // ===== GPU 计算（继承自 Renderer） =====
+    b.method("compute") {
+        ref, args =>
+            // 第 6 个参数为可选间接绘制缓冲（nil / 缺省表示不启用）
+            let indirect: Option<IndirectBuffer> = if (args.size > 5 && !args[5].isNil && args[5].isObject) {
+                Some(prebindAs<IndirectBuffer>(args, 5))
+            } else {
+                None
+            }
+            // 第 7 个参数为可选计算图像绑定数组（nil / 缺省表示不绑定存储纹理）
+            let textures = prebindObjList<ComputeTextureBinding>(vm, args, 6)
+            [LuaValue.of(
+                ref
+                    .cast<ThreeRenderer>()
+                    .compute(prebindAs<ComputePipeline>(args, 0), prebindObjList<ComputeBinding>(vm, args, 1).toArray(),
+                        prebindInt(args, 2), y: prebindInt(args, 3, default: 1),
+                        z: prebindInt(args, 4, default: 1), indirect: indirect, textures: textures.toArray()))]
+    }
+    b.method("readStorageBuffer") {
+        ref, args => match (ref.cast<ThreeRenderer>().readStorageBuffer(prebindAs<StorageBuffer>(args, 0))) {
+            case Some(bytes) => [prebindBytesToLua(bytes)]
+            case None => [LuaValue.Nil]
+        }
+    }
+    b.method("isComputeSupported") {
+        ref, _ => [LuaValue.of(ref.cast<ThreeRenderer>().isComputeSupported())]
     }
     // ===== 渲染入口 =====
     b.method("render") {

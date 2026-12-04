@@ -19,6 +19,7 @@ main(): Int64 {
     testPackage.registerSuite({ => MaterialLoaderTest().asTestSuite() })
     testPackage.registerSuite({ => DataTextureLoaderTest().asTestSuite() })
     testPackage.registerSuite({ => ObjectLoaderTest().asTestSuite() })
+    testPackage.registerSuite({ => GltfMorphTest().asTestSuite() })
     testPackage.registerSuite({ => OBJLoaderTest().asTestSuite() })
     testPackage.registerSuite({ => MTLLoaderTest().asTestSuite() })
     testPackage.registerSuite({ => STLLoaderTest().asTestSuite() })

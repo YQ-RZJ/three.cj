@@ -147,21 +147,7 @@ import three.profiler.macros.*
  * @brief[en] Mask pass
  * @explain[en] Marks the renderable region of the scene using the stencil buffer.
  */
-public open class MaskPass <: Pass & IReleasable {
-    /**
-     * @brief[zh-cn] 待渲染场景（定义遮罩几何）
-     *
-     * @brief[en] The scene to render (defines the mask geometry)
-     */
-    public let scene: Scene
-
-    /**
-     * @brief[zh-cn] 待渲染相机
-     *
-     * @brief[en] The camera to render with
-     */
-    public let camera: Camera
-
+public open class MaskPass <: ScenePass {
     /**
      * @brief[zh-cn] 是否反转遮罩
      *
@@ -178,12 +164,6 @@ public open class MaskPass <: Pass & IReleasable {
 
     // ===== 几何 submit 缓存（参照 OutlinePass/SSAO） =====
     private var _prog: Option<GfxProgramHandle> = None   // outline_white 几何 shader
-    private var _vbCache: HashMap<Int64, GfxVertexBufferHandle> = HashMap<Int64, GfxVertexBufferHandle>()
-    private var _ibCache: HashMap<Int64, GfxIndexBufferHandle> = HashMap<Int64, GfxIndexBufferHandle>()
-    private var _layoutHandleCache: Option<GfxVertexLayoutHandle> = None
-
-    /** 渲染器引用（render() 时缓存，dispose 经其高阶 API 销毁 GPU 资源） */
-    private var _renderer: Option<ThreeRenderer> = None
 
     /**
      * 构造 MaskPass。
@@ -192,9 +172,7 @@ public open class MaskPass <: Pass & IReleasable {
      * @param camera 相机
      */
     public init(scene: Scene, camera: Camera) {
-        super()
-        this.scene = scene
-        this.camera = camera
+        super(scene, camera)
         // 默认渲染前清 stencil/color/depth
         this.clear = true
         // 本 pass 是"模板标记"，不参与双 RT ping-pong
@@ -231,122 +209,6 @@ public open class MaskPass <: Pass & IReleasable {
         return state
     }
 
-    // ===== 几何 submit 工具（参照 OutlinePass/SSAO） =====
-
-    /**
-     * 取共享顶点 layout handle（position+normal+color+uv，缓存复用）。
-     */
-    private func _getOrCreateLayout(renderer: ThreeRenderer): GfxVertexLayoutHandle {
-        if (let Some(lh) <- this._layoutHandleCache) {
-            return lh
-        }
-        // 经 renderer.backend.createVertexLayout(attrs) 高阶 API 创建布局句柄（封装 begin/add/end/create 序列）。
-        // _createVB 经 renderer.createVertexBufferFromLayout(handle) 创建顶点缓冲
-        // （renderer 内部从 handle 查回 layout 内存指针，无须接触 CPointer<VertexLayout>）。
-        let handle = renderer.backend.createVertexLayout(this._getLayoutAttrs())
-        this._layoutHandleCache = Some(handle)
-        return handle
-    }
-
-    /** 构建顶点布局属性描述（对齐旧 begin/add/end 序列：position(3) + normal(3) + color(4) + uv(2)） */
-    private func _getLayoutAttrs(): Array<GfxAttributeDesc> {
-        let list = ArrayList<GfxAttributeDesc>()
-        let pos = GfxAttributeDesc(GfxAttrib.Position, 3u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(pos)
-        let normal = GfxAttributeDesc(GfxAttrib.Normal, 3u8, GfxAttribType.Float, normalized: true, asInt: false)
-        list.add(normal)
-        let color = GfxAttributeDesc(GfxAttrib.Color0, 4u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(color)
-        let uv = GfxAttributeDesc(GfxAttrib.TexCoord0, 2u8, GfxAttribType.Float, normalized: false, asInt: false)
-        list.add(uv)
-        return list.toArray()
-    }
-
-    /**
-     * 创建/复用 geometry 的顶点缓冲（按 geomId 缓存）。
-     */
-    private func _createVB(renderer: ThreeRenderer, geom: BufferGeometry): GfxVertexBufferHandle {
-        let geomId = geom.id
-        if (let Some(vb) <- this._vbCache.get(geomId)) {
-            return vb
-        }
-        let posAttrOpt = geom.getAttribute("position")
-        if (let Some(pos) <- posAttrOpt) {
-            let vc = pos.count
-            if (vc == 0) { return GfxVertexBufferHandle.INVALID }
-            let vertStride: Int64 = 12   // position(3) + normal(3) + color(4) + uv(2)
-            let totalFloats = vc * vertStride
-            let data = Array<Float64>(totalFloats, { i => 0.0 })
-            let normAttrOpt = geom.getAttribute("normal")
-            let colAttrOpt = geom.getAttribute("color")
-            let uvAttrOpt = geom.getAttribute("uv")
-            for (vi in 0..vc) {
-                let base = vi * vertStride
-                data[base] = pos.getX(vi)
-                data[base + 1] = pos.getY(vi)
-                data[base + 2] = pos.getZ(vi)
-                if (let Some(na) <- normAttrOpt) {
-                    data[base + 3] = na.getX(vi)
-                    data[base + 4] = na.getY(vi)
-                    data[base + 5] = na.getZ(vi)
-                } else { data[base + 5] = 1.0 }
-                if (let Some(ca) <- colAttrOpt) {
-                    data[base + 6] = ca.getX(vi)
-                    data[base + 7] = ca.getY(vi)
-                    data[base + 8] = ca.getZ(vi)
-                    data[base + 9] = if (ca.itemSize > 3) { ca.getW(vi) } else { 1.0 }
-                } else {
-                    for (j in 0..4) { data[base + 6 + j] = 1.0 }
-                }
-                if (let Some(ua) <- uvAttrOpt) {
-                    data[base + 10] = ua.getX(vi)
-                    data[base + 11] = ua.getY(vi)
-                }
-            }
-            let mem = PtrArray<UInt8>(Int64(totalFloats * 4))
-            _writeFloatsToBytes(mem, data, totalFloats)
-            let layout = this._getOrCreateLayout(renderer)
-            let handle = renderer.backend.createVertexBuffer(layout, mem, 0u16)
-            this._vbCache.add(geomId, handle)
-            return handle
-        } else { return GfxVertexBufferHandle.INVALID }
-    }
-
-    /**
-     * 创建/复用 geometry 的索引缓冲（按 geomId 缓存）。
-     */
-    private func _createIB(renderer: ThreeRenderer, geom: BufferGeometry): GfxIndexBufferHandle {
-        let geomId = geom.id
-        if (let Some(ib) <- this._ibCache.get(geomId)) {
-            return ib
-        }
-        if (let Some(idxAttr) <- geom.index) {
-            let count = idxAttr.count
-            if (count == 0) { return GfxIndexBufferHandle.INVALID }
-            let idxData = Array<UInt16>(count, { i => UInt16(idxAttr.getX(i)) })
-            let mem = PtrArray<UInt8>(Int64(count * 2))
-            _writeUInt16Bytes(mem, idxData, count)
-            let handle = renderer.backend.createIndexBuffer(mem, 0u16)
-            this._ibCache.add(geomId, handle)
-            return handle
-        } else { return GfxIndexBufferHandle.INVALID }
-    }
-
-    /**
-     * 为指定 view 设置相机 view/proj 变换（用 renderer.setViewTransform 高阶 API）。
-     */
-    private func _setViewTransformFor(renderer: ThreeRenderer, viewId: UInt16, camera: Camera): Unit {
-        let viewArr = camera.matrixWorldInverse.elements
-        let projArr = camera.projectionMatrix.elements
-        // 复用上传缓冲（原实现每帧新建 2 块原生上传缓冲且不归还 → 逐帧泄漏）
-        // view/proj 必须是两块独立缓冲：二者在同一调用内同时写入后一起传给 setViewTransform，
-        // 共用一块会让后写覆盖先写的数据。
-        let viewMem = this._uploadMem(0, 64u32)
-        let projMem = this._uploadMem(1, 64u32)
-        _writeFloats(viewMem, viewArr, 16)
-        _writeFloats(projMem, projArr, 16)
-        renderer.backend.setViewTransform(viewId, viewMem, projMem)
-    }
 
     /**
      * 确保 mask 几何 shader（outline_white）已编译，返回 program handle。
@@ -390,24 +252,13 @@ public open class MaskPass <: Pass & IReleasable {
         // readBuffer/writeBuffer 的场景颜色（RenderPass 渲的场景要保留给后续 pass 采样）。
         // BUGFIX：此前误用 COLOR|DEPTH|STENCIL 全清，导致 readBuffer 场景被清黑。
         this.clearRenderTarget(renderer, viewId, GfxClearFlag.DEPTH | GfxClearFlag.STENCIL, 0x00000000u32, depth: 1.0f32, stencil: UInt8(clearValue))
-        this._setViewTransformFor(renderer, viewId, this.camera)
+        this.setViewTransform(renderer, viewId)
 
         let renderObjects = renderer.getSceneMeshes(this.scene)
-        let layout = this._getOrCreateLayout(renderer)
+        let layout = this.ensureSceneLayout(renderer)
         var submitCnt: Int64 = 0
         for (ro in renderObjects) {
-            let vb = this._createVB(renderer, ro.geometry)
-            if (!vb.isValid) { continue }
-            let mtxArr = ro.worldMatrix.elements
-            // 复用上传缓冲（原实现每次 draw 新建原生上传缓冲且不归还 → 逐帧泄漏）
-            let mtxMem = this._uploadMem(2, 64u32)
-            _writeFloats(mtxMem, mtxArr, 16)
-            renderer.backend.setTransform(mtxMem, num: 1u16)
-            renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
-            let ib = this._createIB(renderer, ro.geometry)
-            if (ib.isValid) {
-                renderer.backend.setIndexBuffer(ib, firstIndex: 0u32, numIndices: 0xFFFFFFFFu32)
-            }
+            if (!this.bindSceneMesh(renderer, ro, layout)) { continue }
             // 写 stencil：FUNC_ALWAYS + OP_PASS_REPLACE + REF=writeValue
             @LogTrace(["MaskPass", "write stencilState=" + stencilState.toString()])
             this.setStencil(renderer, stencilState, stencilState)
@@ -463,21 +314,9 @@ public open class MaskPass <: Pass & IReleasable {
      * 释放 MaskPass 占用的 GPU 资源（几何缓存 + shader 缓存）。
      */
     public override func release(): Bool {
-        if (let Some(renderer) <- this._renderer) {
-            for ((_, vb) in this._vbCache) {
-                renderer.backend.destroyVertexBuffer(vb)
-            }
-            for ((_, ib) in this._ibCache) {
-                renderer.backend.destroyIndexBuffer(ib)
-            }
-            if (let Some(lh) <- this._layoutHandleCache) {
-                renderer.backend.destroyVertexLayout(lh)
-                this._layoutHandleCache = None
-            }
-        }
-        this._vbCache.clear()
-        this._ibCache.clear()
         this._prog = None
+        // 场景几何体缓存与基类 uniform 缓存由基类统一释放。
+        let _ = super.release()
         return true
     }
 }

@@ -77,6 +77,24 @@ internal class NullRenderPipeline <: IRenderPipeline {
     public func blitShadowMap(mainViewId: UInt16): Unit {
     }
 
+    public func setViewPrePassTexture(viewId: UInt16, samplerName: String, stage: UInt8,
+        texture: GfxTextureHandle, flags: UInt32): Unit {
+    }
+
+    public func setViewPrePassVec4(viewId: UInt16, uniformName: String, x: Float64, y: Float64, z: Float64, w: Float64): Unit {
+    }
+
+    public func clearViewPrePassBindings(viewId: UInt16): Unit {
+    }
+
+    public func getViewPrePassTexture(viewId: UInt16, samplerName: String): ?GfxTextureHandle {
+        return None
+    }
+
+    public func getViewPrePassVec4(viewId: UInt16, uniformName: String): ?(Float64, Float64, Float64, Float64) {
+        return None
+    }
+
     // ===== 生命周期与设备 =====
 
     public func initialize(hwnd: UIntNative, width: Int32, height: Int32, vsync!: Bool, msaa!: UInt32,
@@ -284,6 +302,9 @@ internal class NullRenderPipeline <: IRenderPipeline {
     public func destroyIndirectBuffer(h: GfxIndirectBufferHandle): Unit {
     }
 
+    public func setComputeIndirectBuffer(stage: UInt8, handle: GfxIndirectBufferHandle): Unit {
+    }
+
     // ===== 着色器 / 程序 / uniform =====
 
     public func createShader(data: PtrArray<UInt8>): GfxShaderHandle {
@@ -305,6 +326,10 @@ internal class NullRenderPipeline <: IRenderPipeline {
     }
 
     public func createComputeProgram(csh: GfxShaderHandle, destroyShaders: Bool): GfxProgramHandle {
+        GfxProgramHandle.INVALID
+    }
+
+    public func createComputeProgramFromSource(source: String, defines: Array<String>): GfxProgramHandle {
         GfxProgramHandle.INVALID
     }
 
@@ -391,6 +416,31 @@ internal class NullRenderPipeline <: IRenderPipeline {
 
     public func dispatch(viewId: UInt16, program: GfxProgramHandle, numX: UInt32, numY: UInt32, numZ: UInt32,
         flags!: UInt8): Unit {
+    }
+
+    // ===== 计算存储缓冲（全部 no-op） =====
+
+    public func createStorageBuffer(data: PtrArray<UInt8>, readOnly: Bool): GfxVertexBufferHandle {
+        GfxVertexBufferHandle.INVALID
+    }
+
+    public func updateStorageBuffer(handle: GfxVertexBufferHandle, data: PtrArray<UInt8>,
+        readOnly: Bool): GfxVertexBufferHandle {
+        GfxVertexBufferHandle.INVALID
+    }
+
+    public func destroyStorageBuffer(handle: GfxVertexBufferHandle, readOnly: Bool): Unit {
+    }
+
+    public func setComputeStorageBuffer(stage: UInt8, handle: GfxVertexBufferHandle, access: UInt8,
+        readOnly: Bool): Unit {
+    }
+
+    public func dispatchCompute(program: GfxProgramHandle, x: UInt32, y: UInt32, z: UInt32): Unit {
+    }
+
+    public func readStorageBuffer(handle: GfxVertexBufferHandle, readOnly: Bool, out: PtrArray<UInt8>): UInt32 {
+        0u32
     }
 
     public func discard(flags: UInt8): Unit {
