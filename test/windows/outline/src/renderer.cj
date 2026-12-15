@@ -28,7 +28,6 @@ import three.renderers.ThreeRenderer
 import three.window.MouseButton
 import three.renderers.postprocessing.EffectComposer
 import three.renderers.postprocessing.RenderPass
-import three.renderers.postprocessing.OutlinePass
 
 /// 创建场景：相机 + 方向光 + 环境光 + 盒子 + 多色球
 public func createScene(width: Int32, height: Int32): (Scene, PerspectiveCamera, ArrayList<Mesh>) {

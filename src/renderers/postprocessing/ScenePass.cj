@@ -59,6 +59,7 @@
 package three.renderers.postprocessing
 
 import three.renderers._gfx.*
+import three.renderers.preprocessing.PassUtils
 import three.renderers.common.*
 import three.renderers.buffer.*
 import three.renderers.geometry.*
@@ -183,7 +184,7 @@ internal class SceneGeometryCache {
                 }
             }
             let mem = PtrArray<UInt8>(Int64(totalFloats * 4))
-            _writeFloatsToBytes(mem, data, totalFloats)
+            PassUtils.writeFloatsToBytes(mem, data, totalFloats)
             let layout = this.ensureLayout(renderer)
             let handle = renderer.backend.createVertexBuffer(layout, mem, 0u16)
             this._vbCache.add(geomId, handle)
@@ -214,7 +215,7 @@ internal class SceneGeometryCache {
             if (count == 0) { return GfxIndexBufferHandle.INVALID }
             let idxData = Array<UInt16>(count, { i => UInt16(idxAttr.getX(i)) })
             let mem = PtrArray<UInt8>(Int64(count * 2))
-            _writeUInt16Bytes(mem, idxData, count)
+            PassUtils.writeUInt16Bytes(mem, idxData, count)
             let handle = renderer.backend.createIndexBuffer(mem, 0u16)
             this._ibCache.add(geomId, handle)
             return handle
@@ -498,8 +499,8 @@ public open class ScenePass <: Pass {
     protected func setViewTransformFor(renderer: ThreeRenderer, viewId: UInt16, camera: Camera): Unit {
         let viewMem = this._uploadMem(12, 64u32)
         let projMem = this._uploadMem(13, 64u32)
-        _writeFloats(viewMem, camera.matrixWorldInverse.elements, 16)
-        _writeFloats(projMem, camera.projectionMatrix.elements, 16)
+        PassUtils.writeFloats(viewMem, camera.matrixWorldInverse.elements, 16)
+        PassUtils.writeFloats(projMem, camera.projectionMatrix.elements, 16)
         renderer.backend.setViewTransform(viewId, viewMem, projMem)
     }
 
@@ -620,7 +621,7 @@ public open class ScenePass <: Pass {
             return false
         }
         let mtxMem = this._uploadMem(0, 64u32)
-        _writeFloats(mtxMem, ro.worldMatrix.elements, 16)
+        PassUtils.writeFloats(mtxMem, ro.worldMatrix.elements, 16)
         renderer.backend.setTransform(mtxMem, num: 1u16)
         renderer.backend.setVertexBufferWithLayout(0u8, vb, layout, startVertex: 0u32, numVertices: 0xFFFFFFFFu32)
         let ib = this.sceneIndexBuffer(renderer, ro.geometry)
@@ -681,7 +682,7 @@ public open class ScenePass <: Pass {
                     }
                 }
                 let uNormalMat = this._cachedUniform("u_normalMatrix", GfxUniformType.Mat3)
-                _writeFloats(nmMem, mtxArrScratch, 12)
+                PassUtils.writeFloats(nmMem, mtxArrScratch, 12)
                 this.setUniform(renderer, uNormalMat, nmMem, num: 1u16)
             }
             renderer.backend.setState(GfxState.WRITE_RGB | GfxState.WRITE_A | GfxState.WRITE_Z |

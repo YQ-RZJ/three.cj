@@ -149,6 +149,12 @@ public func updateProjectionMatrix(): Unit
 ```
 Update projection matrix
 
+### prop isPerspectiveCamera: Bool
+```cj
+public override prop isPerspectiveCamera: Bool
+```
+Perspective camera type flag (always true)
+
 ### var aspect
 ```cj
 public var aspect: Float64

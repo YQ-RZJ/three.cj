@@ -51,6 +51,34 @@ Parameter:
 |numLayers|UInt16||
 |format|GfxTextureFormat||
 
+### func clearViewPrePassBindings\(UInt16\)
+```cj
+func clearViewPrePassBindings(viewId: UInt16): Unit
+```
+清空某主视的全部预处理绑定（每帧预 pass 执行前调用，清除过期产物）。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|viewId|UInt16||
+
+### func createComputeProgramFromSource\(String,Array<String>\)
+```cj
+func createComputeProgramFromSource(source: String, defines: Array < String >): GfxProgramHandle
+```
+由计算着色器源码创建（或复用缓存的）计算程序。
+后端负责按 源码 + defines + profile 组成的键编译并缓存程序；编译失败返回
+INVALID 句柄（不抛异常）。设计原因：源码编译依赖后端着色器编译链，抽象层
+（Renderer）不得直接依赖具体后端导入，故以本方法作为编译入口。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|source|String||
+|defines|Array<String>||
+
 ### func createComputeProgram\(GfxShaderHandle,Bool\)
 ```cj
 func createComputeProgram(csh: GfxShaderHandle, destroyShaders: Bool): GfxProgramHandle
@@ -205,6 +233,19 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |data|PtrArray<UInt8>||
+
+### func createStorageBuffer\(PtrArray<UInt8>,Bool\)
+```cj
+func createStorageBuffer(data: PtrArray < UInt8 >, readOnly: Bool): GfxVertexBufferHandle
+```
+创建存储缓冲（readOnly=true 用 COMPUTE_READ，否则 COMPUTE_READ_WRITE）。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|data|PtrArray<UInt8>||
+|readOnly|Bool||
 
 ### func createTexture2DScaled\(GfxBackbufferRatio,Bool,UInt16,GfxTextureFormat,UInt64\)
 ```cj
@@ -456,6 +497,19 @@ Parameter:
 |---|---|---|
 |h|GfxShaderHandle||
 
+### func destroyStorageBuffer\(GfxVertexBufferHandle,Bool\)
+```cj
+func destroyStorageBuffer(handle: GfxVertexBufferHandle, readOnly: Bool): Unit
+```
+销毁存储缓冲。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|handle|GfxVertexBufferHandle||
+|readOnly|Bool||
+
 ### func destroyTexture\(GfxTextureHandle\)
 ```cj
 func destroyTexture(tex: GfxTextureHandle): Unit
@@ -515,6 +569,21 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |flags|UInt8||
+
+### func dispatchCompute\(GfxProgramHandle,UInt32,UInt32,UInt32\)
+```cj
+func dispatchCompute(program: GfxProgramHandle, x: UInt32, y: UInt32, z: UInt32): Unit
+```
+提交计算调度（主线程非 encoder 路径）。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|program|GfxProgramHandle||
+|x|UInt32||
+|y|UInt32||
+|z|UInt32||
 
 ### func dispatch\(UInt16,GfxProgramHandle,UInt32,UInt32,UInt32,UInt8\)
 ```cj
@@ -620,6 +689,32 @@ Parameter:
 |---|---|---|
 |h|GfxUniformHandle||
 
+### func getViewPrePassTexture\(UInt16,String\)
+```cj
+func getViewPrePassTexture(viewId: UInt16, samplerName: String):?GfxTextureHandle
+```
+取某主视已登记的预处理纹理（未登记返回 None）；供后处理等下游 pass 复用预 pass 产物。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|viewId|UInt16||
+|samplerName|String||
+
+### func getViewPrePassVec4\(UInt16,String\)
+```cj
+func getViewPrePassVec4(viewId: UInt16, uniformName: String):?(Float64, Float64, Float64, Float64)
+```
+取某主视已登记的预处理 vec4（未登记返回 None）。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|viewId|UInt16||
+|uniformName|String||
+
 ### func initialize\(UIntNative,Int32,Int32,Bool,UInt32,UInt32,UInt8,UInt8\)
 ```cj
 func initialize(hwnd: UIntNative, width: Int32, height: Int32, vsync!: Bool, msaa!: UInt32, maxAnisotropy!: UInt32, numBackBuffers!: UInt8, maxFrameLatency!: UInt8): Bool
@@ -682,6 +777,22 @@ Parameter:
 |---|---|---|
 |capture|Bool||
 
+### func readStorageBuffer\(GfxVertexBufferHandle,Bool,PtrArray<UInt8>\)
+```cj
+func readStorageBuffer(handle: GfxVertexBufferHandle, readOnly: Bool, out: PtrArray < UInt8 >): UInt32
+```
+回读存储缓冲到 CPU（out 容量须 ≥ 缓冲字节数）。
+返回数据就绪的帧序号（0 表示失败）。实现内部推进渲染帧直至回读完成，
+故方法返回时 out 已可安全读取。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|handle|GfxVertexBufferHandle||
+|readOnly|Bool||
+|out|PtrArray<UInt8>||
+
 ### func readTexture\(GfxTextureHandle,PtrArray<UInt8>,UInt8\)
 ```cj
 func readTexture(tex: GfxTextureHandle, out: PtrArray < UInt8 >, mip!: UInt8): UInt32
@@ -707,6 +818,23 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |encoder|IGfxEncoder||
+
+### func renderBackground\(Option<IBackground>,UInt16,Array<Float64>,Array<Float64>,UInt16,UInt16\)
+```cj
+func renderBackground(bg: Option < IBackground >, viewId: UInt16, view: Array < Float64 >, proj: Array < Float64 >, width: UInt16, height: UInt16): Unit
+```
+Draw the scene background (called when scene.background = Texture / CubeTexture)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|bg|Option<IBackground>|Scene background (IBackground marker interface)viewId Target view IDview Camera view matrix (16 Float64, column-major)proj Camera projection matrix (16 Float64, column-major)width Viewport widthheight Viewport height|
+|viewId|UInt16||
+|view|Array<Float64>||
+|proj|Array<Float64>||
+|width|UInt16||
+|height|UInt16||
 
 ### func renderFrame\(Int32\)
 ```cj
@@ -759,6 +887,35 @@ Parameter:
 |height|UInt32||
 |flags|UInt32||
 |format|UInt32||
+
+### func setComputeIndirectBuffer\(UInt8,GfxIndirectBufferHandle\)
+```cj
+func setComputeIndirectBuffer(stage: UInt8, handle: GfxIndirectBufferHandle): Unit
+```
+绑定间接绘制缓冲到计算槽位（stage 从 0 起，与存储缓冲共用同一 stage 空间）。
+计算着色器据此写入 draw 参数；实现按 ReadWrite 访问绑定，使 GPU 侧可写入。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|stage|UInt8||
+|handle|GfxIndirectBufferHandle||
+
+### func setComputeStorageBuffer\(UInt8,GfxVertexBufferHandle,UInt8,Bool\)
+```cj
+func setComputeStorageBuffer(stage: UInt8, handle: GfxVertexBufferHandle, access: UInt8, readOnly: Bool): Unit
+```
+绑定存储缓冲到计算槽位（stage 从 0 起；access 取值与 GfxAccess.value() 一致：0=Read、1=Write、2=ReadWrite）。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|stage|UInt8||
+|handle|GfxVertexBufferHandle||
+|access|UInt8||
+|readOnly|Bool||
 
 ### func setCondition\(GfxOcclusionQueryHandle,Bool\)
 ```cj
@@ -1165,6 +1322,39 @@ Parameter:
 |viewId|UInt16||
 |order|Array<UInt16>||
 
+### func setViewPrePassTexture\(UInt16,String,UInt8,GfxTextureHandle,UInt32\)
+```cj
+func setViewPrePassTexture(viewId: UInt16, samplerName: String, stage: UInt8, texture: GfxTextureHandle, flags: UInt32): Unit
+```
+登记某主视的预处理纹理（逐 draw 绑定到自定义着色器 sampler）。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|viewId|UInt16||
+|samplerName|String||
+|stage|UInt8||
+|texture|GfxTextureHandle||
+|flags|UInt32||
+
+### func setViewPrePassVec4\(UInt16,String,Float64,Float64,Float64,Float64\)
+```cj
+func setViewPrePassVec4(viewId: UInt16, uniformName: String, x: Float64, y: Float64, z: Float64, w: Float64): Unit
+```
+登记某主视的预处理 vec4 uniform（逐 draw 绑定时写入）。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|viewId|UInt16||
+|uniformName|String||
+|x|Float64||
+|y|Float64||
+|z|Float64||
+|w|Float64||
+
 ### func setViewRectRatio\(UInt16,UInt16,UInt16,GfxBackbufferRatio\)
 ```cj
 func setViewRectRatio(viewId: UInt16, x: UInt16, y: UInt16, ratio: GfxBackbufferRatio): Unit
@@ -1320,6 +1510,22 @@ Parameter:
 |h|GfxDynamicVertexBufferHandle||
 |startVertex|UInt32||
 |data|PtrArray<UInt8>||
+
+### func updateStorageBuffer\(GfxVertexBufferHandle,PtrArray<UInt8>,Bool\)
+```cj
+func updateStorageBuffer(handle: GfxVertexBufferHandle, data: PtrArray < UInt8 >, readOnly: Bool): GfxVertexBufferHandle
+```
+更新存储缓冲内容；返回更新后的句柄。
+后端静态缓冲不支持原地更新，实现以销毁重建返回新句柄；调用方须用返回值
+替换旧句柄。
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|handle|GfxVertexBufferHandle||
+|data|PtrArray<UInt8>||
+|readOnly|Bool||
 
 ### func updateTexture2D\(GfxTextureHandle,UInt16,UInt8,UInt16,UInt16,UInt16,UInt16,PtrArray<UInt8>,UInt16\)
 ```cj

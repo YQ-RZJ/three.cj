@@ -140,13 +140,21 @@ public class LoadingManager {
 
     /**
      * @brief[zh-cn] 标记一个项目加载出错
+     * @explain[zh-cn] 先派发 onError，再把该项计入完成（等价于一次 itemEnd 语义）。
+     * 失败项同样推进 itemsLoaded，保证 itemsLoaded 最终追上 itemsTotal，onLoad 不会被永久卡住。
+     * 各 Loader 的 catch 分支只需调用 itemError，不要再重复调用 itemEnd。
      * @param[zh-cn] url 项目 URL
      *
      * @brief[en] Mark an item as having a load error
+     * @explain[en] Dispatches onError first, then counts the item as finished (equivalent to one
+     * itemEnd). Failed items still advance itemsLoaded so itemsLoaded eventually reaches
+     * itemsTotal and onLoad is never stuck. Loader catch branches only need to call itemError
+     * and must not call itemEnd again.
      * @param[en] url Item URL
      */
     public func itemError(url: String): Unit {
         if (let Some(f) <- this.onError) { f(url) }
+        this.itemEnd(url)
     }
 
     /**

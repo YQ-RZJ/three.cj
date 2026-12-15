@@ -106,6 +106,21 @@ public open class PerspectiveCamera <: Camera {
     public var view: Option<CameraView>
 
     /**
+     * @brief[zh-cn] 透视相机类型标志（恒为 true）
+     * @explain[zh-cn] 供 `Raycaster.setFromCamera` 与通用对象代码按类型分派，无需强转到具体相机类型。
+     *
+     * @brief[en] Perspective camera type flag (always true)
+     * @explain[en] Lets `Raycaster.setFromCamera` and generic object code dispatch on the camera kind
+     *          without casting to a concrete camera type.
+     */
+    @JsonIgnore
+    public override prop isPerspectiveCamera: Bool {
+        get() {
+            true
+        }
+    }
+
+    /**
      * @brief[zh-cn] 构造透视投影相机
      * @param[zh-cn] fov 垂直视场角（度），默认 50
      * aspect 宽高比，默认 1

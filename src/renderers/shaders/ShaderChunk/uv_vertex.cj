@@ -45,11 +45,10 @@ public const uv_vertex: String = #"
 #endif
 #ifdef USE_MAP
 
-	// vMapUv 常规计算为 (mapTransform * vec3(uv,1)).xy。
-	// bgfx4cj 修复：默认 mapTransform 为单位矩阵（无 offset/repeat/rotation 时），
-	// 直接 vMapUv = MAP_UV 等价且规避 Mat3 uniform 在 HLSL 转译下可能未生效
-	// （0 矩阵 → v_mapUv 恒 0 → 采样 (0,0) → 纹理显示为左上角单像素颜色）。
-	vMapUv = MAP_UV;
+	// vMapUv = ( mapTransform * vec3( MAP_UV, 1 ) ).xy。
+	// mapTransform 由 BgfxBackend 按 texture.offset/repeat/rotation/center 组装
+	// （默认单位矩阵时等价于 MAP_UV）。
+	vMapUv = mul( mapTransform, vec3( MAP_UV, 1 ) ).xy;
 
 #endif
 #ifdef USE_ALPHAMAP

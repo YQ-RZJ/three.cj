@@ -40,6 +40,12 @@ Parameter:
 |readBuffer|GfxFrameBufferHandle|读 buffer（待转换的线性 HDR 颜色）|
 |deltaTime|Float64|帧间隔|
 
+### var customToneParams
+```cj
+public var customToneParams: Vector4 = Vector4(1.0, 1.0, 1.0, 1.0)
+```
+Custom tone mapping params (only effective when toneMapping==CustomToneMapping)
+
 ### var exposure
 ```cj
 public var exposure: Float64 = 1.0

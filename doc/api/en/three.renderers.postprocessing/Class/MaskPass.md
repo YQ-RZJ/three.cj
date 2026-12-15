@@ -1,7 +1,7 @@
 # Class
 ## class MaskPass
 ```cj
-public open class MaskPass <: Pass & IReleasable
+public open class MaskPass <: ScenePass
 ```
 Mask pass
 
@@ -47,21 +47,9 @@ view id 基址（220~221，避开 SSAO 160/Bloom 200/ShaderPass 200~209/SavePass
 TexturePass 211/OutputPass 212/SMAA 214~216/SSAA 217/TAA 219~220 区段）。
 +0 = readBuffer view，+1 = writeBuffer view。
 
-### let camera
-```cj
-public let camera: Camera
-```
-The camera to render with
-
 ### var inverse
 ```cj
 public var inverse: Bool = false
 ```
 Whether to invert the mask
-
-### let scene
-```cj
-public let scene: Scene
-```
-The scene to render (defines the mask geometry)
 

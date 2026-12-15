@@ -44,6 +44,29 @@ Parameter:
 |scene|Scene|Scenecamera Camera|
 |camera|Camera||
 
+### func compute\(ComputePipeline,Array<ComputeBinding>,Int64,Int64,Int64,Option<IndirectBuffer>,Array<ComputeTextureBinding>,Array<ComputeTexture3DBinding>\)
+```cj
+public func compute(pipeline: ComputePipeline, bindings: Array < ComputeBinding >, x: Int64, y!: Int64 = 1, z!: Int64 = 1, indirect!: Option < IndirectBuffer >= None, textures!: Array < ComputeTextureBinding >= Array < ComputeTextureBinding >(), textures3D!: Array < ComputeTexture3DBinding >= Array < ComputeTexture3DBinding >()): Bool
+```
+Executes one compute dispatch
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|pipeline|ComputePipeline|Compute pipelinebindings Storage buffer bindings (slots starting at 0)x Dispatch group count Xy Dispatch group count Y (default 1)z Dispatch group count Z (default 1)indirect Optional indirect draw buffer (default None); when provided it is bound to thefirst free compute stage before dispatch so the shader can write the draw argumentstextures Optional image bindings (default empty); each binds a StorageTexture to a computeimage slot. Slots share the same stage index space as storage buffers, so callers mustavoid collisions (e.g. use 4+ when buffers occupy 0..3)textures3D Optional 3D image bindings (default empty); each binds a Storage3DTexture to acompute 3D image slot, enabling compute passes to write volume data with zero readback|
+|bindings|Array<ComputeBinding>||
+|x|Int64||
+|y|Int64||
+|z|Int64||
+|indirect|Option<IndirectBuffer>||
+|textures|Array<ComputeTextureBinding>||
+|textures3D|Array<ComputeTexture3DBinding>||
+
+Return: 
+
+- Whether the dispatch was submitted successfully
+
 ### func getPixelRatio\(\)
 ```cj
 public func getPixelRatio(): Float64
@@ -108,9 +131,35 @@ public init()
 ```
 Default no-argument constructor (null-backend placeholder, backward compatible)
 
-### func renderPass\(Scene,Camera,Bool,Option<UInt16>,Option<\(Int32,Int32,Int32,Int32\)>,Option<UInt32>\)
+### func isComputeSupported\(\)
 ```cj
-public func renderPass(scene: Scene, camera: Camera, present!: Bool = false, viewId!: Option < UInt16 >= None, viewport!: Option <(Int32, Int32, Int32, Int32) >= None, clearColor!: Option < UInt32 >= None): Unit
+public func isComputeSupported(): Bool
+```
+Whether the current backend supports compute shaders
+
+Return: 
+
+- true if supported
+
+### func readStorageBuffer\(StorageBuffer\)
+```cj
+public func readStorageBuffer(buffer: StorageBuffer): Option < Array < UInt8 >>
+```
+Reads back storage buffer contents
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|buffer|StorageBuffer|Storage buffer|
+
+Return: 
+
+- Byte data (length = byteSize); None on failure
+
+### func renderPass\(Scene,Camera,Bool,Option<UInt16>,Option<\(Int32,Int32,Int32,Int32\)>,Option<UInt32>,Bool\)
+```cj
+public func renderPass(scene: Scene, camera: Camera, present!: Bool = false, viewId!: Option < UInt16 >= None, viewport!: Option <(Int32, Int32, Int32, Int32) >= None, clearColor!: Option < UInt32 >= None, opaqueOnly!: Bool = false): Unit
 ```
 Render a single pass (called by post-processing offscreen rendering, does not present to screen; supports specifying viewId/viewport/clearColor)
 
@@ -124,6 +173,7 @@ Parameter:
 |viewId|Option<UInt16>||
 |viewport|Option<(Int32,Int32,Int32,Int32)>||
 |clearColor|Option<UInt32>||
+|opaqueOnly|Bool||
 
 ### func render\(Scene,Camera\)
 ```cj

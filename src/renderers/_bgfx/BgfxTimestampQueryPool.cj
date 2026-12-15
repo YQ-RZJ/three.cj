@@ -31,7 +31,7 @@
  */
 protected package three.renderers._bgfx
 import std.collection.*
-import std.time.MonoTime
+import std.time.*
 
 /**
  * @brief[zh-cn] 时间戳查询信息
@@ -169,28 +169,34 @@ public class BgfxTimestampQueryPool {
      * @return[en] Current time (nanoseconds)
      */
     private func getCurrentTimeNanos(): Int64 {
-        let now = MonoTime.now()
-        let duration = now - MonoTime.now()
-        return duration.toMilliseconds() * 1000000
+        // 以池创建时刻为基准，取单调时钟的纳秒增量（原实现两次取 now 相减恒为 0）
+        return (MonoTime.now() - BgfxTimestampQueryPool._epoch).toNanoseconds()
     }
+
+    /**
+     * @brief[zh-cn] 单调时钟基准时刻（纳秒计时起点）
+     *
+     * @brief[en] Monotonic clock epoch (nanosecond timing origin)
+     */
+    private static let _epoch: MonoTime = MonoTime.now()
 }
 
 /**
- * @brief[zh-cn] 系统时间工具（占位）
- * @explain[zh-cn] bgfx 无时间戳查询 API，currentTimeMillis 返回 0 占位是合理的平台裁剪
+ * @brief[zh-cn] 系统时间工具
+ * @explain[zh-cn] 返回真实系统时间毫秒数（Unix 时间戳），不再恒 0
  *
- * @brief[en] System time utility (placeholder)
- * @explain[en] bgfx has no timestamp query API; currentTimeMillis returning 0 is a reasonable platform stub
+ * @brief[en] System time utility
+ * @explain[en] Returns real system time in milliseconds (Unix timestamp), no longer a constant 0
  */
 public class System {
     /**
-     * @brief[zh-cn] 获取当前时间毫秒数（占位实现，始终返回 0）
-     * @return[zh-cn] 当前时间毫秒数
+     * @brief[zh-cn] 获取当前时间毫秒数
+     * @return[zh-cn] 当前 Unix 时间戳毫秒数
      *
-     * @brief[en] Get current time in milliseconds (placeholder implementation, always returns 0)
-     * @return[en] Current time in milliseconds
+     * @brief[en] Get current time in milliseconds
+     * @return[en] Current Unix timestamp in milliseconds
      */
     public static func currentTimeMillis(): Int64 {
-        return 0 // Ignore: 占位实现，bgfx 无直接时间戳查询 API。
+        return DateTime.now().toUnixTimeStamp().toMilliseconds()
     }
 }

@@ -334,8 +334,12 @@ public class Matrix3 {
      * @return[en] This instance
      */
     public func setUvTransform(tx: Float64, ty: Float64, sx: Float64, sy: Float64, rotation: Float64, cx: Float64, cy: Float64): Matrix3 {
-        let c = cos(rotation); let s = sin(rotation)
-        return this.set(sx*c, sx*(-s), -cx*(sx*c) + cy*(sx*(-s)) + tx, sy*s, sy*c, -cx*(sy*s) + cy*(sy*c) + ty, 0.0, 0.0, 1.0)
+        let c = cos(rotation)
+        let s = sin(rotation)
+        // uv' = S·R·(uv - center) + center + offset，其中 R = [[c, -s], [s, c]]
+        // 平移项必须补上 +center 并正确展开交叉项，否则 center 不作为缩放/旋转支点。
+        return this.set(sx * c, sx * (-s), -sx * (c * cx - s * cy) + cx + tx, sy * s, sy * c,
+            -sy * (s * cx + c * cy) + cy + ty, 0.0, 0.0, 1.0)
     }
 
     /**

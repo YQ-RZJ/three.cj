@@ -36,6 +36,8 @@ import three.renderers.common.*
 import three.renderers.shaders.ShaderVariant
 import three.renderers.shaders.*
 import three.renderers.textures.Texture
+import three.renderers.textures.CubeTexture
+import three.renderers.textures.TextureUtils
 import three.utils.constants.CubeUVReflectionMapping
 import three.renderers.buffer.*
 import three.renderers.geometry.*
@@ -311,12 +313,6 @@ protected class BgfxBackend <: IReleasable {
      */
     private var geometries: BgfxGeometries
     /**
-     * @brief[zh-cn] 对象管理
-     *
-     * @brief[en] Object management
-     */
-    private var objects: BgfxObjects
-    /**
      * @brief[zh-cn] 材质管理
      *
      * @brief[en] Material management
@@ -473,6 +469,16 @@ protected class BgfxBackend <: IReleasable {
      */
     internal var blitQuad: BgfxBlitQuad = BgfxBlitQuad()
 
+    // ===== 场景背景渲染（scene.background = Texture / CubeTexture）资源缓存 =====
+    /** 2D 背景纹理句柄（bgfx TextureHandle）与其来源纹理 uuid + version（变更时重传） */
+    internal var _bgTexHandle: Option<TextureHandle> = None
+    internal var _bgTexUuid: String = ""
+    internal var _bgTexVersion: Int64 = -1
+    /** cube 背景纹理句柄（GfxTextureHandle）与其来源纹理 uuid + version */
+    internal var _bgCubeHandle: Option<GfxTextureHandle> = None
+    internal var _bgCubeUuid: String = ""
+    internal var _bgCubeVersion: Int64 = -1
+
     public init() {
         this.extensions = BgfxExtensions()
         this.capabilities = BgfxCapabilities()
@@ -490,7 +496,6 @@ protected class BgfxBackend <: IReleasable {
         this.bindingStates = BgfxBindingStates()
         this.clipping = BgfxClipping()
         this.geometries = BgfxGeometries(attributes: attributes, info: info, bindingStates: bindingStates)
-        this.objects = BgfxObjects(geometries: geometries, attributes: attributes, info: info)
         this.materials = BgfxMaterials(info: info)
         this.lights = BgfxLights(info: info)
         this.shadowMap = BgfxShadowMap(info: info)
@@ -812,7 +817,7 @@ protected class BgfxBackend <: IReleasable {
             }
         }
     }
-    private prop _uMem64: BgfxMemory {
+    internal prop _uMem64: BgfxMemory {
         get() {
             if (let Some(m) <- this._uMem64Store) {
                 m
@@ -1220,7 +1225,7 @@ protected class BgfxBackend <: IReleasable {
         @LogTrace(["draw", "obj=${meshName} worldMtx[0]=${mtxArr[0]} [5]=${mtxArr[5]} [10]=${mtxArr[10]} [12]=${mtxArr[12]} [13]=${mtxArr[13]} [14]=${mtxArr[14]}"])
 
         // 3. set u_normalMatrix（模型矩阵左上 3x3，用于法线变换）
-        // bgfx mat3 存储为 3 个 vec4（12 floats），列主序：col0=[0,1,2], col1=[4,5,6], col2=[8,9,10]
+        // bgfx Mat3 uniform 为 9 个连续 float（36 字节，列主序），D3D11 后端扩展为 3 个 vec4 寄存器。
         // 句柄与临时缓冲均复用：逐 draw 不再重复字符串键查找与数组分配。
         // Points/Sprite 着色器不声明该 uniform（也不需要法线），跳过整段写入。
         if (!matState.simpleKind) {
@@ -1241,10 +1246,7 @@ protected class BgfxBackend <: IReleasable {
             nm[6] = mtxArr[8]
             nm[7] = mtxArr[9]
             nm[8] = mtxArr[10]
-            nm[9] = 0.0
-            nm[10] = 0.0
-            nm[11] = 0.0
-            this._uMem48.writeFloats(nm, 12)
+            this._uMem48.writeFloats(nm, 9)
             bgfx_set_uniform_cj(uNormalMat.value, unsafe { CPointer<Unit>(this._uMem48.data()) }, 1u16)
         }
 
@@ -1726,12 +1728,12 @@ protected class BgfxBackend <: IReleasable {
     /**
      * @brief[zh-cn] 绑定单张材质贴图到指定纹理阶段
      * @explain[zh-cn] 上传（按 texture.uuid 缓存，避免每帧重传）+ 绑定 sampler +
-     *               设置对应 mat3 uv 变换矩阵（默认单位矩阵）。
-     *               uv_vertex chunk：vMetalnessMapUv = mul( metalnessMapTransform,
-     *               vec3( METALNESSMAP_UV, 1 ) ).xy——后端若不设置这些 mat3 uniform，
-     *               bgfx 默认 0 矩阵 → UV=(0,0) → 所有表面采样贴图同一像素
-     *               → 金属度/粗糙度贴图完全失去渐变效果（对照 WebGLUniforms：
-     *               uvTransform 默认单位矩阵）。
+     *               设置对应 mat3 uv 变换矩阵（由 texture.offset/repeat/rotation/center
+     *               经 Texture.updateMatrix 生成；对照 WebGLUniforms：matrixAutoUpdate
+     *               时每帧重算并上传 mapTransform 等 uniform）。
+     *               uv_vertex chunk：vMapUv = mul( mapTransform, vec3( MAP_UV, 1 ) ).xy——
+     *               后端若不设置这些 mat3 uniform，bgfx 默认 0 矩阵 → UV=(0,0) → 所有
+     *               表面采样贴图同一像素，repeat/offset 无效。
      * @param[zh-cn] samplerName shader 中声明的 sampler 名
      * @param[zh-cn] texOpt 材质贴图（None 表示该材质无此贴图）
      * @param[zh-cn] stage bgfx 纹理阶段
@@ -1740,7 +1742,9 @@ protected class BgfxBackend <: IReleasable {
      * @brief[en] Binds a single material texture to the given texture stage
      * @explain[en] Uploads (cached by texture.uuid, avoiding per-frame re-upload),
      *               binds the sampler and sets the matching mat3 uv transform
-     *               (identity by default).
+     *               (built from texture.offset/repeat/rotation/center via
+     *               Texture.updateMatrix; mirrors WebGLUniforms recomputing and
+     *               uploading mapTransform when matrixAutoUpdate is set).
      */
     private func _bindMatTexture(samplerName: String, texOpt: Option<Texture>, stage: UInt8,
         setTransform!: Bool = true, samplerFlags!: UInt32 = 0u32): Unit {
@@ -1757,6 +1761,20 @@ protected class BgfxBackend <: IReleasable {
             let storageSampler = this._cachedUniform(samplerName, UniformType.Sampler.value())
             bgfx_set_texture_cj(stage, storageSampler.value, storageHandle, samplerFlags)
             @LogTrace(["bindTex", "sampler=${samplerName} stage=${stage.toString()} storage w=${tex.width.toString()} h=${tex.height.toString()}"])
+            return
+        }
+        // 3D 存储纹理（compute 写入体积）：同样复用其 GPU 句柄，绝不走 CPU 上传；以 SAMPLER3D 采样，
+        // 逐 draw 叠加 W 轴 clamp 标志，避免体积采样在 Z 边界回绕。
+        if (let Some(storage3d) <- (tex as Storage3DTexture)) {
+            let storageHandle3d = toBgfx(storage3d.gpuHandle)
+            if (storageHandle3d.idx == 65535u16) {
+                @LogWarn(["bindTex", "sampler=${samplerName} storage 3d tex not created yet, skip"])
+                return
+            }
+            let storageSampler3d = this._cachedUniform(samplerName, UniformType.Sampler.value())
+            let flags3d = samplerFlags | UInt32(GfxTextureFlag.SAMPLER_W_CLAMP)
+            bgfx_set_texture_cj(stage, storageSampler3d.value, storageHandle3d, flags3d)
+            @LogTrace(["bindTex", "sampler=${samplerName} stage=${stage.toString()} storage3d w=${tex.width.toString()} h=${tex.height.toString()} d=${storage3d.depth.toString()}"])
             return
         }
         // 1. 取/创建 bgfx 纹理句柄（按 texture.uuid 缓存，避免每帧重传）
@@ -1792,23 +1810,28 @@ protected class BgfxBackend <: IReleasable {
         }
         if (transformName != "") {
             let uTransform = this._cachedUniform(transformName, UniformType.Mat3.value())
-            // 单位矩阵（bgfx mat3 列主序存储：3 个 vec4，共 12 float）
+            // 按 texture.offset/repeat/rotation/center 生成 UV 变换矩阵（同 three.js：
+            // matrixAutoUpdate 时每帧重算；置 false 则使用外部直接写入的 texture.matrix）。
+            if (tex.matrixAutoUpdate) {
+                tex.updateMatrix()
+            }
+            let me = tex.matrix.elements
+            // bgfx Mat3 uniform 为 9 个连续 float（36 字节，列主序），
+            // D3D11 后端再扩展为 3 个 vec4 寄存器（见 bgfx g_uniformTypeSize/renderer_d3d11）。
+            // 不能按“每列 padding 成 vec4”的 48 字节布局写入，否则第 10 个 float 起被忽略。
             let t = this._scratch12
-            t[0] = 1.0
-            t[1] = 0.0
-            t[2] = 0.0
-            t[3] = 0.0
-            t[4] = 0.0
-            t[5] = 1.0
-            t[6] = 0.0
-            t[7] = 0.0
-            t[8] = 0.0
-            t[9] = 0.0
-            t[10] = 1.0
-            t[11] = 0.0
-            this._uMem48.writeFloats(t, 12)
+            t[0] = me[0]
+            t[1] = me[1]
+            t[2] = me[2]
+            t[3] = me[3]
+            t[4] = me[4]
+            t[5] = me[5]
+            t[6] = me[6]
+            t[7] = me[7]
+            t[8] = me[8]
+            this._uMem48.writeFloats(t, 9)
             bgfx_set_uniform_cj(uTransform.value, unsafe { CPointer<Unit>(this._uMem48.data()) }, 1u16)
-            @LogTrace(["bindTex", "transform=${transformName} handle.idx=${uTransform.value.idx}"])
+            @LogTrace(["bindTex", "transform=${transformName} repeat=(${tex.repeat.x.toString()},${tex.repeat.y.toString()}) offset=(${tex.offset.x.toString()},${tex.offset.y.toString()})"])
         }
     }
 
@@ -1924,25 +1947,75 @@ protected class BgfxBackend <: IReleasable {
      *
      * @return[en] bgfx TextureHandle; returns INVALID (65535) on failure
      */
-    private func _uploadMaterialTexture(tex: Texture): TextureHandle {
+    internal func _uploadMaterialTexture(tex: Texture): TextureHandle {
         let w = tex.width
         let h = tex.height
-        let img = tex.image
-        if (w <= 0 || h <= 0 || img.size == 0) {
+        let d = tex.depth
+        if (w <= 0 || h <= 0) {
+            @LogWarn(["uploadTex", "tex=${tex.uuid} invalid size w=${w.toString()} h=${h.toString()}"])
+            return TextureHandle(65535u16)
+        }
+        // depth > 1 按 3D 纹理上传（体积数据，如密度场/SDF），无 mip 链
+        if (d > 1) {
+            let img = tex.image
+            if (img.size == 0) {
+                @LogWarn(["uploadTex", "tex=${tex.uuid} empty 3D data w=${w.toString()} h=${h.toString()} d=${d.toString()}"])
+                return TextureHandle(65535u16)
+            }
+            let mem = BgfxMemory(UInt32(img.size))
+            mem.writeUInt8(img, Int64(img.size))
+            // 注意：不能用 match + case FloatType（顶层 let 常量会被当成变量绑定模式，恒成立），
+            // 否则所有类型都落到第一个分支，UInt8 数据被当作 float 上传（内容全 0）。
+            let format = if (tex.`type` == FloatType) {
+                TextureFormat.RGBA32F.value()
+            } else if (tex.`type` == HalfFloatType) {
+                TextureFormat.RGBA16F.value()
+            } else {
+                TextureFormat.RGBA8.value()
+            }
+            let handle = bgfx_create_texture_3d_cj(UInt16(w), UInt16(h), UInt16(d), false, format, 0u64, mem.get())
+            @LogDebug(["uploadTex", "tex=${tex.uuid} w=${w.toString()} h=${h.toString()} d=${d.toString()} size=${img.size.toString()} fmt=${format.toString()} handle.idx=${handle.idx.toString()}"])
+            return handle
+        }
+        // 2D：收集基级 + 手工 mip 链。压缩纹理（CompressedTexture）像素全部在 mipmaps、image 为空，
+        // 此前会因 image 为空被判为无效而不上传；现在按压缩格式 + 完整/部分 mip 链上传。
+        let levels = TextureUtils.collectMipLevelBytes(tex)
+        if (levels.size == 0) {
             @LogWarn(["uploadTex", "tex=${tex.uuid} empty data w=${w.toString()} h=${h.toString()}"])
             return TextureHandle(65535u16)
         }
-        // 拷贝原始字节到 bgfx 内存（RGBA8：4B/px，RGBA16F：8B/px，RGBA32F：16B/px）
-        let mem = BgfxMemory(UInt32(img.size))
-        mem.writeUInt8(img, Int64(img.size))
-        let memPtr = mem.get()
-        let format = match (tex.`type`) {
-            case FloatType => TextureFormat.RGBA32F.value()
-            case HalfFloatType => TextureFormat.RGBA16F.value()
-            case _ => TextureFormat.RGBA8.value()
+        let fullChain = TextureUtils.fullMipChainLength(w, h)
+        // bgfx hasMips=true 时按尺寸推导完整 mip 链并连续读取内存；部分链会越界读取，
+        // 因此只有层数覆盖完整链时才启用 mip，否则仅上传基级。
+        let useMips = levels.size >= fullChain
+        let levelCount = if (useMips) { fullChain } else { 1 }
+        if (!useMips && levels.size > 1) {
+            @LogWarn(["uploadTex", "tex=${tex.uuid} partial mip chain ${levels.size.toString()}/${fullChain.toString()}, base level only"])
         }
-        let handle = bgfx_create_texture_2d_cj(UInt16(w), UInt16(h), false, 1u16, format, 0u64, memPtr)
-        @LogDebug(["uploadTex", "tex=${tex.uuid} w=${w.toString()} h=${h.toString()} size=${img.size.toString()} fmt=${format.toString()} handle.idx=${handle.idx.toString()}"])
+        let merged = TextureUtils.concatMipLevelBytes(levels, levelCount)
+        // 格式：压缩纹理按 tex.format 映射到 bgfx 压缩格式；其余按 tex.type 选择浮点/字节格式
+        var format = UInt32(0)
+        if (tex.kind == "CompressedTexture") {
+            if (let Some(f) <- BgfxUtils.convert(tex.format, "")) {
+                format = f
+            } else {
+                @LogWarn(["uploadTex", "compressed tex=${tex.uuid} unsupported format=${tex.format.toString()}"])
+                return TextureHandle(65535u16)
+            }
+        } else {
+            // 同 3D 分支：避免 match + 常量绑定模式恒匹配（会把 UInt8 数据当 float 上传）。
+            format = if (tex.`type` == FloatType) {
+                TextureFormat.RGBA32F.value()
+            } else if (tex.`type` == HalfFloatType) {
+                TextureFormat.RGBA16F.value()
+            } else {
+                TextureFormat.RGBA8.value()
+            }
+        }
+        let mem = BgfxMemory(UInt32(merged.size))
+        mem.writeUInt8(merged, Int64(merged.size))
+        let handle = bgfx_create_texture_2d_cj(UInt16(w), UInt16(h), useMips, 1u16, format, 0u64, mem.get())
+        @LogDebug(["uploadTex", "tex=${tex.uuid} w=${w.toString()} h=${h.toString()} levels=${levelCount.toString()} mips=${useMips.toString()} fmt=${format.toString()} size=${merged.size.toString()} handle.idx=${handle.idx.toString()}"])
         return handle
     }
 
@@ -1967,7 +2040,7 @@ protected class BgfxBackend <: IReleasable {
      */
     public static func makeBlendFunc(srcFactor: UInt64, dstFactor: UInt64): UInt64 {
         // 转发到 gfx 抽象层纯函数（blend state 位组合无后端状态，已迁入 gfx.GfxDefs.gfxBlendFunc）
-        return gfxBlendFunc(srcFactor, dstFactor)
+        return GfxUtils.blendFunc(srcFactor, dstFactor)
     }
 
     // ===== Shader 程序获取（主流 Web 引擎模式：从材质编译自定义 shader）=====
@@ -3270,6 +3343,17 @@ protected class BgfxBackend <: IReleasable {
         programs.release()
         shadowMap.release()
         environments.release()
+        // 场景背景资源（2D 背景纹理 / 天空盒 cube 纹理）须在 bgfx_shutdown 前销毁
+        if (let Some(h) <- this._bgTexHandle) {
+            bgfx_destroy_texture_cj(h)
+            this._bgTexHandle = None
+            this._bgTexUuid = ""
+        }
+        if (let Some(h) <- this._bgCubeHandle) {
+            bgfx_destroy_texture_cj(toBgfx(h))
+            this._bgCubeHandle = None
+            this._bgCubeUuid = ""
+        }
         // 计算程序缓存由引擎持有，须在 bgfx_shutdown 前显式销毁
         gfxComputePrograms.clearAndDestroy()
         bgfx_shutdown_cj()

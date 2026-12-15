@@ -93,6 +93,27 @@ internal class LoadCompletion {
 }
 
 /**
+ * @brief[zh-cn] 等待中的调用方回调：同一 URL 的并发请求合并为一次读盘后逐个派发
+ *
+ * @brief[en] Pending caller callbacks: concurrent requests for the same URL are coalesced into
+ * one disk read and dispatched one by one
+ */
+internal class _PendingRequest {
+    /** 成功回调 */
+    public var onLoad: (ILoadResult) -> Unit
+    /** 失败回调 */
+    public var onError: (String) -> Unit
+    /** 是否把结果写入 cache */
+    public var storeCache: Bool
+
+    public init(onLoad: (ILoadResult) -> Unit, onError: (String) -> Unit, storeCache: Bool) {
+        this.onLoad = onLoad
+        this.onError = onError
+        this.storeCache = storeCache
+    }
+}
+
+/**
  * @brief[zh-cn] 资源管理器
  * @explain[zh-cn] 统一资源入口：异步读盘（后台线程）→ 完成队列 → 分帧派发回调；
  * 可选写入 AssetCache 做引用计数生命周期管理；支持从 AssetBundle 分发资源。
@@ -112,14 +133,14 @@ public class AssetManager {
     private var _mutex: Mutex
     /** 完成队列：后台线程压入，主循环 update() 派发 */
     private var _completions: ArrayList<LoadCompletion>
-    /** 进行中请求：url → 是否进行中（并发去重） */
-    private var _inflight: HashSet<String>
+    /** 进行中请求：url → 等待该次读盘结果的调用方回调列表（并发去重，不丢回调） */
+    private var _inflight: HashMap<String, ArrayList<_PendingRequest>>
 
     public init() {
         this.cache = AssetCache()
         this._mutex = Mutex()
         this._completions = ArrayList<LoadCompletion>()
-        this._inflight = HashSet<String>()
+        this._inflight = HashMap<String, ArrayList<_PendingRequest>>()
     }
 
     /**
@@ -159,49 +180,57 @@ public class AssetManager {
                           storeCache!: Bool = false): Unit {
         let key = "file:" + url
         // 1. 缓存命中：不读盘，直接派发
-        var hitCache = false
         if (let Some(_) <- this.cache.get(key)) {
-            hitCache = true
-        }
-        if (!hitCache) {
-            // 2. 并发去重：同一 url 已在进行中时直接返回（简化实现：防同帧重复 spawn）
-            var skip = false
-            synchronized(_mutex) {
-                if (_inflight.contains(key)) {
-                    skip = true
-                } else {
-                    _inflight.add(key)
-                }
-            }
-            if (!skip) {
-                // 3. 后台线程读盘
-                let cacheRef = this.cache
-                let selfRef = this
-                spawn {
-                    var bytes: Array<UInt8> = Array<UInt8>()
-                    var err = ""
-                    var ok = true
-                    try {
-                        bytes = File.readFrom(url)
-                    } catch (e: Exception) {
-                        ok = false
-                        err = e.toString()
-                    }
-                    // 4. 成功且需要缓存：写入 cache（引用计数 0，等待 collect 回收）
-                    if (ok && storeCache) {
-                        cacheRef.add(key, BytesLoadResult(bytes))
-                    }
-                    // 5. 压入完成队列，等待主循环分帧派发
-                    selfRef._pushCompletion(LoadCompletion(key, ok, bytes, err, Some(onLoad), Some(onError)))
-                    synchronized(selfRef._mutex) {
-                        selfRef._inflight.remove(key)
-                    }
-                }
-            }
-        }
-        // 缓存命中：字节为空 + key 有效，update() 派发时从 cache 取真实结果
-        if (hitCache) {
+            // 字节为空 + key 有效，update() 派发时从 cache 取真实结果
             this._pushCompletion(LoadCompletion(key, true, Array<UInt8>(), "", Some(onLoad), Some(onError)))
+            return
+        }
+        // 2. 并发去重：同 URL 已在读盘时把本次回调挂到等待列表，读盘完成后逐个派发
+        let request = _PendingRequest(onLoad, onError, storeCache)
+        var startRead = false
+        synchronized(_mutex) {
+            if (let Some(waiters) <- _inflight.get(key)) {
+                waiters.add(request)
+            } else {
+                let waiters = ArrayList<_PendingRequest>()
+                waiters.add(request)
+                _inflight.add(key, waiters)
+                startRead = true
+            }
+        }
+        if (startRead) {
+            // 3. 后台线程读盘
+            let cacheRef = this.cache
+            let selfRef = this
+            spawn {
+                var bytes: Array<UInt8> = Array<UInt8>()
+                var err = ""
+                var ok = true
+                try {
+                    bytes = File.readFrom(url)
+                } catch (e: Exception) {
+                    ok = false
+                    err = e.toString()
+                }
+                // 4. 取出所有等待回调（同一 URL 只读盘一次）
+                let waiters = ArrayList<_PendingRequest>()
+                synchronized(selfRef._mutex) {
+                    if (let Some(list) <- selfRef._inflight.get(key)) {
+                        for (w in list) { waiters.add(w) }
+                    }
+                    selfRef._inflight.remove(key)
+                }
+                // 5. 成功且任一调用方需要缓存：写入 cache（引用计数 0，等待 collect 回收）
+                var shouldStore = false
+                for (w in waiters) { if (w.storeCache) { shouldStore = true } }
+                if (ok && shouldStore) {
+                    cacheRef.add(key, BytesLoadResult(bytes))
+                }
+                // 6. 每个调用方各压入一条完成记录，保证回调都被派发
+                for (w in waiters) {
+                    selfRef._pushCompletion(LoadCompletion(key, ok, bytes, err, Some(w.onLoad), Some(w.onError)))
+                }
+            }
         }
     }
 

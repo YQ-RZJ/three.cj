@@ -97,17 +97,35 @@ public var alphaToCoverage: Bool
 ```
 Whether to enable alpha-to-coverage, default false
 
+### var blendDstAlpha
+```cj
+public var blendDstAlpha: Option < Int64 >
+```
+Alpha channel destination blend factor, None follows blendDst
+
 ### var blendDst
 ```cj
 public var blendDst: Int64
 ```
 Destination color blend factor, default OneMinusSrcAlphaFactor
 
+### var blendEquationAlpha
+```cj
+public var blendEquationAlpha: Option < Int64 >
+```
+Alpha channel blend equation, None follows blendEquation
+
 ### var blendEquation
 ```cj
 public var blendEquation: Int64
 ```
 Blend equation, default AddEquation
+
+### var blendSrcAlpha
+```cj
+public var blendSrcAlpha: Option < Int64 >
+```
+Alpha channel source blend factor, None follows blendSrc
 
 ### var blendSrc
 ```cj
@@ -270,6 +288,12 @@ Whether to enable polygon offset, default false
 public var premultipliedAlpha: Bool
 ```
 Whether alpha is premultiplied, default false
+
+### let samplerBindings
+```cj
+public let samplerBindings: ArrayList < SamplerBinding >
+```
+Custom shader texture binding list, empty by default
 
 ### var shadowSide
 ```cj

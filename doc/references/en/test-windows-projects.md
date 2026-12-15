@@ -84,6 +84,11 @@ This document provides a brief overview of all test projects located under `thre
   - [gui](#gui)
   - [xrmanager](#xrmanager)
   - [perf_render](#perf_render)
+- [X. GPU Compute & Streaming](#x-gpu-compute--streaming)
+  - [compute](#compute)
+  - [gpu_stream](#gpu_stream)
+  - [storage_texture](#storage_texture)
+  - [texture_compressed](#texture_compressed)
 
 ---
 
@@ -755,5 +760,45 @@ The shadow pipeline debug projects cover debug modes 1 through 9, used to verify
 ![perf_render](../../asstes/perf_render.gif)
 
 [Jump to Project Directory](../../../test/windows/perf_render/)
+
+---
+
+## X. GPU Compute & Streaming
+
+### compute
+
+> Compute (StorageBuffer) compute-shader test: verifies StorageBuffer creation, compute dispatch submission, and GPU result readback, with the readback data validated per vec4 group (1/2/3/4, one value per group).<br/>
+> **Note** This project has no actual rendered content; results are shown in the console log. `compute supported: true` plus a `PASS` on the readback data means it passed.
+
+[Jump to Project Directory](../../../test/windows/compute/)
+
+---
+
+### gpu_stream
+
+> GPU vertex stream (instanced draw) test: a compute shader writes per-instance data into a storage buffer every frame (stride=64, 4 vec4 attributes per instance), 3 instances are drawn via GPU instancing, and the data is read back and verified (`compute data verified: 3 instances x 4 vec4`).
+
+![gpu_stream](../../asstes/gpu_stream.png)
+
+[Jump to Project Directory](../../../test/windows/gpu_stream/)
+
+---
+
+### storage_texture
+
+> StorageTexture (compute image) test: verifies image-bound read/write of a storage texture from compute shaders — a write dispatch is submitted first, then a read dispatch, and the read-back 4x4 matrix data passes validation.<br/>
+> **Note** This project has no actual rendered content; results are shown in the console log. The `storage texture readback` validation data plus `PASS` means it passed.
+
+[Jump to Project Directory](../../../test/windows/storage_texture/)
+
+---
+
+### texture_compressed
+
+> Compressed texture (DDS BC1) mip-chain test: parses a DDS file (128-byte header + 174776-byte mip chain) and uploads it; three panels display the 512x512 compressed texture with 10 mip levels at UV tiling factors of 1 / 4 / 16 respectively. After all loading and pre-render assertions pass, it renders 60 frames and exits automatically.
+
+![texture_compressed](../../asstes/texture_compressed.png)
+
+[Jump to Project Directory](../../../test/windows/texture_compressed/)
 
 ---

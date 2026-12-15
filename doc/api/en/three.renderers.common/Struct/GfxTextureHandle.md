@@ -29,6 +29,25 @@ Parameter:
 |---|---|---|
 |other|GfxTextureHandle||
 
+### func fromIdx\(UInt16\)
+```cj
+public static func fromIdx(idx: UInt16): GfxTextureHandle
+```
+Rebuilds a handle from a resource index (the public channel for cross-module
+passes round-tripping via handleIdx())
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|idx|UInt16||
+
+### prop idx: UInt16
+```cj
+public prop idx: UInt16
+```
+Resource index (read-only; public channel for cross-module passes)
+
 ### prop isValid: Bool
 ```cj
 public prop isValid: Bool

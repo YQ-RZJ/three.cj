@@ -26,19 +26,20 @@ import three.utils.memory.PtrArray
 
 /**
  * 计算着色器：每个 vec4 元素四个分量 +1。
- * 采用 bgfx 的"同一份源码双语言"写法：HLSL 分支声明 RWBuffer（与 D3D11 顶点
- * 缓冲 UAV 的 R32G32B32A32_FLOAT 对应），其他后端分支声明 std430 存储缓冲。
+ * 采用 bgfx .sc 通用写法：#include <bgfx_compute.sh> 提供 BUFFER_RW / NUM_THREADS /
+ * vec4 等跨后端抽象，源码无任何语言分支宏。include 搜索路径由运行环境变量
+ * THREE_SHADERC_INCLUDE_PATHS 提供（指向 bgfx 源码 src 目录）；shaderc 按目标语言
+ * 注入 gl_GlobalInvocationID（HLSL → SV_DispatchThreadID 形参），并展开
+ * BGFX_SHADER_LANGUAGE_* 宏供 bgfx_compute.sh 内部分支。
  */
 let COMPUTE_SHADER: String = """
-#if BGFX_SHADER_LANGUAGE_HLSL
-  #define NUM_THREADS [numthreads(4, 1, 1)]
-  RWBuffer<vec4> s_data : register(u0);
-#else
-  #define NUM_THREADS layout(local_size_x = 4, local_size_y = 1, local_size_z = 1) in;
-  layout(std430, binding = 0) buffer s_dataBuffer { vec4 s_data[]; };
-#endif
+#include <bgfx_compute.sh>
 
-NUM_THREADS
+// u0 存储缓冲：HLSL → RWBuffer<vec4>（typed UAV，对应 R32G32B32A32_FLOAT）；
+// GLSL → layout(std430) SSBO
+BUFFER_RW(s_data, vec4, 0);
+
+NUM_THREADS(4, 1, 1)
 void main()
 {
     s_data[gl_GlobalInvocationID.x] += vec4(1.0, 1.0, 1.0, 1.0);

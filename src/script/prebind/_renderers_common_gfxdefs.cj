@@ -665,7 +665,10 @@ public func installGfxCapsSummary(vm: LuaVM): Unit {
         args => GfxCapsSummary(prebindGfxRendererType(prebindInt(args, 0)), vendorId: UInt16(prebindInt(args, 1) & 0xFFFF),
             deviceId: UInt16(prebindInt(args, 2) & 0xFFFF), supported: UInt64(prebindInt(args, 3)),
             originBottomLeft: prebindBool(args, 4), maxTextureSize: UInt32(prebindInt(args, 5) & 0xFFFFFFFF),
-            maxViews: UInt32(prebindInt(args, 6) & 0xFFFFFFFF), computeSupported: prebindBool(args, 7, default: false))
+            maxViews: UInt32(prebindInt(args, 6) & 0xFFFFFFFF), computeSupported: prebindBool(args, 7, default: false),
+            atomicSupported: prebindBool(args, 8, default: false),
+            texture3DSupported: prebindBool(args, 9, default: false),
+            maxComputeBindings: UInt32(prebindInt(args, 10) & 0xFFFFFFFF))
     }
     b.property("rendererType",
         getter: Some({ref => LuaValue.of(Int64(ref.cast<GfxCapsSummary>().rendererType.value()))}))
@@ -677,6 +680,12 @@ public func installGfxCapsSummary(vm: LuaVM): Unit {
     b.property("maxViews", getter: Some({ref => LuaValue.of(Int64(ref.cast<GfxCapsSummary>().maxViews))}))
     b.property("computeSupported",
         getter: Some({ref => LuaValue.of(ref.cast<GfxCapsSummary>().computeSupported)}))
+    b.property("atomicSupported",
+        getter: Some({ref => LuaValue.of(ref.cast<GfxCapsSummary>().atomicSupported)}))
+    b.property("texture3DSupported",
+        getter: Some({ref => LuaValue.of(ref.cast<GfxCapsSummary>().texture3DSupported)}))
+    b.property("maxComputeBindings",
+        getter: Some({ref => LuaValue.of(Int64(ref.cast<GfxCapsSummary>().maxComputeBindings))}))
     b.install(vm)
 }
 

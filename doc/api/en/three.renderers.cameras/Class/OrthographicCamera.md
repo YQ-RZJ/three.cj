@@ -68,6 +68,12 @@ public func updateProjectionMatrix(): Unit
 ```
 Update projection matrix
 
+### prop isOrthographicCamera: Bool
+```cj
+public override prop isOrthographicCamera: Bool
+```
+Orthographic camera type flag (always true)
+
 ### var bottom
 ```cj
 public var bottom: Float64

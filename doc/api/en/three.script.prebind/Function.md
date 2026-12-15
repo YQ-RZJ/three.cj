@@ -15,22 +15,6 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
-## func installAfterimagePass\(LuaVM\)
-```cj
-public func installAfterimagePass(vm: LuaVM): Unit
-```
-Installs the Lua binding of AfterimagePass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.AfterimagePass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
 ## func installAmbientLight\(LuaVM\)
 ```cj
 public func installAmbientLight(vm: LuaVM): Unit
@@ -575,6 +559,18 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
+## func installBase64\(LuaVM\)
+```cj
+public func installBase64(vm: LuaVM): Unit
+```
+Installs the Lua binding of Base64 (a pure static class; no `new`)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (namespace table installed at three.utils.encode.Base64)|
+
 ## func installBatchedMesh\(LuaVM\)
 ```cj
 public func installBatchedMesh(vm: LuaVM): Unit
@@ -671,22 +667,6 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
-## func installBloomPass\(LuaVM\)
-```cj
-public func installBloomPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of BloomPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.BloomPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
 ## func installBoid\(LuaVM\)
 ```cj
 public func installBoid(vm: LuaVM): Unit
@@ -698,22 +678,6 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed at three.core.dsa.Boid)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
-## func installBokehPass\(LuaVM\)
-```cj
-public func installBokehPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of BokehPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.BokehPass)|
 
 Exception: 
 
@@ -1363,6 +1327,22 @@ Parameter:
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed atthree.renderers.textures.CompressedTexture)|
 
+## func installComputeBinding\(LuaVM\)
+```cj
+public func installComputeBinding(vm: LuaVM): Unit
+```
+Installs the Lua binding of ComputeBinding
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.common.ComputeBinding)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
 ## func installComputeInfo\(LuaVM\)
 ```cj
 public func installComputeInfo(vm: LuaVM): Unit
@@ -1374,6 +1354,54 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table at three.renderers.common.ComputeInfo)|
+
+## func installComputePipeline\(LuaVM\)
+```cj
+public func installComputePipeline(vm: LuaVM): Unit
+```
+Installs the Lua binding of ComputePipeline
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.common.ComputePipeline)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installComputeTexture3DBinding\(LuaVM\)
+```cj
+public func installComputeTexture3DBinding(vm: LuaVM): Unit
+```
+Installs the Lua binding of ComputeTexture3DBinding
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.common.ComputeTexture3DBinding)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installComputeTextureBinding\(LuaVM\)
+```cj
+public func installComputeTextureBinding(vm: LuaVM): Unit
+```
+Installs the Lua binding of ComputeTextureBinding
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table at three.renderers.common.ComputeTextureBinding)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
 
 ## func installCondition\(LuaVM\)
 ```cj
@@ -1835,22 +1863,6 @@ Parameter:
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed atthree.renderers.geometry.DodecahedronGeometry)|
 
-## func installDotScreenPass\(LuaVM\)
-```cj
-public func installDotScreenPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of DotScreenPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.DotScreenPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
 ## func installEXRLoader\(LuaVM\)
 ```cj
 public func installEXRLoader(vm: LuaVM): Unit
@@ -2123,22 +2135,6 @@ Parameter:
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed atthree.renderers.geometry.ExtrudeGeometry)|
 
-## func installFXAAPass\(LuaVM\)
-```cj
-public func installFXAAPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of FXAAPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.FXAAPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
 ## func installFace\(LuaVM\)
 ```cj
 public func installFace(vm: LuaVM): Unit
@@ -2198,22 +2194,6 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table at three.resource.loader.FileLoader)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
-## func installFilmPass\(LuaVM\)
-```cj
-public func installFilmPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of FilmPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.FilmPass)|
 
 Exception: 
 
@@ -2418,22 +2398,6 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed atthree.renderers.buffer.GLBufferAttribute)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
-## func installGTAOPass\(LuaVM\)
-```cj
-public func installGTAOPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of GTAOPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table at three.renderers.postprocessing.GTAOPass)|
 
 Exception: 
 
@@ -2835,6 +2799,22 @@ Parameter:
 |---|---|---|
 |vm|LuaVM|The target virtual machine|
 
+## func installGfxUtils\(LuaVM\)
+```cj
+public func installGfxUtils(vm: LuaVM): Unit
+```
+Installs the Lua binding of GfxUtils
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table at three.renderers.common.GfxUtils)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
 ## func installGfxVertexBufferHandle\(LuaVM\)
 ```cj
 public func installGfxVertexBufferHandle(vm: LuaVM): Unit
@@ -2870,22 +2850,6 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine|
-
-## func installGlitchPass\(LuaVM\)
-```cj
-public func installGlitchPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of GlitchPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.GlitchPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
 
 ## func installGltfAnimationChannel\(LuaVM\)
 ```cj
@@ -2935,6 +2899,23 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
+## func installGltfImportAdapter\(LuaVM\)
+```cj
+public func installGltfImportAdapter(vm: LuaVM): Unit
+```
+Installs the Lua binding of GltfImportAdapter (scalar-argument decode wrapper only,
+pure static class)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (namespace table installed atthree.animation.offline.GltfImportAdapter)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
 ## func installGltfLoader\(LuaVM\)
 ```cj
 public func installGltfLoader(vm: LuaVM): Unit
@@ -2962,6 +2943,38 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed atthree.resource.loader.GltfSkinData)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installGpuVertexAttribute\(LuaVM\)
+```cj
+public func installGpuVertexAttribute(vm: LuaVM): Unit
+```
+Installs the Lua binding of GpuVertexAttribute
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table at three.renderers.common.GpuVertexAttribute)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installGpuVertexStream\(LuaVM\)
+```cj
+public func installGpuVertexStream(vm: LuaVM): Unit
+```
+Installs the Lua binding of GpuVertexStream
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table at three.renderers.common.GpuVertexStream)|
 
 Exception: 
 
@@ -3015,6 +3028,18 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
+## func installGroupVarint\(LuaVM\)
+```cj
+public func installGroupVarint(vm: LuaVM): Unit
+```
+Installs the Lua binding of GroupVarint (a pure static class; no `new`)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (namespace table installed atthree.utils.encode.GroupVarint)|
+
 ## func installGroup\(LuaVM\)
 ```cj
 public func installGroup(vm: LuaVM): Unit
@@ -3047,21 +3072,17 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
-## func installHalftonePass\(LuaVM\)
+## func installHash\(LuaVM\)
 ```cj
-public func installHalftonePass(vm: LuaVM): Unit
+public func installHash(vm: LuaVM): Unit
 ```
-Installs the Lua binding of HalftonePass
+Installs the Lua binding of Hash (a pure static class; no `new`)
 
 Parameter: 
 
 |Name|Type|Describe|
 |---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.HalftonePass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
+|vm|LuaVM|The target virtual machine (namespace table installed at three.utils.encode.Hash)|
 
 ## func installHemisphereLightHelper\(LuaVM\)
 ```cj
@@ -3094,6 +3115,18 @@ Parameter:
 Exception: 
 
 - Exception Thrown when the same bindings are installed twice
+
+## func installHex\(LuaVM\)
+```cj
+public func installHex(vm: LuaVM): Unit
+```
+Installs the Lua binding of Hex (a pure static class; no `new`)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (namespace table installed at three.utils.encode.Hex)|
 
 ## func installHttpClient\(LuaVM\)
 ```cj
@@ -3222,6 +3255,22 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (namespace table installed atthree.renderers.textures.ImageUtils)|
+
+## func installIndirectBuffer\(LuaVM\)
+```cj
+public func installIndirectBuffer(vm: LuaVM): Unit
+```
+Installs the Lua binding of IndirectBuffer
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table at three.renderers.common.IndirectBuffer)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
 
 ## func installInfo\(LuaVM\)
 ```cj
@@ -3439,6 +3488,18 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
+## func installJsonUtil\(LuaVM\)
+```cj
+public func installJsonUtil(vm: LuaVM): Unit
+```
+Installs the Lua binding of JsonUtil (static-only class; no `new`)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (namespace table installed atthree.resource.serializer.JsonUtil)|
+
 ## func installKTXLoader\(LuaVM\)
 ```cj
 public func installKTXLoader(vm: LuaVM): Unit
@@ -3530,22 +3591,6 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed at three.scene.entity.LOD)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
-## func installLUTPass\(LuaVM\)
-```cj
-public func installLUTPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of LUTPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table at three.renderers.postprocessing.LUTPass)|
 
 Exception: 
 
@@ -3962,6 +4007,18 @@ Parameter:
 Exception: 
 
 - Exception Thrown when the same bindings are installed twice
+
+## func installMD5\(LuaVM\)
+```cj
+public func installMD5(vm: LuaVM): Unit
+```
+Installs the Lua binding of MD5 (a pure static class; no `new`)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (namespace table installed at three.utils.encode.MD5)|
 
 ## func installMTLLoader\(LuaVM\)
 ```cj
@@ -4483,22 +4540,6 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
-## func installOutlinePass\(LuaVM\)
-```cj
-public func installOutlinePass(vm: LuaVM): Unit
-```
-Installs the Lua binding of OutlinePass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.OutlinePass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
 ## func installOutputPass\(LuaVM\)
 ```cj
 public func installOutputPass(vm: LuaVM): Unit
@@ -4586,6 +4627,22 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed atthree.network.protocol.PacketWriter)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installPassUtils\(LuaVM\)
+```cj
+public func installPassUtils(vm: LuaVM): Unit
+```
+Installs the Lua binding of PassUtils
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table at three.renderers.preprocessing.PassUtils)|
 
 Exception: 
 
@@ -5559,6 +5616,54 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
+## func installPreProcessingPass\(LuaVM\)
+```cj
+public func installPreProcessingPass(vm: LuaVM): Unit
+```
+Installs the Lua binding of PreProcessingPass
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.preprocessing.PreProcessingPass)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installPreProcessingPipeline\(LuaVM\)
+```cj
+public func installPreProcessingPipeline(vm: LuaVM): Unit
+```
+Installs the Lua binding of PreProcessingPipeline
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.preprocessing.PreProcessingPipeline)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installPreProcessingShaders\(LuaVM\)
+```cj
+public func installPreProcessingShaders(vm: LuaVM): Unit
+```
+Installs the Lua binding of PreProcessingShaders
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.preprocessing.PreProcessingShaders)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
 ## func installProfFiber\(LuaVM\)
 ```cj
 public func installProfFiber(vm: LuaVM): Unit
@@ -6259,22 +6364,6 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
-## func installRenderPixelatedPass\(LuaVM\)
-```cj
-public func installRenderPixelatedPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of RenderPixelatedPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.RenderPixelatedPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
 ## func installRenderTarget3D\(LuaVM\)
 ```cj
 public func installRenderTarget3D(vm: LuaVM): Unit
@@ -6318,22 +6407,6 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed atthree.renderers.rendertarget.RenderTarget)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
-## func installRenderTransitionPass\(LuaVM\)
-```cj
-public func installRenderTransitionPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of RenderTransitionPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.RenderTransitionPass)|
 
 Exception: 
 
@@ -6399,37 +6472,17 @@ Parameter:
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed atthree.renderers.geometry.RingGeometry)|
 
-## func installSAOPass\(LuaVM\)
+## func installSHA\(LuaVM\)
 ```cj
-public func installSAOPass(vm: LuaVM): Unit
+public func installSHA(vm: LuaVM): Unit
 ```
-Installs the Lua binding of SAOPass
+Installs the Lua binding of SHA (a pure static class; no `new`)
 
 Parameter: 
 
 |Name|Type|Describe|
 |---|---|---|
-|vm|LuaVM|The target virtual machine (class table at three.renderers.postprocessing.SAOPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
-## func installSMAAPass\(LuaVM\)
-```cj
-public func installSMAAPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of SMAAPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table at three.renderers.postprocessing.SMAAPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
+|vm|LuaVM|The target virtual machine (namespace table installed at three.utils.encode.SHA)|
 
 ## func installSSAARenderPass\(LuaVM\)
 ```cj
@@ -6442,38 +6495,6 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.SSAARenderPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
-## func installSSAOPass\(LuaVM\)
-```cj
-public func installSSAOPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of SSAOPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table at three.renderers.postprocessing.SSAOPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
-## func installSSRPass\(LuaVM\)
-```cj
-public func installSSRPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of SSRPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table at three.renderers.postprocessing.SSRPass)|
 
 Exception: 
 
@@ -6506,6 +6527,22 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed at three.utils.safe.Safe)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installSamplerBinding\(LuaVM\)
+```cj
+public func installSamplerBinding(vm: LuaVM): Unit
+```
+Installs the Lua binding of SamplerBinding
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.materials.SamplerBinding)|
 
 Exception: 
 
@@ -6550,6 +6587,70 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.SavePass)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installSceneColorCapture\(LuaVM\)
+```cj
+public func installSceneColorCapture(vm: LuaVM): Unit
+```
+Installs the Lua binding of SceneColorCapture
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.preprocessing.SceneColorCapture)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installSceneDepthPrePass\(LuaVM\)
+```cj
+public func installSceneDepthPrePass(vm: LuaVM): Unit
+```
+Installs the Lua binding of SceneDepthPrePass
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.preprocessing.SceneDepthPrePass)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installSceneNormalsPrePass\(LuaVM\)
+```cj
+public func installSceneNormalsPrePass(vm: LuaVM): Unit
+```
+Installs the Lua binding of SceneNormalsPrePass
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.preprocessing.SceneNormalsPrePass)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installScenePass\(LuaVM\)
+```cj
+public func installScenePass(vm: LuaVM): Unit
+```
+Installs the Lua binding of ScenePass
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table at three.renderers.postprocessing.ScenePass)|
 
 Exception: 
 
@@ -7235,6 +7336,70 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
+## func installStorage3DTexture\(LuaVM\)
+```cj
+public func installStorage3DTexture(vm: LuaVM): Unit
+```
+Installs the Lua binding of Storage3DTexture
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table at three.renderers.common.Storage3DTexture)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installStorageBufferAttribute\(LuaVM\)
+```cj
+public func installStorageBufferAttribute(vm: LuaVM): Unit
+```
+Installs the Lua binding of StorageBufferAttribute
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.common.StorageBufferAttribute)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installStorageBuffer\(LuaVM\)
+```cj
+public func installStorageBuffer(vm: LuaVM): Unit
+```
+Installs the Lua binding of StorageBuffer
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table atthree.renderers.common.StorageBuffer)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
+## func installStorageTexture\(LuaVM\)
+```cj
+public func installStorageTexture(vm: LuaVM): Unit
+```
+Installs the Lua binding of StorageTexture
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (class table at three.renderers.common.StorageTexture)|
+
+Exception: 
+
+- Exception Thrown when the same bindings are installed twice
+
 ## func installStreamingAudio\(LuaVM\)
 ```cj
 public func installStreamingAudio(vm: LuaVM): Unit
@@ -7342,22 +7507,6 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed at three.scene.ecs.System)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
-## func installTAARenderPass\(LuaVM\)
-```cj
-public func installTAARenderPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of TAARenderPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.TAARenderPass)|
 
 Exception: 
 
@@ -10048,22 +10197,6 @@ Exception:
 
 - Exception Thrown when the same bindings are installed twice
 
-## func installUnrealBloomPass\(LuaVM\)
-```cj
-public func installUnrealBloomPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of UnrealBloomPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.UnrealBloomPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
-
 ## func installUpdateRange\(LuaVM\)
 ```cj
 public func installUpdateRange(vm: LuaVM): Unit
@@ -10079,6 +10212,18 @@ Parameter:
 Exception: 
 
 - Exception Thrown when the same bindings are installed twice
+
+## func installUrlEncode\(LuaVM\)
+```cj
+public func installUrlEncode(vm: LuaVM): Unit
+```
+Installs the Lua binding of UrlEncode (a pure static class; no `new`)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|vm|LuaVM|The target virtual machine (namespace table installed atthree.utils.encode.UrlEncode)|
 
 ## func installVector3F\(LuaVM\)
 ```cj
@@ -10167,22 +10312,6 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |vm|LuaVM|The target virtual machine (class table installed atthree.renderers.textures.VideoTexture)|
-
-## func installVolumeCloudPass\(LuaVM\)
-```cj
-public func installVolumeCloudPass(vm: LuaVM): Unit
-```
-Installs the Lua binding of VolumeCloudPass
-
-Parameter: 
-
-|Name|Type|Describe|
-|---|---|---|
-|vm|LuaVM|The target virtual machine (class table atthree.renderers.postprocessing.VolumeCloudPass)|
-
-Exception: 
-
-- Exception Thrown when the same bindings are installed twice
 
 ## func installWindowConfig\(LuaVM\)
 ```cj

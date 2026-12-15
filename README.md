@@ -4,7 +4,7 @@
 </div>
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/version-1.3.0-red" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/version-1.4.0-red" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/cjc-v1.1.0 STS-yellow" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/domain-Computer_Graphics-8A2BE2" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/platform-Cross--Platform-lightgrey" style="display: inline-block;" />
@@ -32,7 +32,7 @@ This project is actively maintained. Follow [Bilibili UID:3546853029185667](http
 - **Pure Cangjie Math Library** — Vectors (Vector2/3/4), Matrices (Matrix2/3/4), Quaternions, Euler Angles, Colors, Bounding Boxes/Spheres/Planes/Rays, etc.
 - **Rich Geometry & Curves** — Box/Capsule/Cone/Cylinder/Sphere/Torus/Extrude/Polyhedron and other parametric geometries, plus Bezier/Spline curves and paths
 - **Multiple Material Types** — MeshBasic/Lambert/Phong/Standard/Physical/Toon/Matcap/Normal/Depth materials with custom ShaderMaterial support
-- **Complete Post-Processing Pipeline** — FXAA/SMAA/SSAO/SSR/GTAO/Bloom/UnrealBloom/Outline/Glitch/Halftone and 30+ post-processing passes
+- **Post-Processing Pipeline** — Core ships the framework pieces (EffectComposer/RenderPass/ShaderPass/OutputPass etc.); FXAA/SMAA/SSAO/SSR/GTAO/Bloom/UnrealBloom/Outline/Glitch/Halftone and 30+ post-processing pass projects under `test/windows` are battle-tested against it
 - **Asset Loading System** — glTF/OBJ/MTL/PLY/STL models, DDS/KTX/PVR/EXR/HDR/TGA textures, Font/Animation/Audio loaders with caching and serialization
 - **Asset Pipeline** — AssetBundle pack/read by name + AssetManager async frame-spread loading + AssetCache ref-counted unloading
 - **Animation System** — AnimationClip / AnimationMixer / AnimationAction / KeyframeTrack (Boolean/Color/Number/Quaternion/String/Vector)
@@ -146,7 +146,7 @@ three/
 │   │   ├── helpers/        # Helpers (AxesHelper/GridHelper/ArrowHelper/BoxHelper...)
 │   │   ├── lights/         # Lights (Ambient/Directional/Point/Spot/Hemisphere/RectArea/LightProbe)
 │   │   ├── materials/      # Materials (Basic/Lambert/Phong/Standard/Physical/Toon/Matcap...)
-│   │   ├── postprocessing/ # Post-processing (FXAA/SMAA/SSAO/SSR/GTAO/Bloom/UnrealBloom/Outline...)
+│   │   ├── postprocessing/ # Post-processing framework (Pass/EffectComposer/RenderPass/ShaderPass/ScenePass/FullScreenQuad/OutputPass...)
 │   │   ├── rendertarget/   # Render targets (RenderTarget/RenderTarget3D)
 │   │   ├── shaders/        # Shaders (ShaderChunk/ShaderLib/ShaderCompiler/ShaderVariant)
 │   │   │   ├── ShaderChunk/ # Shader code chunks
@@ -474,7 +474,7 @@ All engine subsystems follow a unified "dedicated system thread + serialized cal
 
 [API Documentation](./doc/api/en/)
 
-Project source code follows a unified [documentation comment standard](./doc/dev%20manual/en/comment-writing-standard.md) (based on cjdoc, bilingual Chinese/English). API documentation can be extracted directly from source code using the [cjdoc](https://gitcode.com/yq24w/cjdoc) tool.
+Project source code follows a unified [documentation comment standard](./doc/references/en/comment-writing-standard.md) (based on cjdoc, bilingual Chinese/English). API documentation can be extracted directly from source code using the [cjdoc](https://gitcode.com/yq24w/cjdoc) tool.
 
 ## Contact
 

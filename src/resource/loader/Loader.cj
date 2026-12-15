@@ -84,9 +84,11 @@ public open class Loader {
      * @param[en] onProgress Load progress callback
      * @param[en] onError Load error callback
      *
-     * 加载资源（抽象方法，子类实现）
+     * 加载资源（抽象方法，必须由子类覆写；基类直接调用会抛出“未实现”异常，而不是静默无回调）
      */
-    public open func load(url: String, onLoad: (ILoadResult) -> Unit, onProgress: (Int64) -> Unit, onError: (String) -> Unit): Unit {}
+    public open func load(url: String, onLoad: (ILoadResult) -> Unit, onProgress: (Int64) -> Unit, onError: (String) -> Unit): Unit {
+        throw Exception("Loader.load: not implemented, use a concrete loader subclass")
+    }
 
     /**
      * @param[zh-cn] path 路径
@@ -164,9 +166,10 @@ public open class Loader {
      * @return[en] Self reference
      *
      * 中止进行中的请求
-     * 仓颉侧本地文件系统读取为同步操作，无可中止的异步请求，保持默认行为。
+     * Intentional no-op: 仓颉侧本地文件系统读取为同步操作，无可中止的异步请求，保持默认行为。
      */
     public open func abort(): Loader {
+        // Intentional no-op: local synchronous file IO has no cancellable request
         return this
     }
 }

@@ -553,6 +553,22 @@ public open func traverse(callback:(Object3D) -> Unit): Unit
 |---|---|---|
 |callback|(Object3D)->Unit||
 
+### func unprojectNdcToWorld\(Vector3\)
+```cj
+public open func unprojectNdcToWorld(ndc: Vector3): Option < Vector3 >
+```
+将 NDC 坐标反投影到世界空间（仅相机类型覆盖）
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|ndc|Vector3|归一化设备坐标 (x, y, z)|
+
+返回: 
+
+- 世界空间点；非相机对象返回 None
+
 ### func updateMatrixWorld\(Bool\)
 ```cj
 public open func updateMatrixWorld(force: Bool): Unit
@@ -614,6 +630,18 @@ public open mut prop customDepthMaterialJson: String
 public open mut prop customDistanceMaterialJson: String
 ```
 
+
+### prop isOrthographicCamera: Bool
+```cj
+public open prop isOrthographicCamera: Bool
+```
+是否为正交相机（相机类型标志）
+
+### prop isPerspectiveCamera: Bool
+```cj
+public open prop isPerspectiveCamera: Bool
+```
+是否为透视相机（相机类型标志）
 
 ### prop userDataJson: String
 ```cj

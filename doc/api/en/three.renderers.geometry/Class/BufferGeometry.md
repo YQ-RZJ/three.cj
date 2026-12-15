@@ -179,6 +179,26 @@ public func getBoundingSphere(): Option < Sphere >
 ```
 Gets the bounding sphere (interface implementation, returns current boundingSphere)
 
+### func getGpuIndirect\(\)
+```cj
+public func getGpuIndirect():?IIndirectBuffer
+```
+Returns the GPU indirect draw buffer of this geometry
+
+Return: 
+
+- GPU indirect draw buffer; returns None if not defined
+
+### func getGpuVertexStreams\(\)
+```cj
+public func getGpuVertexStreams(): Array < IGpuVertexStream >
+```
+Returns the declared GPU vertex streams (in declaration order)
+
+Return: 
+
+- Array of GPU vertex streams
+
 ### func getIndex\(\)
 ```cj
 public func getIndex():?BufferAttribute
@@ -371,6 +391,36 @@ Return:
 
 - Reference to this instance
 
+### func setGpuIndirect\(IIndirectBuffer\)
+```cj
+public func setGpuIndirect(buffer: IIndirectBuffer): BufferGeometry
+```
+Sets the GPU indirect draw buffer of this geometry
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|buffer|IIndirectBuffer|GPU indirect draw buffer|
+
+Return: 
+
+- Reference to this instance
+
+### func setGpuVertexStream\(IGpuVertexStream,Int64\)
+```cj
+public func setGpuVertexStream(stream: IGpuVertexStream, slot!: Int64 = 1): Unit
+```
+Declares a GPU vertex stream (data written by compute, bound as the
+instance data stream at draw time)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|stream|IGpuVertexStream|GPU vertex stream descriptor (buffer + stride + attribute slots + instance count)slot Slot identifier, default 1|
+|slot|Int64||
+
 ### func setIndex\(BufferAttribute\)
 ```cj
 public func setIndex(index: BufferAttribute): BufferGeometry
@@ -455,6 +505,12 @@ Bounding sphere, can be computed via computeBoundingSphere()
 public var drawRange:(Int64, Int64)
 ```
 Determines the part of geometry to render, set via setDrawRange()
+
+### var gpuIndirect
+```cj
+public var gpuIndirect:?IIndirectBuffer
+```
+GPU indirect draw buffer (bgfx backend: draw arguments written by compute)
 
 ### var groups
 ```cj

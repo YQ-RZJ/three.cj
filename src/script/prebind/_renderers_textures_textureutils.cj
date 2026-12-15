@@ -27,7 +27,8 @@
  * three.renderers.textures.TypeByteLength 绑定为 Lua 类型
  * @explain[zh-cn] TypeByteLength（struct）绑定构造（byteLength / components）与同名只读属性；
  * TextureUtils 为纯静态工具类（不安装 new），绑定静态方法 contain / cover / fill（就地修改并
- * 返回传入的 Texture 句柄）、getByteLength（未知格式时返回 nil）以及包级函数
+ * 返回传入的 Texture 句柄）、getByteLength（未知格式时返回 nil）、mip 链装配
+ * collectMipLevelBytes / fullMipChainLength / concatMipLevelBytes，以及包级函数
  * getTextureTypeByteLength（同样以 staticMethod 暴露，返回 TypeByteLength，未知类型时返回 nil）。
  * 包级便捷函数 contain / cover / fill 与静态方法语义完全一致，不重复注册。
  *
@@ -38,16 +39,18 @@
  * @explain[en] TypeByteLength (a struct) gets its constructor (byteLength / components) and the
  * same-named read-only properties. TextureUtils is a pure static utility (no `new`): the static
  * methods contain / cover / fill (mutate and return the passed Texture handle), getByteLength
- * (returns nil for unknown formats) and the package-level getTextureTypeByteLength (also exposed as
- * a staticMethod, returning TypeByteLength or nil for unknown types) are bound. The package-level
- * contain / cover / fill convenience functions are semantically identical to the static methods and
- * are not registered twice.
+ * (returns nil for unknown formats), the mip-chain helpers
+ * collectMipLevelBytes / fullMipChainLength / concatMipLevelBytes, and the package-level
+ * getTextureTypeByteLength (also exposed as a staticMethod, returning TypeByteLength or nil for
+ * unknown types) are bound. The package-level contain / cover / fill convenience functions are
+ * semantically identical to the static methods and are not registered twice.
  */
 package three.script.prebind
 
 import three.renderers.textures.*
 import three.script.vm.*
 import three.script.binding.*
+import std.collection.*
 
 /**
  * @brief[zh-cn] 安装 TypeByteLength 的 Lua 绑定
@@ -113,6 +116,33 @@ public func installTextureUtils(vm: LuaVM): Unit {
         } catch (_: Exception) {
             [LuaValue.Nil]
         }
+    }
+    // ===== mip 链装配（渲染端上传压缩/手工 mip 纹理时使用） =====
+    // 收集纹理各层字节：压缩纹理（image 为空）从 mipmaps 取值，普通纹理以 image 为基级。
+    // 返回二维字节数组（基级在前），每层为 {0..255} 数值数组。
+    b.staticMethod("collectMipLevelBytes") {
+        args =>
+            let levels = TextureUtils.collectMipLevelBytes(prebindAs<Texture>(args, 0))
+            var out = Array<LuaValue>(levels.size, { _ => LuaValue.Nil })
+            for (i in 0..levels.size) {
+                out[i] = prebindBytesToLua(levels[i])
+            }
+            [LuaValue.Array(out)]
+    }
+    // 完整 mip 链层数：以宽高较大者不断减半至 1，基级计 1 层。
+    b.staticMethod("fullMipChainLength") {
+        args => [LuaValue.of(
+            TextureUtils.fullMipChainLength(prebindInt(args, 0), prebindInt(args, 1, default: 1)))]
+    }
+    // 按顺序拼接前 count 层字节（bgfx 要求各层在内存中连续）。
+    b.staticMethod("concatMipLevelBytes") {
+        args =>
+            let levels = ArrayList<Array<UInt8>>()
+            for (elem in prebindArray(vm, args, 0)) {
+                levels.add(prebindBytes(vm, [elem], 0))
+            }
+            let count = prebindInt(args, 1, default: Int64(levels.size))
+            [prebindBytesToLua(TextureUtils.concatMipLevelBytes(levels, count))]
     }
     b.install(vm)
 }

@@ -25,7 +25,6 @@ import std.env.*
 import std.sync.*
 import std.collection.*
 import three.renderers.ThreeRenderer
-import three.renderers.postprocessing.SSRPass
 import three.renderers.postprocessing.EffectComposer
 
 // ===== 抓取状态机 =====

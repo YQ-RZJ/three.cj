@@ -102,6 +102,23 @@ public open class LightShadow <: IReleasable {
     public var normalBias: Float64
 
     /**
+     * @brief[zh-cn] 阴影偏置节点（扩展点），默认None
+     * @explain[zh-cn]
+     * 对应 three.js 的 biasNode（节点式偏置）。本引擎已移除 nodes 系统，故以 Option<Any> 作为
+     * 外部注入的偏置覆盖钩子：当值为 Float64 时，渲染器用它覆盖 bias；为空或类型不符时沿用 bias，
+     * 保持原有行为。序列化时跳过（@JsonIgnore）。
+     *
+     * @brief[en] Shadow bias node (extension point), default None
+     * @explain[en]
+     * Corresponds to three.js biasNode. The node system is removed in this engine, so this is an
+     * Option<Any> hook for external bias override: when the value is Float64 the renderer overrides
+     * bias with it; when None or type-mismatched it falls back to bias (original behavior).
+     * Skipped in serialization (@JsonIgnore).
+     */
+    @JsonIgnore
+    public var biasNode: Option<Any>
+
+    /**
      * @brief[zh-cn] 阴影边缘模糊半径，大于1时模糊边缘，过大值会导致条带瑕疵
      *
      * @brief[en] Shadow edge blur radius, values > 1 blur edges, too large causes banding artifacts
@@ -258,7 +275,7 @@ public open class LightShadow <: IReleasable {
         this.camera = camera
         this.intensity = 1.0
         this.bias = 0.0
-        // this.biasNode = None  // 2026-08-20 注释：nodes 已移除，biasNode 成员待后续补入
+        this.biasNode = None
         this.normalBias = 0.0
         this.radius = 1.0
         this.blurSamples = 8
@@ -292,7 +309,7 @@ public open class LightShadow <: IReleasable {
         this.camera = Camera()
         this.intensity = 1.0
         this.bias = 0.0
-        // this.biasNode = None  // 2026-08-20 注释：nodes 已移除，biasNode 成员待后续补入
+        this.biasNode = None
         this.normalBias = 0.0
         this.radius = 1.0
         this.blurSamples = 8
@@ -543,8 +560,27 @@ public open class LightShadow <: IReleasable {
         this.normalBias = source.normalBias
         this.blurSamples = source.blurSamples
         this.mapSize.copy(source.mapSize)
-        // this.biasNode = source.biasNode  // 2026-08-20 注释：nodes 已移除，biasNode 成员待后续补入
+        this.biasNode = source.biasNode
         return this
+    }
+
+    /**
+     * @brief[zh-cn] 计算实际生效的阴影偏置
+     * @explain[zh-cn] 当 biasNode 为 Float64 时以其覆盖 bias，否则返回 bias（保持原有行为）。
+     * @return[zh-cn] 实际生效的阴影偏置
+     *
+     * @brief[en] Compute the effective shadow bias
+     * @explain[en] When biasNode holds a Float64 it overrides bias; otherwise returns bias (original behavior).
+     * @return[en] The effective shadow bias
+     */
+    public func getEffectiveBias(): Float64 {
+        if (let Some(node) <- this.biasNode) {
+            match (node) {
+                case v: Float64 => return v
+                case _ => ()
+            }
+        }
+        return this.bias
     }
 
     /**

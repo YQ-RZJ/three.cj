@@ -20,7 +20,7 @@ Parameter:
 
 Return: 
 
-- Data URI string (Cangjie side returns empty string as placeholder)
+- Data URI string (empty input returns an empty string)
 
 ### func getDataURL\(Array<UInt8>\)
 ```cj

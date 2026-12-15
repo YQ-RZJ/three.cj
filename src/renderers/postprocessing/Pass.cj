@@ -45,84 +45,13 @@
 package three.renderers.postprocessing
 
 import three.renderers._gfx.*
+import three.renderers.preprocessing.PassUtils
 import three.utils.safe.IReleasable
 import three.renderers.ThreeRenderer
 import three.renderers.common.Renderer
 import three.renderers._interfaces.IUniformRegistry
 import three.utils.memory.PtrArray
 import std.collection.*
-
-/**
- * @brief[zh-cn] 把 Float64 数值数组写成 Float32 到 PtrArray 上传缓冲
- * @param[zh-cn] dst 目标缓冲
- * @param[zh-cn] values 源数值数组
- * @param[zh-cn] count 写入元素个数
- *
- * @brief[en] Writes a Float64 numeric array as Float32 into a PtrArray upload buffer
- * @param[en] dst Target buffer
- * @param[en] values Source numeric array
- * @param[en] count Number of elements to write
- */
-func _writeFloats(dst: PtrArray<Float32>, values: Array<Float64>, count: Int64): Unit {
-    for (i in 0..count) {
-        dst.set(i, Float32(values[i]))
-    }
-}
-
-/**
- * @brief[zh-cn] 把 UInt16 数组按小端字节写入 UInt8 上传缓冲（索引缓冲区）
- * @param[zh-cn] dst 目标字节缓冲
- * @param[zh-cn] values 索引数组
- * @param[zh-cn] count 写入元素个数
- *
- * @brief[en] Writes a UInt16 array as little-endian bytes into a UInt8 upload buffer (index buffer)
- * @param[en] dst Target byte buffer
- * @param[en] values Index array
- * @param[en] count Number of elements to write
- */
-func _writeUInt16Bytes(dst: PtrArray<UInt8>, values: Array<UInt16>, count: Int64): Unit {
-    for (i in 0..count) {
-        dst.set(i * 2, UInt8(values[i] & 0xFFu16))
-        dst.set(i * 2 + 1, UInt8((values[i] >> 8) & 0xFFu16))
-    }
-}
-
-/**
- * @brief[zh-cn] 把 UInt8 数组写入 UInt8 上传缓冲（纹理初始数据）
- * @param[zh-cn] dst 目标字节缓冲
- * @param[zh-cn] values 源字节数组
- * @param[zh-cn] count 写入元素个数
- *
- * @brief[en] Writes a UInt8 array into a UInt8 upload buffer (texture initial data)
- * @param[en] dst Target byte buffer
- * @param[en] values Source byte array
- * @param[en] count Number of elements to write
- */
-func _writeUInt8Bytes(dst: PtrArray<UInt8>, values: Array<UInt8>, count: Int64): Unit {
-    for (i in 0..count) {
-        dst.set(i, values[i])
-    }
-}
-
-/**
- * @brief[zh-cn] 把 Float64 数值数组按 Float32 写入 UInt8 上传缓冲（顶点缓冲区）
- * @param[zh-cn] dst 目标字节缓冲
- * @param[zh-cn] values 源数值数组
- * @param[zh-cn] count 写入元素个数
- *
- * @brief[en] Writes a Float64 numeric array as Float32 into a UInt8 upload buffer (vertex buffer)
- * @param[en] dst Target byte buffer
- * @param[en] values Source numeric array
- * @param[en] count Number of elements to write
- */
-func _writeFloatsToBytes(dst: PtrArray<UInt8>, values: Array<Float64>, count: Int64): Unit {
-    unsafe {
-        let p = CPointer<Float32>(dst.data())
-        for (i in 0..count) {
-            p.write(i, Float32(values[i]))
-        }
-    }
-}
 
 /**
  * @brief[zh-cn] 后处理 pass 抽象基类
@@ -249,7 +178,7 @@ public open class Pass <: IReleasable {
         scratch[2] = 0.0
         scratch[3] = 0.0
         let mem = this._uploadMem(slot, 16u32)
-        _writeFloats(mem, scratch, 4)
+        PassUtils.writeFloats(mem, scratch, 4)
         this.setUniform(renderer, handle, mem, num: 1u16)
     }
 
@@ -275,7 +204,7 @@ public open class Pass <: IReleasable {
         scratch[2] = 0.0
         scratch[3] = 0.0
         let mem = this._uploadMem(slot, 16u32)
-        _writeFloats(mem, scratch, 4)
+        PassUtils.writeFloats(mem, scratch, 4)
         this.setUniform(renderer, handle, mem, num: 1u16)
     }
 
@@ -306,7 +235,7 @@ public open class Pass <: IReleasable {
         scratch[2] = z
         scratch[3] = w
         let mem = this._uploadMem(slot, 16u32)
-        _writeFloats(mem, scratch, 4)
+        PassUtils.writeFloats(mem, scratch, 4)
         this.setUniform(renderer, handle, mem, num: 1u16)
     }
 
@@ -579,7 +508,7 @@ public open class Pass <: IReleasable {
         num!: UInt16 = 1u16
     ): Unit {
         let mem = PtrArray<Float32>(Int64(values.size))
-        _writeFloats(mem, values, Int64(values.size))
+        PassUtils.writeFloats(mem, values, Int64(values.size))
         renderer.backend.setUniform(handle, mem, num: num)
     }
 

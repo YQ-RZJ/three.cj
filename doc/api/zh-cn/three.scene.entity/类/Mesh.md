@@ -5,6 +5,16 @@ public open class Mesh <: Object3D & IMesh
 ```
 网格渲染对象，3D 场景中最常用的三角形面片渲染实体
 
+### func clone\(\)
+```cj
+public open override func clone(): Object3D
+```
+返回一个与本实例值相同的新网格实例
+
+返回: 
+
+- 新网格实例
+
 ### func copy\(Mesh,Bool\)
 ```cj
 public func copy(source: Mesh, recursive!: Bool = true): Mesh

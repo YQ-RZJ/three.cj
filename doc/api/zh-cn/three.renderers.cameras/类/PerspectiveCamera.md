@@ -149,6 +149,12 @@ public func updateProjectionMatrix(): Unit
 ```
 更新投影矩阵
 
+### prop isPerspectiveCamera: Bool
+```cj
+public override prop isPerspectiveCamera: Bool
+```
+透视相机类型标志（恒为 true）
+
 ### var aspect
 ```cj
 public var aspect: Float64

@@ -30,7 +30,6 @@ import three.renderers.ThreeRenderer
 import three.window.MouseButton
 import three.renderers.postprocessing.EffectComposer
 import three.renderers.postprocessing.RenderPass
-import three.renderers.postprocessing.BloomPass
 
 /// 球体动画数据
 public class AnimState {

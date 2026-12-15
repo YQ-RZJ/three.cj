@@ -93,6 +93,60 @@ public open class Object3D <: EventDispatcher & IFrustumCullable & IBox3Expandab
     public var id: Int64
     public var uuid: String
 
+    /**
+     * @brief[zh-cn] 是否为透视相机（相机类型标志）
+     * @explain[zh-cn] 由 `PerspectiveCamera` 覆盖为 true，其余对象恒为 false。
+     *          声明在 Object3D 而非 Camera 上，是为了让同包内的 `Raycaster` 无需 import
+     *          `three.renderers.cameras` 即可判定相机类型（否则形成 scene.objects ↔ cameras 包循环依赖）。
+     *
+     * @brief[en] Whether this is a perspective camera (camera type flag)
+     * @explain[en] Overridden to true by `PerspectiveCamera`; false for every other object.
+     *          Declared on Object3D (not Camera) so that `Raycaster` in the same package can test
+     *          the camera kind without importing `three.renderers.cameras` (which would create a
+     *          scene.objects <-> cameras package cycle).
+     */
+    @JsonIgnore
+    public open prop isPerspectiveCamera: Bool {
+        get() {
+            false
+        }
+    }
+
+    /**
+     * @brief[zh-cn] 是否为正交相机（相机类型标志）
+     * @explain[zh-cn] 由 `OrthographicCamera` 覆盖为 true，其余对象恒为 false（原因同上）。
+     *
+     * @brief[en] Whether this is an orthographic camera (camera type flag)
+     * @explain[en] Overridden to true by `OrthographicCamera`; false for every other object
+     *          (same rationale as above).
+     */
+    @JsonIgnore
+    public open prop isOrthographicCamera: Bool {
+        get() {
+            false
+        }
+    }
+
+    /**
+     * @brief[zh-cn] 将 NDC 坐标反投影到世界空间（仅相机类型覆盖）
+     * @explain[zh-cn] 默认返回 None（非相机对象无反投影语义）。`Camera` 覆盖为
+     *          「NDC → 投影矩阵逆（含透视除法）→ 世界矩阵」，供 `Raycaster.setFromCamera` 复用。
+     *          `ndc.z` 按后端 NDC 约定取值（本引擎/bgfx 为 [0,1] 左手系）。
+     * @param[zh-cn] ndc 归一化设备坐标 (x, y, z)
+     * @return[zh-cn] 世界空间点；非相机对象返回 None
+     *
+     * @brief[en] Unprojects NDC coordinates into world space (overridden by camera types only)
+     * @explain[en] Returns None by default (non-camera objects have no unprojection semantics).
+     *          `Camera` overrides it as "NDC -> projection matrix inverse (with perspective divide)
+     *          -> world matrix", reused by `Raycaster.setFromCamera`. `ndc.z` follows the backend NDC
+     *          convention (this engine/bgfx: left-handed, [0,1]).
+     * @param[en] ndc Normalized device coordinates (x, y, z)
+     * @return[en] World-space point; None for non-camera objects
+     */
+    public open func unprojectNdcToWorld(ndc: Vector3): Option<Vector3> {
+        None
+    }
+
     // IPropertyBindingRoot 接口实现（2026-08-20）：供 PropertyBinding 以接口持有节点引用
     public func getUuid(): String { return this.uuid }
     /** parent：与 children 构成循环引用，序列化忽略（与主流引擎惯例一致，由 add/remove 维护） */

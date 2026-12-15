@@ -138,9 +138,9 @@ public class AnimationLoader <: Loader {
             }
             reader.endArray()
             return result.toArray()
-        } catch (_: Exception) {
-            // 解析失败时返回空数组
-            return Array<HashMap<String, Any>>(0, { _ => HashMap<String, Any>() })
+        } catch (e: Exception) {
+            // 解析失败不再返回空数组静默降级，交由 load 的错误路径回传 onError
+            throw Exception("AnimationLoader: invalid JSON: " + e.message)
         }
     }
 }

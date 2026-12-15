@@ -40,9 +40,12 @@ import three.core._interfaces.ILoadResult
 import three.renderers.materials.*
 import three.renderers.textures.*
 import three.core.math.*
+import three.utils.log.*
+import three.utils.log.macros.*
 import std.collection.*
 import std.fs.*
 import std.io.*
+import std.math.*
 
 /**
  * @brief[zh-cn] MTL 加载器，加载 Wavefront MTL 格式的材质库
@@ -256,12 +259,28 @@ public class MaterialCreator <: ILoadResult {
 
     /**
      * @brief[zh-cn] 按名称创建材质（缓存复用）
-     * @explain[zh-cn] 依据 Kd/Ka/Ks/Ke/Ns/d/map_Kd 构建 MeshPhongMaterial
+     * @explain[zh-cn] 依据 MTL 指令创建材质：
+     * - illum 0 → MeshBasicMaterial（Kd/map_Kd/map_Ka/map_d）
+     * - illum 1 → MeshLambertMaterial（Kd/Ke/map_Kd/map_Ke）
+     * - illum ≥ 2 → MeshPhongMaterial（Kd/Ks/Ns/d/map_Ks）；当存在 Phong 不支持的字段
+     *   （map_Kd/map_Ka/map_d/map_Bump/bump/norm/map_Ke/Ke）时升级为 MeshStandardMaterial，
+     *   并用 Ns 换算 roughness。
+     * Ka（环境色）与 map_Ns（高光指数贴图）在当前材质类中无对应字段，解析后忽略；其余贴图指令按材质类型映射。
+     * illum 原始值写入 material.userData["illum"]；贴图加载失败时保留材质并把错误写入日志，不丢弃整个材质。
      * @param[zh-cn] name 材质名
      * @return[zh-cn] Option<Material>，未找到返回 None
      *
      * @brief[en] Create material by name (cached)
-     * @explain[en] Builds MeshPhongMaterial from Kd/Ka/Ks/Ke/Ns/d/map_Kd
+     * @explain[en] Builds a material from MTL directives:
+     * - illum 0 → MeshBasicMaterial (Kd/map_Kd/map_Ka/map_d)
+     * - illum 1 → MeshLambertMaterial (Kd/Ke/map_Kd/map_Ke)
+     * - illum ≥ 2 → MeshPhongMaterial (Kd/Ks/Ns/d/map_Ks); upgraded to MeshStandardMaterial when
+     *   fields unsupported by Phong are present (map_Kd/map_Ka/map_d/map_Bump/bump/norm/map_Ke/Ke),
+     *   converting Ns to roughness.
+     * Ka (ambient color) and map_Ns (specular exponent map) have no matching material field in current
+     * material classes and are ignored after parsing; other texture directives are mapped per material type.
+     * The raw illum value is recorded in material.userData["illum"]; a failed texture load keeps the
+     * material and logs the error instead of dropping it.
      * @param[en] name Material name
      * @return[en] Option<Material>, returns None if not found
      */
@@ -272,54 +291,68 @@ public class MaterialCreator <: ILoadResult {
         if (let Some(infoVal) <- this.materialsInfo.get(name)) {
             match (infoVal) {
                 case info: HashMap<String, Any> =>
-                    
-                    let material = MeshPhongMaterial()
+                    let kd = _mtlColor(info, "kd")
+                    let ks = _mtlColor(info, "ks")
+                    let ke = _mtlColor(info, "ke")
+                    let opacity = _mtlOpacity(info)
+                    let illum = Int64(_mtlFloat(info, "illum", 2.0))
+
+                    let material: Material
+                    if (illum == 0) {
+                        let m = MeshBasicMaterial()
+                        if (let Some(c) <- kd) { m.color = c }
+                        if (let Some(t) <- this._loadTexture(info, "map_kd")) { m.map = Some(t) }
+                        if (let Some(t) <- this._loadTexture(info, "map_ka")) { m.aoMap = Some(t) }
+                        if (let Some(t) <- this._loadTexture(info, "map_d")) { m.alphaMap = Some(t) }
+                        m.opacity = opacity
+                        m.transparent = (opacity < 1.0)
+                        material = m
+                    } else if (illum == 1) {
+                        let m = MeshLambertMaterial()
+                        if (let Some(c) <- kd) { m.color = c }
+                        if (let Some(c) <- ke) { m.emissive = c }
+                        if (let Some(t) <- this._loadTexture(info, "map_kd")) { m.map = Some(t) }
+                        if (let Some(t) <- this._loadTexture(info, "map_ke")) { m.emissiveMap = Some(t) }
+                        m.opacity = opacity
+                        m.transparent = (opacity < 1.0)
+                        material = m
+                    } else if (_mtlNeedsStandard(info, ke)) {
+                        let m = MeshStandardMaterial()
+                        if (let Some(c) <- kd) { m.color = c }
+                        if (let Some(c) <- ke) { m.emissive = c }
+                        m.metalness = 0.0
+                        // Ns → roughness（MTL 高光指数近似换算；未声明时保持 PBR 默认）
+                        if (info.contains("ns")) {
+                            let ns = _mtlFloat(info, "ns", 30.0)
+                            m.roughness = min(1.0, sqrt(2.0 / (ns + 2.0)))
+                        }
+                        if (let Some(t) <- this._loadTexture(info, "map_kd")) { m.map = Some(t) }
+                        if (let Some(t) <- this._loadTexture(info, "map_ka")) { m.aoMap = Some(t) }
+                        if (let Some(t) <- this._loadTexture(info, "map_d")) { m.alphaMap = Some(t) }
+                        if (let Some(t) <- this._loadTexture(info, "map_ke")) { m.emissiveMap = Some(t) }
+                        if (let Some(t) <- this._loadTexture(info, "norm")) { m.normalMap = Some(t) }
+                        var bump: Option<Texture> = this._loadTexture(info, "map_bump")
+                        if (bump.isNone()) { bump = this._loadTexture(info, "bump") }
+                        if (let Some(t) <- bump) { m.bumpMap = Some(t) }
+                        m.opacity = opacity
+                        m.transparent = (opacity < 1.0)
+                        material = m
+                    } else {
+                        let m = MeshPhongMaterial()
+                        if (let Some(c) <- kd) { m.color = c }
+                        if (let Some(c) <- ks) { m.specular = c }
+                        if (info.contains("ns")) { m.shininess = _mtlFloat(info, "ns", 30.0) }
+                        if (let Some(t) <- this._loadTexture(info, "map_ks")) { m.specularMap = Some(t) }
+                        m.opacity = opacity
+                        m.transparent = (opacity < 1.0)
+                        material = m
+                    }
+
                     material.name = name
-
-                    
-                    if (let Some(v) <- info.get("kd")) {
-                        match (v) {
-                            case arr: Array<Float64> =>
-                                if (arr.size >= 3) {
-                                    material.color.setRGB(arr[0], arr[1], arr[2])
-                                }
-                            case _ => ()
-                        }
+                    // 原始 illum 记录到 userData：材质类的光照模型固定，供诊断/还原使用
+                    if (!material.userData.contains("illum")) {
+                        material.userData.add("illum", illum)
                     }
-                    
-                    if (let Some(v) <- info.get("ks")) {
-                        match (v) {
-                            case arr: Array<Float64> =>
-                                if (arr.size >= 3) {
-                                    material.specular.setRGB(arr[0], arr[1], arr[2])
-                                }
-                            case _ => ()
-                        }
-                    }
-                    
-                    if (let Some(v) <- info.get("ns")) {
-                        match (v) {
-                            case s: String => material.shininess = _parseFloat(s)
-                            case _ => ()
-                        }
-                    }
-                    
-                    var dVal: Float64 = 1.0
-                    if (let Some(v) <- info.get("d")) {
-                        match (v) {
-                            case s: String => dVal = _parseFloat(s)
-                            case _ => ()
-                        }
-                    }
-                    if (let Some(v) <- info.get("tr")) {
-                        match (v) {
-                            case s: String => dVal = 1.0 - _parseFloat(s)
-                            case _ => ()
-                        }
-                    }
-                    material.opacity = dVal
-                    material.transparent = (dVal < 1.0)
-
                     this.materials.add(name, material)
                     return Some(material)
                 case _ => return None
@@ -328,4 +361,93 @@ public class MaterialCreator <: ILoadResult {
             return None
         }
     }
+
+    /**
+     * @brief[zh-cn] 加载 MTL 贴图（相对 baseUrl 解析）
+     * @explain[zh-cn] 使用 TextureLoader 读取并解码贴图；失败时记录日志并返回 None，保留材质。
+     * @param[zh-cn] info 材质信息
+     * key 贴图指令键（小写，如 map_kd）
+     * @return[zh-cn] 加载成功的纹理，失败/未声明返回 None
+     *
+     * @brief[en] Load an MTL texture (resolved against baseUrl)
+     * @explain[en] Uses TextureLoader to read and decode the texture; on failure logs and returns None,
+     * keeping the material intact.
+     * @param[en] info Material info
+     * key Texture directive key (lowercase, e.g. map_kd)
+     * @return[en] Loaded texture, or None if absent/failed
+     */
+    private func _loadTexture(info: HashMap<String, Any>, key: String): Option<Texture> {
+        let relOpt = info.get(key)
+        if (relOpt.isNone()) { return None }
+        let rel = match (relOpt.getOrThrow()) {
+            case s: String => s.trimAscii()
+            case _ => ""
+        }
+        if (rel == "") { return None }
+        let slot = _MtlTextureSlot()
+        let loader = TextureLoader(this.manager)
+        loader.setCrossOrigin(this.crossOrigin)
+        loader.setPath(this.baseUrl)
+        loader.load(rel, { res =>
+            match (res) {
+                case t: Texture => slot.texture = Some(t)
+                case _ => ()
+            }
+        }, { _ => () }, { e => slot.error = e })
+        if (slot.error != "") {
+            @LogError(["MTLLoader", "failed to load texture '" + rel + "': " + slot.error])
+        }
+        return slot.texture
+    }
+}
+
+/**
+ * @brief[zh-cn] MTL 贴图加载结果槽（lambda 不能捕获可变局部变量）
+ *
+ * @brief[en] MTL texture load result slot (lambdas cannot capture mutable locals)
+ */
+internal class _MtlTextureSlot {
+    public var texture: Option<Texture> = None
+    public var error: String = ""
+}
+
+// 读取 MTL 颜色（parse 阶段已把 Ka/Kd/Ks/Ke 规整为 Array<Float64>(3)）
+internal func _mtlColor(info: HashMap<String, Any>, key: String): Option<Color> {
+    let vOpt = info.get(key)
+    if (vOpt.isNone()) { return None }
+    match (vOpt.getOrThrow()) {
+        case arr: Array<Float64> =>
+            if (arr.size >= 3) { return Some(Color(arr[0], arr[1], arr[2])) }
+            if (arr.size == 1) { return Some(Color(arr[0], arr[0], arr[0])) }
+            return None
+        case _ => return None
+    }
+}
+
+// 读取 MTL 浮点值（parse 阶段非颜色指令以字符串保存）
+internal func _mtlFloat(info: HashMap<String, Any>, key: String, defaultVal: Float64): Float64 {
+    let vOpt = info.get(key)
+    if (vOpt.isNone()) { return defaultVal }
+    match (vOpt.getOrThrow()) {
+        case s: String => return _parseFloat(s)
+        case f: Float64 => return f
+        case i: Int64 => return Float64(i)
+        case _ => return defaultVal
+    }
+}
+
+// d 优先，其次 Tr（1 - Tr）
+internal func _mtlOpacity(info: HashMap<String, Any>): Float64 {
+    if (info.contains("d")) { return _mtlFloat(info, "d", 1.0) }
+    if (info.contains("tr")) { return 1.0 - _mtlFloat(info, "tr", 0.0) }
+    return 1.0
+}
+
+// 判断是否需要 MeshStandardMaterial：Phong 缺少贴图/自发光字段
+internal func _mtlNeedsStandard(info: HashMap<String, Any>, ke: Option<Color>): Bool {
+    if (ke.isSome()) { return true }
+    for (key in ["map_kd", "map_ka", "map_d", "map_ke", "map_bump", "bump", "norm"]) {
+        if (info.contains(key)) { return true }
+    }
+    return false
 }

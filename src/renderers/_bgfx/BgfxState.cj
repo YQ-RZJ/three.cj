@@ -33,7 +33,6 @@ protected package three.renderers._bgfx
 import three.utils.constants.*
 import three.core.math.*
 import three._vendor.bgfx4cj.bgfx.*
-import three.renderers.materials.Material
 import std.collection.*
 
 /**
@@ -187,19 +186,6 @@ public class DepthBuffer {
     }
 
     /**
-     * @brief[zh-cn] 设置深度测试
-     * @explain[zh-cn] bgfx 通过状态标志位控制，此处仅记录状态
-     * @param[zh-cn] depthTest 是否启用深度测试
-     *
-     * @brief[en] Set depth test
-     * @explain[en] bgfx controls via state flags, this only records the state
-     * @param[en] depthTest Whether to enable depth test
-     */
-    public func setTest(depthTest: Bool): Unit {
-        // bgfx 通过状态标志位控制，此处仅记录状态
-    }
-
-    /**
      * @brief[zh-cn] 设置深度掩码
      * @param[zh-cn] depthMask 深度掩码
      *
@@ -325,19 +311,6 @@ public class StencilBuffer {
      * @brief[en] Current stencil clear value
      */
     private var currentStencilClear: Option<Int64> = None
-
-    /**
-     * @brief[zh-cn] 设置模板测试
-     * @explain[zh-cn] bgfx 通过状态标志位控制
-     * @param[zh-cn] stencilTest 是否启用模板测试
-     *
-     * @brief[en] Set stencil test
-     * @explain[en] bgfx controls via state flags
-     * @param[en] stencilTest Whether to enable stencil test
-     */
-    public func setTest(stencilTest: Bool): Unit {
-        // bgfx 通过状态标志位控制，此处仅记录状态
-    }
 
     /**
      * @brief[zh-cn] 设置模板掩码
@@ -681,23 +654,6 @@ public class BgfxState {
     }
 
     /**
-     * @brief[zh-cn] 设置材质渲染状态
-     * @explain[zh-cn] 对照 WebGLState.setMaterial()
-     * @param[zh-cn] material 材质对象
-     * frontFaceCW 是否正面顺时针
-     *
-     * @brief[en] Set material render state
-     * @explain[en] 
-     * @param[en] material Material object
-     * frontFaceCW Whether front face is clockwise
-     */
-    public func setMaterial(material: Material, frontFaceCW: Bool): Unit {
-        // bgfx 中通过状态标志位组合设置
-        // 材质参数需要从 material 对象中读取
-        // 此处提供状态设置接口，具体材质参数由调用方在 draw 时传入
-    }
-
-    /**
      * @brief[zh-cn] 设置翻转面
      * @explain[zh-cn] 对照 WebGLState.setFlipSided()
      * @param[zh-cn] flipSided 是否翻转
@@ -799,15 +755,13 @@ public class BgfxState {
 
     /**
      * @brief[zh-cn] 设置裁剪测试区域
-     * @explain[zh-cn] bgfx 通过 bgfx_set_view_scissor_cj 设置
-     * @param[zh-cn] scissorTest 是否启用裁剪测试
+     * @explain[zh-cn] 由 BgfxRenderStates / bgfx_set_view_scissor_cj 在视图层统一设置，本类不再重复记录
      *
      * @brief[en] Set scissor test
-     * @explain[en] bgfx sets via bgfx_set_view_scissor_cj
-     * @param[en] scissorTest Whether to enable scissor test
+     * @explain[en] Applied at the view level via BgfxRenderStates / bgfx_set_view_scissor_cj; not tracked here
      */
     public func setScissorTest(scissorTest: Bool): Unit {
-        // bgfx 通过 bgfx_set_view_scissor_cj 设置
+        // 由 BgfxRenderStates 在视图层统一应用（唯一入口）
     }
 
     /**

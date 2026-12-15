@@ -29,6 +29,12 @@ public operator func ==(other: GfxOcclusionQueryHandle): Bool
 |---|---|---|
 |other|GfxOcclusionQueryHandle||
 
+### prop idx: UInt16
+```cj
+public prop idx: UInt16
+```
+资源索引（只读；跨模块 pass 的公开读取通道）
+
 ### prop isValid: Bool
 ```cj
 public prop isValid: Bool

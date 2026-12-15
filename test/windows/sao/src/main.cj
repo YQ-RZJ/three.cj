@@ -23,7 +23,6 @@ import three.utils.log.*
 import three.utils.log.macros.*
 import three.renderers.postprocessing.EffectComposer
 import three.renderers.postprocessing.RenderPass
-import three.renderers.postprocessing.SAOPass
 
 /**
  * v2 窗口子类：覆写生命周期回调。

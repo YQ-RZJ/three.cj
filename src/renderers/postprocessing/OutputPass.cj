@@ -23,7 +23,7 @@
  *
  * @file[zh-cn] BgfxOutputPass 输出 pass
  * @brief[zh-cn] 输出 pass —— 色调映射 + sRGB 色彩空间转换，pass 链最后一个上屏 pass
- * @explain[zh-cn] 用 OutputShader（含 7 种 ToneMapping + SRGB_TRANSFER）做色调映射 + sRGB 转换。
+ * @explain[zh-cn] 用 OutputShader（含 7 种内置 ToneMapping + CustomToneMapping + SRGB_TRANSFER）做色调映射 + sRGB 转换。
  *         toneMapping/exposure/sRGB 三个参数由用户显式传（ThreeRenderer 未暴露这些字段）。
  *         needsSwap=true（默认，作为最后一个 pass 时 composer 自动 renderToScreen=true）；
  *         renderToScreen=true 时调 bgfx_frame 上屏。
@@ -47,6 +47,9 @@ import three.renderers._gfx.*
 import three.utils.safe.IReleasable
 import three.renderers.ThreeRenderer
 import three.utils.constants.*
+import three.core.math.*
+import three.utils.log.*
+import three.utils.log.macros.*
 import three.utils.memory.AutoFreePtr
 import std.collection.*
 import three.profiler.*
@@ -80,6 +83,15 @@ public class OutputPass <: Pass & IReleasable {
      * @brief[en] Whether to perform sRGB OETF conversion (linear → sRGB), default true (convert to sRGB before presenting)
      */
     public var sRGB: Bool = true
+
+    /**
+     * @brief[zh-cn] 自定义色调映射参数（仅 toneMapping==CustomToneMapping 生效）
+     * @explain[zh-cn] x=曝光、y=对比度、z=饱和度、w=伽马。作为 uniform 上传，改动无需重编译。
+     *
+     * @brief[en] Custom tone mapping params (only effective when toneMapping==CustomToneMapping)
+     * @explain[en] x=exposure, y=contrast, z=saturation, w=gamma. Uploaded as a uniform, changes require no recompile.
+     */
+    public var customToneParams: Vector4 = Vector4(1.0, 1.0, 1.0, 1.0)
 
     /**
      * view id（250，高于全部上游后处理 pass 如 RenderTransitionPass 234..236 / BloomPass 237..239，
@@ -145,7 +157,7 @@ public class OutputPass <: Pass & IReleasable {
             } else if (this.toneMapping == NeutralToneMapping) {
                 toneDefine = "TONE_NEUTRAL"
             } else if (this.toneMapping == CustomToneMapping) {
-                toneDefine = "TONE_CUSTOM"   // OutputShader 未实现 Custom，占位
+                toneDefine = "TONE_CUSTOM"
             } else if (this.toneMapping == NoToneMapping) {
                 toneDefine = ""              // 无色调映射
             } else {
@@ -165,6 +177,20 @@ public class OutputPass <: Pass & IReleasable {
             } else {
                 sp.compile(extraDefines: defineStrs.toArray())
             }
+            // 编译失败回退：着色器变体不可用时不保留无效句柄，退回 NoToneMapping（仅保留 sRGB 分支）并记录日志
+            if (!sp.gfxProgramHandle.isValid && toneDefine.size > 0) {
+                @LogWarn(["output", "tone mapping variant '${toneDefine}' compile failed, fallback to NoToneMapping"])
+                let fallbackDefs = ArrayList<String>()
+                if (this.sRGB) {
+                    fallbackDefs.add("SRGB_TRANSFER")
+                }
+                if (fallbackDefs.size == 0) {
+                    sp.compile()
+                } else {
+                    sp.compile(extraDefines: fallbackDefs.toArray())
+                }
+            }
+            // 记录本次已尝试的变体（即使回退成功也不再逐帧重试失败变体）
             this._lastToneMapping = this.toneMapping
             this._lastSRGB = this.sRGB
             return Some(sp.gfxProgramHandle)
@@ -216,6 +242,13 @@ public class OutputPass <: Pass & IReleasable {
             // 句柄经 _cachedUniform 跨帧复用，标量走槽位 0 复用上传缓冲
             let uExp = this._cachedUniform("u_toneMappingExposure", GfxUniformType.Vec4)
             this._setScalarUniform(renderer, uExp, 0, exp)
+
+            // 自定义色调映射参数（仅 TONE_CUSTOM 变体声明该 uniform）
+            if (this.toneMapping == CustomToneMapping) {
+                let uCustom = this._cachedUniform("u_customToneParams", GfxUniformType.Vec4)
+                let cp = this.customToneParams
+                this._setVec4Uniform(renderer, uCustom, 0, cp.x, cp.y, cp.z, cp.w)
+            }
 
             this.submitQuad(viewId, prog)
             // 不在此调 present：frame 统一由 EffectComposer.render 末尾触发

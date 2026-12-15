@@ -553,6 +553,22 @@ Parameter:
 |---|---|---|
 |callback|(Object3D)->Unit||
 
+### func unprojectNdcToWorld\(Vector3\)
+```cj
+public open func unprojectNdcToWorld(ndc: Vector3): Option < Vector3 >
+```
+Unprojects NDC coordinates into world space (overridden by camera types only)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|ndc|Vector3|Normalized device coordinates (x, y, z)|
+
+Return: 
+
+- World-space point; None for non-camera objects
+
 ### func updateMatrixWorld\(Bool\)
 ```cj
 public open func updateMatrixWorld(force: Bool): Unit
@@ -614,6 +630,18 @@ public open mut prop customDepthMaterialJson: String
 public open mut prop customDistanceMaterialJson: String
 ```
 
+
+### prop isOrthographicCamera: Bool
+```cj
+public open prop isOrthographicCamera: Bool
+```
+Whether this is an orthographic camera (camera type flag)
+
+### prop isPerspectiveCamera: Bool
+```cj
+public open prop isPerspectiveCamera: Bool
+```
+Whether this is a perspective camera (camera type flag)
 
 ### prop userDataJson: String
 ```cj

@@ -3,7 +3,7 @@
 ```cj
 public class FontLoader <: Loader
 ```
-字体加载器，加载 JSON 格式的字体文件
+字体加载器（原始 JSON 字符串加载器）
 
 ### func init\(LoadingManager\)
 ```cj

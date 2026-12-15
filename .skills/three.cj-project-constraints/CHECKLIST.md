@@ -5,7 +5,11 @@
 ## 清单
 
 - [ ] **1. 注释规范**：代码变更如果涉及到对外 `public` 的代码（增、删、改），其注释是否遵守 `doc/references/zh-cn/注释书写标准.md` 文档？
-- [ ] **2. Lua 绑定同步**：代码变更如果涉及到对外 `public` 的代码（增、删、改），是否已同步（增、删、改）对应的 Lua 侧绑定：`src/script/prebind`、`src/script/prebind/LuaBindingFactory.cj`？
+- [ ] **2. Lua 绑定同步**：代码变更如果涉及到对外 `public` 的代码（增、删、改），是否已同步（增、删、改）对应的 Lua 侧绑定：`src/script/prebind`、`src/script/prebind/LuaBindingFactory.cj`？或是否同步处理`\resources\lua`处的Lua绑定？
+  - [ ] **命名空间对齐仓颉侧公开位置**：Lua 类表命名空间（`LuaClassBinder.defineClass(vm, "<ns>.<Type>")` 的第二参数、`LuaBindingFactory` 注册键、`test/lua` 调用路径）必须镜像该类型在仓颉侧 `public` 声明/导出所在的包路径，二者不一致即视为缺陷：
+    - 类型在包 `a.b` 内以 `public` 声明 → Lua 名为 `a.b.<类型名>`；
+    - 类型在 `protected package` 内定义、经某个包 `public import` 重导出 → 以**实际导出位置**命名（如根包 `t_fluid` / `t_efk` 重导出 → `t_fluid.<类型名>` / `t_efk.<类型名>`），不得沿用内部实现包路径；
+    - 禁止出现与仓颉侧公开位置不对齐的路径（如仓颉公开为 `three.*` 却注册为 `three.fluid.*`、或已扁平化到根包却仍注册为 `t_efk.core.*`）。
 - [ ] **3. 接口位置与重导出**：代码变更如果涉及到接口，接口是否位于合适的 `_interfaces` 目录内，并且在实际使用位置重导出（例如 `public import three.renderers._interfaces.IRenderer`）？
 - [ ] **4. 可见性声明**：根据代码对外的公开类型，是否使用了正确的可见性修饰？
   - [ ] 对模块外彻底公开的对外 API → `public` 声明

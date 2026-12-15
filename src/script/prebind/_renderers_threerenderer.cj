@@ -42,7 +42,7 @@
  *   getSize()（返回 [w, h]）/ setPixelRatio / getPixelRatio；
  * - 渲染统计：info（返回 three.renderers.common.Info 注册对象，与渲染器同一实例，实时反映
  *   calls / triangles / vertices / frame 及 render / compute / memory 子统计）；
- * - GPU 计算：compute(pipeline, bindings, x[, y, z, indirect, textures]) / readStorageBuffer(buffer)
+ * - GPU 计算：compute(pipeline, bindings, x[, y, z, indirect, textures, textures3D]) / readStorageBuffer(buffer)
  *   （Some → 字节数组，None → nil）/ isComputeSupported()；
  * - 渲染目标：setRenderTarget(renderTarget, cubeFace[, mipLevel]) /
  *   getRenderTarget()（返回 RenderTarget 或 nil）；
@@ -83,7 +83,7 @@
  * - render statistics: info (returns the registered three.renderers.common.Info object; it is the
  *   same instance as the renderer's, so calls / triangles / vertices / frame and the
  *   render / compute / memory sub-statistics are always current);
- * - GPU compute: compute(pipeline, bindings, x[, y, z, indirect, textures]) / readStorageBuffer(buffer)
+ * - GPU compute: compute(pipeline, bindings, x[, y, z, indirect, textures, textures3D]) / readStorageBuffer(buffer)
  *   (Some -> byte array, None -> nil) / isComputeSupported();
  * - render target: setRenderTarget(renderTarget, cubeFace[, mipLevel]) /
  *   getRenderTarget() (returns a RenderTarget or nil);
@@ -110,8 +110,8 @@ package three.script.prebind
 import three.renderers.{ThreeRenderer, DEFAULT_RENDERER_TYPE, CLEAR_COLOR, CLEAR_DEPTH, BGFX_ATTRIB_POSITION, 
     BGFX_UNIFORM_VEC4, BGFX_UNIFORM_MAT4}
 import three.renderers.cameras.Camera
-import three.renderers.common.{GfxRendererType, ComputePipeline, ComputeBinding, ComputeTextureBinding, StorageBuffer,
-    IndirectBuffer}
+import three.renderers.common.{GfxRendererType, ComputePipeline, ComputeBinding, ComputeTextureBinding,
+    ComputeTexture3DBinding, StorageBuffer, IndirectBuffer}
 import three.renderers.rendertarget.RenderTarget
 import three.scene.scenegraph.Scene
 import three.core.math.Color
@@ -283,14 +283,17 @@ public func installThreeRenderer(vm: LuaVM): Unit {
             } else {
                 None
             }
-            // 第 7 个参数为可选计算图像绑定数组（nil / 缺省表示不绑定存储纹理）
+            // 第 7 个参数为可选计算图像绑定数组（nil / 缺省表示不绑定 2D 存储纹理）
             let textures = prebindObjList<ComputeTextureBinding>(vm, args, 6)
+            // 第 8 个参数为可选 3D 计算图像绑定数组（nil / 缺省表示不绑定 3D 存储纹理）
+            let textures3D = prebindObjList<ComputeTexture3DBinding>(vm, args, 7)
             [LuaValue.of(
                 ref
                     .cast<ThreeRenderer>()
                     .compute(prebindAs<ComputePipeline>(args, 0), prebindObjList<ComputeBinding>(vm, args, 1).toArray(),
                         prebindInt(args, 2), y: prebindInt(args, 3, default: 1),
-                        z: prebindInt(args, 4, default: 1), indirect: indirect, textures: textures.toArray()))]
+                        z: prebindInt(args, 4, default: 1), indirect: indirect, textures: textures.toArray(),
+                        textures3D: textures3D.toArray()))]
     }
     b.method("readStorageBuffer") {
         ref, args => match (ref.cast<ThreeRenderer>().readStorageBuffer(prebindAs<StorageBuffer>(args, 0))) {

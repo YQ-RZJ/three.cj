@@ -27,7 +27,7 @@
  * 成员安装函数
  * @explain[zh-cn] 构造 new(scene, camera[, clearColor[, clearAlpha]])，绑定 scene / camera /
  * sampleLevel / unbiased / clearColor（UInt32）/ clearAlpha 属性、常量 SSAA_VIEW_ACCUM
- * （按函数取值）与只读 releasable；导出 _prebindPpSSAARenderPassMembers 供 TAARenderPass 复用
+ * （按函数取值）与只读 releasable；导出 _prebindPpSSAARenderPassMembers 供后续子类绑定复用
  * （内部先安装 Pass 基类成员）。
  * 使用前提：内部 sampleRT 的创建/销毁与多 jitter 样本累加都触达 bgfx，必须由引擎完成 bgfx
  * 初始化后才会真正执行。构造与属性读写可安全调用。
@@ -42,7 +42,7 @@
  * @explain[en] Constructor new(scene, camera[, clearColor[, clearAlpha]]); binds the scene / camera /
  * sampleLevel / unbiased / clearColor (UInt32) / clearAlpha properties, the SSAA_VIEW_ACCUM constant
  * (read as a function) and the read-only releasable; exports _prebindPpSSAARenderPassMembers for
- * TAARenderPass (it installs the Pass base members first).
+ * TAARenderPass-style subclass bindings (it installs the Pass base members first).
  * Precondition: creation/destruction of the internal sampleRT and the multi-jitter accumulation
  * reach bgfx and only take effect after bgfx initialization. Construction and property access are
  * safe.
@@ -62,13 +62,13 @@ import three.script.binding.*
 /**
  * @brief[zh-cn] 为绑定器安装 SSAARenderPass 的成员（构造除外）
  * @explain[zh-cn] 先调用 _prebindPpPassMembers 安装 Pass 基类成员，再补充超采样参数。
- * TAARenderPass 的绑定复用本函数（Lua 类表没有继承）。
+ * 后续子类绑定可复用本函数（Lua 类表没有继承）。
  * @param[zh-cn] b 目标类绑定器
  * @param[zh-cn] vm 目标虚拟机（Lua 表参数需经此读取）
  *
  * @brief[en] Installs the SSAARenderPass members (except the constructor) on a binder
  * @explain[en] Calls _prebindPpPassMembers first for the Pass base members, then adds the
- * supersampling parameters. The TAARenderPass binding reuses this function (Lua class tables have no
+ * supersampling parameters. Future subclass bindings reuse this function (Lua class tables have no
  * inheritance).
  * @param[en] b The target class binder
  * @param[en] vm The target virtual machine (needed to read Lua table arguments)

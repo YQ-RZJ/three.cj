@@ -154,6 +154,16 @@ internal func prebindInstallObject3DMembers(b: LuaClassBinder, vm: LuaVM): Unit 
         setter: Some({ref, v => ref.cast<Object3D>().cullVisible = v.boolValue()}))
     b.property("worldBoundingSphereDirty",
         getter: Some({ref => LuaValue.of(ref.cast<Object3D>().worldBoundingSphereDirty)}))
+    // ===== 相机类型标志 / NDC 反投影（引擎新增公共 API）=====
+    b.property("isPerspectiveCamera", getter: Some({ref => LuaValue.of(ref.cast<Object3D>().isPerspectiveCamera)}))
+    b.property("isOrthographicCamera", getter: Some({ref => LuaValue.of(ref.cast<Object3D>().isOrthographicCamera)}))
+    b.method("unprojectNdcToWorld") {
+        ref, args =>
+            match (ref.cast<Object3D>().unprojectNdcToWorld(prebindAs<Vector3>(args, 0))) {
+                case Some(v) => [prebindRegister(v, "three.core.math.Vector3")]
+                case None => [LuaValue.Nil]
+            }
+    }
     b.property("renderOrder", getter: Some({ref => LuaValue.of(ref.cast<Object3D>().renderOrder)}),
         setter: Some({ref, v => ref.cast<Object3D>().renderOrder = v.numberValue()}))
     // ===== 图层 =====

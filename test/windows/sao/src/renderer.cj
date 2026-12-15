@@ -33,7 +33,6 @@ import three.renderers.ThreeRenderer
 import three.window.MouseButton
 import three.renderers.postprocessing.EffectComposer
 import three.renderers.postprocessing.RenderPass
-import three.renderers.postprocessing.SAOPass
 
 /// 球体数量（对齐官方 InstancedMesh count = 120）
 public let SPHERE_COUNT: Int64 = 120

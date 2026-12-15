@@ -68,12 +68,12 @@ import three._vendor.fastjson.stream.*
  * 使用示例：
  * ```
  * let geom = BufferGeometry()
- * let positions = BufferAttribute([
+ * let positions: Array<Float64> = [
  * -1.0, -1.0, 0.0,
  * 1.0, -1.0, 0.0,
  * 0.0,  1.0, 0.0
- * ], 3)
- * geom.setAttribute("position", positions)
+ * ]
+ * geom.setAttribute("position", BufferAttribute(positions, 3))
  * geom.computeVertexNormals()
  * geom.computeBoundingSphere()
  * ```
@@ -83,12 +83,12 @@ import three._vendor.fastjson.stream.*
  * Usage example:
  * ```
  * let geom = BufferGeometry()
- * let positions = BufferAttribute([
+ * let positions: Array<Float64> = [
  * -1.0, -1.0, 0.0,
  * 1.0, -1.0, 0.0,
  * 0.0,  1.0, 0.0
- * ], 3)
- * geom.setAttribute("position", positions)
+ * ]
+ * geom.setAttribute("position", BufferAttribute(positions, 3))
  * geom.computeVertexNormals()
  * geom.computeBoundingSphere()
  * ```

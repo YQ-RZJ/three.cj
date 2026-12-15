@@ -15,5 +15,9 @@ main(): Int64 {
     testPackage.registerSuite({ => ShapeUtilsTest().asTestSuite() })
     testPackage.registerSuite({ => CurvePathTest().asTestSuite() })
     testPackage.registerSuite({ => ShapeTest().asTestSuite() })
+    testPackage.registerSuite({ => ExtrudeGeometryTest().asTestSuite() })
+    testPackage.registerSuite({ => DataMapTest().asTestSuite() })
+    testPackage.registerSuite({ => XRControllerTest().asTestSuite() })
+    testPackage.registerSuite({ => PostProcessingTest().asTestSuite() })
     return entryMain(testPackage)
 }

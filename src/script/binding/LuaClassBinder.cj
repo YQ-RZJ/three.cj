@@ -671,28 +671,29 @@ public class LuaClassBinder {
     }
 
     /**
-     * @brief[zh-cn] 构建 three.<pkg...>.<Class> 命名空间表
-     * @explain[zh-cn] name 形如 "three.core.math.Vector3"：确保 global.three 存在，
-     * 从第二个分段起逐级创建包表（跳过首段 "three"），最后一段为类表并留在栈顶。
+     * @brief[zh-cn] 构建 <root>.<pkg...>.<Class> 命名空间表
+     * @explain[zh-cn] name 形如 "three.core.math.Vector3"：以首段作为根全局名（如 `three`、`t_fluid`、
+     * `t_efk`），确保对应 global 根表存在，再从第二个分段起逐级创建包表，最后一段为类表并留在栈顶。
      * @return[zh-cn] 成功返回 true（类表在栈顶）；失败返回 false（已清栈）
      */
     private static func _buildNamespaceTable(L: CPointer<Unit>, name: String): Bool {
         let parts = name.split(".")
         if (parts.size < 2) { return false }
 
-        // 确保 global.three 存在（栈底元素 = global.three）
-        let cs3a = _cjStr("three")
-        lua_getfield_cj(L, LUA_GLOBALSINDEX, cs3a)
-        _cjFree(cs3a)
+        // 根命名空间取 name 首段（如 "three" / "t_fluid" / "t_efk"），确保 global.<root> 存在（栈底元素 = 该根表）
+        let root = parts[0]
+        let csRoot = _cjStr(root)
+        lua_getfield_cj(L, LUA_GLOBALSINDEX, csRoot)
+        _cjFree(csRoot)
         if (lua_type_cj(L, -1) != LUA_TTABLE) {
             lua_settop_cj(L, 0)
             lua_createtable_cj(L, 0, 8)
-            let cs3b = _cjStr("three")
-            lua_setfield_cj(L, LUA_GLOBALSINDEX, cs3b)
-            _cjFree(cs3b)
-            let cs3c = _cjStr("three")
-            lua_getfield_cj(L, LUA_GLOBALSINDEX, cs3c)
-            _cjFree(cs3c)
+            let csRootSet = _cjStr(root)
+            lua_setfield_cj(L, LUA_GLOBALSINDEX, csRootSet)
+            _cjFree(csRootSet)
+            let csRootGet = _cjStr(root)
+            lua_getfield_cj(L, LUA_GLOBALSINDEX, csRootGet)
+            _cjFree(csRootGet)
         }
         let n = parts.size
         for (i in 1..n) {

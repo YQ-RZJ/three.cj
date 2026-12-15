@@ -249,6 +249,20 @@ public init(array: Array < Float64 >, itemSize: Int64, normalized!: Bool = false
 |itemSize|Int64||
 |normalized|Bool||
 
+### func init\(Array<Float32>,Int64,Bool\)
+```cj
+public init(arrayF32: Array < Float32 >, itemSize: Int64, normalized!: Bool = false)
+```
+以 Float32 数组构造缓冲区属性（原生 Float32 路径）
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|arrayF32|Array<Float32>|Float32 属性数据|
+|itemSize|Int64|每个顶点的数据项数量|
+|normalized|Bool|是否归一化，默认为 false|
+
 ### func markNeedsUpdate\(\)
 ```cj
 public func markNeedsUpdate(): Unit
@@ -468,6 +482,12 @@ public func transformDirection(m: Matrix4): BufferAttribute
 public mut prop count: Int64
 ```
 
+
+### var arrayF32
+```cj
+public var arrayF32:?Array < Float32 >
+```
+可选的 Float32 数据数组
 
 ### var array
 ```cj

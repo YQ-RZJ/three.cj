@@ -806,10 +806,26 @@ public struct GfxCapsSummary {
     public let maxViews: UInt32
     /** 是否支持计算着色器（compute） */
     public let computeSupported: Bool
+    /**
+     * 是否支持计算着色器内的原子操作
+     * @explain 语义为「typed UAV / storage 原子（单通道 u32/i32/f32）」可用：
+     *          需要 compute 支持，且后端为 D3D11/D3D12/Metal/Vulkan/WebGPU。
+     *          bgfx 能力位无独立 atomic 标志，故按后端能力族推导（Noop/GL/GLES/主机 API 保守判 false）。
+     */
+    public let atomicSupported: Bool
+    /**
+     * 是否支持 3D 纹理（创建与采样）
+     * @explain bgfx 能力位无独立 3D 纹理标志；所有非 Noop 后端均支持 3D 纹理。
+     *          若要以 compute 写 3D 纹理，还需 computeSupported 与 CAPS_IMAGE_RW。
+     */
+    public let texture3DSupported: Bool
+    /** 最大计算绑定槽位数（Caps.limits.maxComputeBindings） */
+    public let maxComputeBindings: UInt32
 
     public init(rendererType: GfxRendererType, vendorId!: UInt16 = 0u16, deviceId!: UInt16 = 0u16,
         supported!: UInt64 = 0u64, originBottomLeft!: Bool = false, maxTextureSize!: UInt32 = 0u32,
-        maxViews!: UInt32 = 0u32, computeSupported!: Bool = false) {
+        maxViews!: UInt32 = 0u32, computeSupported!: Bool = false, atomicSupported!: Bool = false,
+        texture3DSupported!: Bool = false, maxComputeBindings!: UInt32 = 0u32) {
         this.rendererType = rendererType
         this.vendorId = vendorId
         this.deviceId = deviceId
@@ -818,6 +834,9 @@ public struct GfxCapsSummary {
         this.maxTextureSize = maxTextureSize
         this.maxViews = maxViews
         this.computeSupported = computeSupported
+        this.atomicSupported = atomicSupported
+        this.texture3DSupported = texture3DSupported
+        this.maxComputeBindings = maxComputeBindings
     }
 }
 
@@ -854,95 +873,3 @@ public struct GfxStatsSummary {
     }
 }
 
-/**
- * 后端纹理格式数值 → Gfx 纹理格式（值域 = 引擎实际使用的格式成员）。
- * 供 EngineRenderTarget 等资源对象把 public 构造器收到的后端格式数值
- * 翻译回抽象层枚举。
- */
-protected func gfxFormat(v: UInt32): GfxTextureFormat {
-    match (v) {
-        case 0u32 => GfxTextureFormat.BC1
-        case 1u32 => GfxTextureFormat.BC2
-        case 2u32 => GfxTextureFormat.BC3
-        case 3u32 => GfxTextureFormat.BC4
-        case 5u32 => GfxTextureFormat.BC5
-        case 7u32 => GfxTextureFormat.BC6H
-        case 9u32 => GfxTextureFormat.BC7
-        case 10u32 => GfxTextureFormat.ETC1
-        case 11u32 => GfxTextureFormat.ETC2
-        case 12u32 => GfxTextureFormat.ETC2A
-        case 27u32 => GfxTextureFormat.ASTC4X4
-        case 28u32 => GfxTextureFormat.ASTC5X4
-        case 29u32 => GfxTextureFormat.ASTC5X5
-        case 30u32 => GfxTextureFormat.ASTC6X5
-        case 31u32 => GfxTextureFormat.ASTC6X6
-        case 32u32 => GfxTextureFormat.ASTC8X5
-        case 33u32 => GfxTextureFormat.ASTC8X6
-        case 34u32 => GfxTextureFormat.ASTC8X8
-        case 35u32 => GfxTextureFormat.ASTC10X5
-        case 36u32 => GfxTextureFormat.ASTC10X6
-        case 37u32 => GfxTextureFormat.ASTC10X8
-        case 38u32 => GfxTextureFormat.ASTC10X10
-        case 39u32 => GfxTextureFormat.ASTC12X10
-        case 40u32 => GfxTextureFormat.ASTC12X12
-        case 43u32 => GfxTextureFormat.A8
-        case 44u32 => GfxTextureFormat.R8
-        case 48u32 => GfxTextureFormat.R16
-        case 49u32 => GfxTextureFormat.R16I
-        case 51u32 => GfxTextureFormat.R16F
-        case 56u32 => GfxTextureFormat.RG8
-        case 63u32 => GfxTextureFormat.RG16F
-        case 65u32 => GfxTextureFormat.RG32I
-        case 72u32 => GfxTextureFormat.RGB9E5F
-        case 74u32 => GfxTextureFormat.RGBA8
-        case 81u32 => GfxTextureFormat.RGBA16F
-        case 83u32 => GfxTextureFormat.RGBA32I
-        case 85u32 => GfxTextureFormat.RGBA32F
-        case 94u32 => GfxTextureFormat.RG11B10F
-        case 97u32 => GfxTextureFormat.D24
-        case 98u32 => GfxTextureFormat.D24S8
-        case 99u32 => GfxTextureFormat.D32
-        case 102u32 => GfxTextureFormat.D32F
-        case _ => GfxTextureFormat.RGBA8
-    }
-}
-
-/**
- * @brief[zh-cn] 构建 GPU blend state 值（纯函数，无后端状态）
- * @explain[zh-cn] 对照 bgfx defines.h：
- * BGFX_STATE_BLEND_FUNC_SEPARATE(srcRGB, dstRGB, srcA, dstA) =
- * ((srcRGB | (dstRGB << 4))) | (((srcA | (dstA << 4))) << 8)
- * BGFX_STATE_BLEND_FUNC(src, dst) = FUNC_SEPARATE(src, dst, src, dst)
- * BGFX_STATE_BLEND_ALPHA = FUNC(SRC_ALPHA=0x5000, INV_SRC_ALPHA=0x6000) = 0x6565000
- * 注意：不能直接 OR 三个 BLEND_* 常量 —— 那会把 src/dst factor 合并成单一 factor
- * （0x7000），导致 alpha blend 完全失效（渲染为不透明）。
- * 原位于 bgfx 包 BgfxBackend.makeBlendFunc，因是纯位组合、无后端状态，
- * 迁入 gfx 抽象层供 postprocessing 等包直接取用。
- *
- * @param[zh-cn] srcFactor 源因子（STATE_BLEND_* 常量，已 <<12）
- * @param[zh-cn] dstFactor 目标因子（STATE_BLEND_* 常量，已 <<12）
- * @return[zh-cn] 完整的 blend state 值
- *
- * @brief[en] Builds a GPU blend state value (pure function, no backend state)
- * @explain[en] Mirrors bgfx defines.h:
- * BGFX_STATE_BLEND_FUNC_SEPARATE(srcRGB, dstRGB, srcA, dstA) =
- * ((srcRGB | (dstRGB << 4))) | (((srcA | (dstA << 4))) << 8)
- * BGFX_STATE_BLEND_FUNC(src, dst) = FUNC_SEPARATE(src, dst, src, dst)
- * BGFX_STATE_BLEND_ALPHA = FUNC(SRC_ALPHA=0x5000, INV_SRC_ALPHA=0x6000) = 0x6565000
- * Note: do not directly OR the three BLEND_* constants — that would collapse the
- * src/dst factors into a single factor (0x7000), making alpha blend fail completely
- * (rendered opaque).
- * Originally BgfxBackend.makeBlendFunc in the bgfx package; since it is pure bit
- * composition without backend state, it is moved into the gfx abstraction layer so
- * packages such as postprocessing can use it directly.
- *
- * @param[en] srcFactor Source factor (STATE_BLEND_* constant, already <<12)
- * @param[en] dstFactor Destination factor (STATE_BLEND_* constant, already <<12)
- * @return[en] Complete blend state value
- */
-protected func gfxBlendFunc(srcFactor: UInt64, dstFactor: UInt64): UInt64 {
-    // BGFX_STATE_BLEND_FUNC_SEPARATE(src, dst, src, dst)
-    let rgbPart = srcFactor | (dstFactor << 4u64)
-    let alphaPart = rgbPart << 8u64
-    return rgbPart | alphaPart
-}

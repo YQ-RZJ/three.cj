@@ -1534,6 +1534,29 @@ main(): Int64 {
     }
     println("")
 
+    // ---------- 9w2. renderers.textures.TextureUtils：mip 链装配工具 ----------
+    println("[9w2] TextureUtils mip 链装配：collectMipLevelBytes / fullMipChainLength / concatMipLevelBytes")
+    let r9w2 = runLua(vm, "renderers.textures.mipchain",
+        "local T = three.renderers.textures; " +
+        "local tex = T.Texture.new({1, 2, 3, 4}, 2, 2); " +
+        "local levels = T.TextureUtils.collectMipLevelBytes(tex); " +
+        "local levelCount = #levels; local levelLen = #levels[1]; " +
+        "local chain = T.TextureUtils.fullMipChainLength(4, 4); " +
+        "local chain2 = T.TextureUtils.fullMipChainLength(8, 4); " +
+        "local merged = T.TextureUtils.concatMipLevelBytes({{1, 2}, {3}}, 2); " +
+        "local mergedLen = #merged; local mergedTail = merged[3]; " +
+        "return levelCount, levelLen, chain, chain2, mergedLen, mergedTail")
+    check("TextureUtils mip 工具返回有效（6 个值）", r9w2.size == 6)
+    if (r9w2.size >= 6) {
+        check("collectMipLevelBytes 层数 = 1", r9w2[0].intValue() == 1)
+        check("collectMipLevelBytes 基级长度 = 4", r9w2[1].intValue() == 4)
+        check("fullMipChainLength(4,4) = 3", r9w2[2].intValue() == 3)
+        check("fullMipChainLength(8,4) = 4", r9w2[3].intValue() == 4)
+        check("concatMipLevelBytes 长度 = 3", r9w2[4].intValue() == 3)
+        check("concatMipLevelBytes 末位 = 3", r9w2[5].intValue() == 3)
+    }
+    println("")
+
     // ---------- 9x. renderers.geometry：BufferGeometry / 图元几何 / 曲线 / Shape ----------
     println("[9x] renderers.geometry：BufferGeometry / 图元几何 / 曲线 / Shape / Tube")
     let r9x = runLua(vm, "renderers.geometry",
@@ -1760,6 +1783,12 @@ main(): Int64 {
         "local filmW = persp:getFilmWidth(); " +
         "local ortho = C.OrthographicCamera.new(-2, 2, 3, -3, 0.1, 100); " +
         "local oLeft = ortho.left; local oRight = ortho.right; " +
+        "local camFlags = cam.isPerspectiveCamera == false and cam.isOrthographicCamera == false " +
+        "and persp.isPerspectiveCamera == true and persp.isOrthographicCamera == false " +
+        "and ortho.isOrthographicCamera == true and ortho.isPerspectiveCamera == false; " +
+        "persp:updateProjectionMatrix(); local un = persp:unprojectNdcToWorld(M.Vector3.new(0, 0, 0.5)); " +
+        "local o3 = three.scene.objects.Object3D.new(); " +
+        "local unOk = un ~= nil and o3:unprojectNdcToWorld(M.Vector3.new(0, 0, 0.5)) == nil; " +
         "local view = C.CameraView.new(true, 2, 2, 0, 0, 1, 1); " +
         "local vEnabled = view.enabled; local vWidth = view.width; " +
         "local vClone = view:clone(); local vcWidth = vClone.width; " +
@@ -1767,9 +1796,9 @@ main(): Int64 {
         "local cube = C.CubeCamera.new(); cube.activeMipmapLevel = 3; local mip = cube.activeMipmapLevel; " +
         "local arr = C.ArrayCamera.new({persp}); arr.isMultiViewCamera = true; local multi = arr.isMultiViewCamera; " +
         "return camNear, camFar, camX, pFov, pAspect, pZoom, effFov, focal, filmW, " +
-        "oLeft, oRight, vEnabled, vWidth, vcWidth, sep, mip, multi")
-    check("renderers.cameras 返回有效（17 个值）", r9B.size == 17)
-    if (r9B.size >= 17) {
+        "oLeft, oRight, vEnabled, vWidth, vcWidth, sep, mip, multi, camFlags, unOk")
+    check("renderers.cameras 返回有效（19 个值）", r9B.size == 19)
+    if (r9B.size >= 19) {
         checkEq("Camera(0.5,500).near = 0.5", r9B[0].numberValue(), 0.5)
         checkEq("Camera(0.5,500).far = 500", r9B[1].numberValue(), 500.0)
         checkEq("Camera 继承 Object3D.position.x = 1", r9B[2].numberValue(), 1.0)
@@ -1787,6 +1816,8 @@ main(): Int64 {
         checkEq("StereoCamera.eyeSep = 0.1", r9B[14].numberValue(), 0.1)
         check("CubeCamera.activeMipmapLevel = 3", r9B[15].intValue() == 3)
         check("ArrayCamera.isMultiViewCamera = true", r9B[16].boolValue())
+        check("相机类型标志（persp/ortho/base）正确", r9B[17].boolValue())
+        check("unprojectNdcToWorld：相机返回点、非相机返回 nil", r9B[18].boolValue())
     }
     println("")
 
@@ -2009,8 +2040,9 @@ main(): Int64 {
         "local inv = G.GfxTextureHandle.INVALID(); " +
         "local ad = G.GfxAttributeDesc.new(0, 3, 6); " +
         "local adOk = ad.attrib == 0 and ad.num == 3 and ad.attribType == 6; " +
-        "local cs = G.GfxCapsSummary.new(2, 16, 32, 0, true, 8192, 16); " +
-        "local csOk = cs.rendererType == 2 and cs.maxTextureSize == 8192 and cs.maxViews == 16; " +
+        "local cs = G.GfxCapsSummary.new(2, 16, 32, 0, true, 8192, 16, true, true, true, 8); " +
+        "local csOk = cs.rendererType == 2 and cs.maxTextureSize == 8192 and cs.maxViews == 16 " +
+        "and cs.atomicSupported == true and cs.texture3DSupported == true and cs.maxComputeBindings == 8; " +
         "local prog = R.ThreeRenderer.makeShaderProgram('t', '', ''); " +
         "local progOk = prog ~= nil; " +
         "prog:resetHandles(); local ph = prog.gfxProgramHandle; " +
@@ -2076,7 +2108,7 @@ main(): Int64 {
         check("XRReferenceSpaceType 声明顺序取值正确", r9I[1].boolValue())
         check("XRManager 初始未呈现", !r9I[2].boolValue())
         check("setReferenceSpaceType(Local) 后读回 1", r9I[3].boolValue())
-        check("requestSession 后正在呈现", r9I[4].boolValue())
+        check("requestSession 无 XR 运行时保持未呈现", !r9I[4].boolValue())
         check("getCamera 返回 ArrayCamera", r9I[5].boolValue())
         check("getController(0).spaceType = 'targetRay'", r9I[6].boolValue())
         check("XRControllerSpace 位姿属性可读写", r9I[7].boolValue())
@@ -2418,7 +2450,8 @@ main(): Int64 {
         "local rd = R.ThreeRenderer.new(); " +
         "local apiOk = type(rd.compute) == 'function' and type(rd.readStorageBuffer) == 'function' " +
         "and type(rd.isComputeSupported) == 'function'; " +
-        "local caps = C.GfxCapsSummary.new(0); local capsDefault = caps.computeSupported == false; " +
+        "local caps = C.GfxCapsSummary.new(0); local capsDefault = caps.computeSupported == false " +
+        "and caps.atomicSupported == false and caps.texture3DSupported == false and caps.maxComputeBindings == 0; " +
         "local caps2 = C.GfxCapsSummary.new(0, 0, 0, 0, false, 0, 0, true); " +
         "local capsTrue = caps2.computeSupported == true; " +
         "local released = sb:release(); " +

@@ -53,6 +53,7 @@
 package three.renderers.postprocessing
 
 import three.utils.safe.IReleasable
+import three.renderers.preprocessing.PassUtils
 import three.utils.memory.PtrArray
 import three.renderers.ThreeRenderer
 import three.renderers._gfx.*
@@ -139,7 +140,7 @@ public class FullScreenQuad <: IReleasable {
             -1.0,  1.0, 0.0,  0.0, 0.0
         ]
         let mem = PtrArray<UInt8>(Int64(vertsF64.size * 4))
-        _writeFloatsToBytes(mem, vertsF64, Int64(vertsF64.size))
+        PassUtils.writeFloatsToBytes(mem, vertsF64, Int64(vertsF64.size))
 
         // layout：position(3) + texcoord0(2)，经后端声明式布局接口创建句柄
         let layout = renderer.backend.createVertexLayout(this._getQuadLayoutAttrs())
@@ -150,7 +151,7 @@ public class FullScreenQuad <: IReleasable {
         // 6 索引：两个三角形 (0,1,2) 和 (0,2,3)
         let indices: Array<UInt16> = [0u16, 1u16, 2u16, 0u16, 2u16, 3u16]
         let idxBuf = PtrArray<UInt8>(Int64(indices.size * 2))
-        _writeUInt16Bytes(idxBuf, indices, Int64(indices.size))
+        PassUtils.writeUInt16Bytes(idxBuf, indices, Int64(indices.size))
         this._quadIB = Some(renderer.backend.createIndexBuffer(idxBuf, 0u16))
     }
 

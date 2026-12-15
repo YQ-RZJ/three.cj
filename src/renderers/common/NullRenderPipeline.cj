@@ -41,6 +41,7 @@ package three.renderers.common
 import three.renderers._gfx.*
 import three.renderers._interfaces.IGfxEncoder
 import three.renderers._interfaces.*
+import three.core._interfaces.IBackground
 import three.scene.scenegraph.Scene
 import three.utils.memory.PtrArray
 import three.utils.memory.VoidPtr
@@ -75,6 +76,10 @@ internal class NullRenderPipeline <: IRenderPipeline {
     }
 
     public func blitShadowMap(mainViewId: UInt16): Unit {
+    }
+
+    public func renderBackground(bg: Option<IBackground>, viewId: UInt16,
+        view: Array<Float64>, proj: Array<Float64>, width: UInt16, height: UInt16): Unit {
     }
 
     public func setViewPrePassTexture(viewId: UInt16, samplerName: String, stage: UInt8,

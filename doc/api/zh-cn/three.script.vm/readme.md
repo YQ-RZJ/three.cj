@@ -25,8 +25,8 @@
 ### 异常
 |  名称   | 描述  |
 |  ----  | ----  |
-|[LuaError](./异常/LuaError.md#class-luaerror)|Lua 脚本执行异常|
 |[LuaReentryLimitError](./异常/LuaReentryLimitError.md#class-luareentrylimiterror)|Lua 回调重入深度超限异常|
+|[LuaError](./异常/LuaError.md#class-luaerror)|Lua 脚本执行异常|
 
 
 ## 案例

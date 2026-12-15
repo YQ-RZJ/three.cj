@@ -49,6 +49,7 @@ package three.script.prebind
 
 import three.renderers.postprocessing.*
 import three.utils.constants.ACESFilmicToneMapping
+import three.core.math.Vector4
 import three.script.vm.*
 import three.script.binding.*
 
@@ -75,5 +76,10 @@ public func installOutputPass(vm: LuaVM): Unit {
         setter: Some({ref, v => ref.cast<OutputPass>().exposure = v.numberValue()}))
     b.property("sRGB", getter: Some({ref => LuaValue.of(ref.cast<OutputPass>().sRGB)}),
         setter: Some({ref, v => ref.cast<OutputPass>().sRGB = v.boolValue()}))
+    b.property("customToneParams", getter: Some({
+        ref => prebindRegister(ref.cast<OutputPass>().customToneParams, "three.core.math.Vector4")
+    }), setter: Some({
+        ref, v => ref.cast<OutputPass>().customToneParams = prebindAsValue<Vector4>(v)
+    }))
     b.install(vm)
 }

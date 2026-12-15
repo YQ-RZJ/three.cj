@@ -25,6 +25,7 @@
 |[PointsMaterial](./Class/PointsMaterial.md#class-pointsmaterial)|Points material, used for point cloud renderers, supporting point size and distance attenuation|
 |[RawShaderMaterial](./Class/RawShaderMaterial.md#class-rawshadermaterial)|Raw shader material, extending ShaderMaterial without injecting built-in uniforms|
 |[ReflectorMaterial](./Class/ReflectorMaterial.md#class-reflectormaterial)|Reflector material, dedicated to GroundReflector|
+|[SamplerBinding](./Class/SamplerBinding.md#class-samplerbinding)|Custom shader texture binding|
 |[ShaderMaterial](./Class/ShaderMaterial.md#class-shadermaterial)|Custom shader material, allowing custom vertex/fragment shader source code|
 |[ShadowBlitMaterial](./Class/ShadowBlitMaterial.md#class-shadowblitmaterial)|Shadow map fullscreen blit material, samples shadowMap with fullscreen quad|
 |[ShadowFrustumMaterial](./Class/ShadowFrustumMaterial.md#class-shadowfrustummaterial)|Shadow camera frustum visualization material|

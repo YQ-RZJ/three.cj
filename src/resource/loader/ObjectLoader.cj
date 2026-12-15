@@ -44,7 +44,6 @@ import three.renderers.geometry.CylinderGeometry
 import three.renderers.geometry.DodecahedronGeometry
 import three.renderers.geometry.EdgesGeometry
 import three.renderers.geometry.ExtrudeGeometry
-import three.renderers.common.Geometries
 import three.renderers.geometry.IcosahedronGeometry
 import three.renderers.geometry.InstancedBufferGeometry
 import three.renderers.geometry.LatheGeometry
@@ -819,9 +818,8 @@ public open class ObjectLoader <: Loader {
         try {
             let reader = JsonStreamReader(ByteBuffer(jsonStr.toArray()))
             return JsonUtil.streamFromJsonForHashMapAny(reader)
-        } catch (_: Exception) {
-            // 解析失败时返回空 HashMap
-            return HashMap<String, Any>()
+        } catch (e: Exception) {
+            throw Exception("ObjectLoader: invalid JSON: " + e.message)
         }
     }
 }

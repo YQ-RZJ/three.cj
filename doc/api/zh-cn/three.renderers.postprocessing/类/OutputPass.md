@@ -40,6 +40,12 @@ public override func render(renderer: ThreeRenderer, writeBuffer: GfxFrameBuffer
 |readBuffer|GfxFrameBufferHandle|读 buffer（待转换的线性 HDR 颜色）|
 |deltaTime|Float64|帧间隔|
 
+### var customToneParams
+```cj
+public var customToneParams: Vector4 = Vector4(1.0, 1.0, 1.0, 1.0)
+```
+自定义色调映射参数（仅 toneMapping==CustomToneMapping 生效）
+
 ### var exposure
 ```cj
 public var exposure: Float64 = 1.0

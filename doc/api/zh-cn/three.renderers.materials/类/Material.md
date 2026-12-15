@@ -97,17 +97,35 @@ public var alphaToCoverage: Bool
 ```
 是否启用alpha-to-coverage，默认false
 
+### var blendDstAlpha
+```cj
+public var blendDstAlpha: Option < Int64 >
+```
+Alpha通道目标混合因子，None表示跟随blendDst
+
 ### var blendDst
 ```cj
 public var blendDst: Int64
 ```
 目标颜色混合因子，默认OneMinusSrcAlphaFactor
 
+### var blendEquationAlpha
+```cj
+public var blendEquationAlpha: Option < Int64 >
+```
+Alpha通道混合方程，None表示跟随blendEquation
+
 ### var blendEquation
 ```cj
 public var blendEquation: Int64
 ```
 混合方程，默认AddEquation
+
+### var blendSrcAlpha
+```cj
+public var blendSrcAlpha: Option < Int64 >
+```
+Alpha通道源混合因子，None表示跟随blendSrc
 
 ### var blendSrc
 ```cj
@@ -270,6 +288,12 @@ public var polygonOffset: Bool
 public var premultipliedAlpha: Bool
 ```
 是否已预乘alpha，默认false
+
+### let samplerBindings
+```cj
+public let samplerBindings: ArrayList < SamplerBinding >
+```
+自定义着色器纹理绑定列表，默认空
 
 ### var shadowSide
 ```cj

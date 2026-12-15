@@ -751,6 +751,8 @@ private func _ensureBindingRegistered(): Unit {
     _registerBinding("three.renderers.common.ComputeBinding") {vm => installComputeBinding(vm)}
     _registerBinding("three.renderers.common.StorageTexture") {vm => installStorageTexture(vm)}
     _registerBinding("three.renderers.common.ComputeTextureBinding") {vm => installComputeTextureBinding(vm)}
+    _registerBinding("three.renderers.common.Storage3DTexture") {vm => installStorage3DTexture(vm)}
+    _registerBinding("three.renderers.common.ComputeTexture3DBinding") {vm => installComputeTexture3DBinding(vm)}
     // —— three.renderers.common（GPU 顶点流：compute 写入的实例数据） ——
     _registerBinding("three.renderers.common.GpuVertexAttribute") {vm => installGpuVertexAttribute(vm)}
     _registerBinding("three.renderers.common.GpuVertexStream") {vm => installGpuVertexStream(vm)}
@@ -765,6 +767,7 @@ private func _ensureBindingRegistered(): Unit {
     _registerBinding("three.renderers.shaders.ShaderCompileJob") {vm => installShaderCompileJob(vm)}
     // —— three.renderers.common（抽象层枚举 / 位标志 / 值结构 / 句柄） ——
     _registerBinding("three.renderers.common.GfxTextureFormat") {vm => installGfxTextureFormat(vm)}
+    _registerBinding("three.renderers.common.GfxUtils") {vm => installGfxUtils(vm)}
     _registerBinding("three.renderers.common.GfxUniformType") {vm => installGfxUniformType(vm)}
     _registerBinding("three.renderers.common.GfxAttrib") {vm => installGfxAttrib(vm)}
     _registerBinding("three.renderers.common.GfxAttribType") {vm => installGfxAttribType(vm)}
@@ -822,28 +825,8 @@ private func _ensureBindingRegistered(): Unit {
     _registerBinding("three.renderers.postprocessing.TexturePass") {vm => installTexturePass(vm)}
     _registerBinding("three.renderers.postprocessing.CubeTexturePass") {vm => installCubeTexturePass(vm)}
     _registerBinding("three.renderers.postprocessing.SavePass") {vm => installSavePass(vm)}
-    _registerBinding("three.renderers.postprocessing.AfterimagePass") {vm => installAfterimagePass(vm)}
-    _registerBinding("three.renderers.postprocessing.BloomPass") {vm => installBloomPass(vm)}
-    _registerBinding("three.renderers.postprocessing.BokehPass") {vm => installBokehPass(vm)}
-    _registerBinding("three.renderers.postprocessing.DotScreenPass") {vm => installDotScreenPass(vm)}
-    _registerBinding("three.renderers.postprocessing.FilmPass") {vm => installFilmPass(vm)}
-    _registerBinding("three.renderers.postprocessing.FXAAPass") {vm => installFXAAPass(vm)}
-    _registerBinding("three.renderers.postprocessing.GlitchPass") {vm => installGlitchPass(vm)}
-    _registerBinding("three.renderers.postprocessing.GTAOPass") {vm => installGTAOPass(vm)}
-    _registerBinding("three.renderers.postprocessing.HalftonePass") {vm => installHalftonePass(vm)}
-    _registerBinding("three.renderers.postprocessing.LUTPass") {vm => installLUTPass(vm)}
-    _registerBinding("three.renderers.postprocessing.OutlinePass") {vm => installOutlinePass(vm)}
     _registerBinding("three.renderers.postprocessing.OutputPass") {vm => installOutputPass(vm)}
-    _registerBinding("three.renderers.postprocessing.RenderPixelatedPass") {vm => installRenderPixelatedPass(vm)}
-    _registerBinding("three.renderers.postprocessing.RenderTransitionPass") {vm => installRenderTransitionPass(vm)}
-    _registerBinding("three.renderers.postprocessing.SAOPass") {vm => installSAOPass(vm)}
-    _registerBinding("three.renderers.postprocessing.SMAAPass") {vm => installSMAAPass(vm)}
     _registerBinding("three.renderers.postprocessing.SSAARenderPass") {vm => installSSAARenderPass(vm)}
-    _registerBinding("three.renderers.postprocessing.SSAOPass") {vm => installSSAOPass(vm)}
-    _registerBinding("three.renderers.postprocessing.SSRPass") {vm => installSSRPass(vm)}
-    _registerBinding("three.renderers.postprocessing.TAARenderPass") {vm => installTAARenderPass(vm)}
-    _registerBinding("three.renderers.postprocessing.UnrealBloomPass") {vm => installUnrealBloomPass(vm)}
-    _registerBinding("three.renderers.postprocessing.VolumeCloudPass") {vm => installVolumeCloudPass(vm)}
     _registerBinding("three.renderers.postprocessing.PostProcessingShaders") {vm => installPostProcessingShaders(vm)}
     // —— three.renderers.preprocessing（预处理链） ——
     _registerBinding("three.renderers.preprocessing.PreProcessingPass") {vm => installPreProcessingPass(vm)}
@@ -852,6 +835,7 @@ private func _ensureBindingRegistered(): Unit {
     _registerBinding("three.renderers.preprocessing.SceneColorCapture") {vm => installSceneColorCapture(vm)}
     _registerBinding("three.renderers.preprocessing.SceneDepthPrePass") {vm => installSceneDepthPrePass(vm)}
     _registerBinding("three.renderers.preprocessing.SceneNormalsPrePass") {vm => installSceneNormalsPrePass(vm)}
+    _registerBinding("three.renderers.preprocessing.PassUtils") {vm => installPassUtils(vm)}
 }
 
 /**

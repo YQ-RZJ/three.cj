@@ -23,11 +23,16 @@
  *
  * @file[zh-cn] FontLoader 字体加载器
  * @brief[zh-cn] 加载 JSON 格式字体数据的仓颉侧实现
- * @explain[zh-cn] 使用 std.fs 从本地文件系统加载 JSON 格式字体文件，主要供 TextGeometry 使用。
+ * @explain[zh-cn] 定位为“原始 JSON 字符串加载器”：使用 std.fs 从本地文件系统读取 Typeface.js 格式的 JSON 字体文件，
+ * 并以 StringLoadResult 返回原始 JSON 文本。仓库当前没有 Font / TextGeometry 类，本加载器不做字体解析；
+ * 需要渲染文字的调用方应自行解析该 JSON（或等待后续 Font/TextGeometry 能力）。
  *
  * @file[en] FontLoader  Font loader
  * @brief[en] Cangjie implementation that loads JSON-format font data
- * @explain[en] Loads JSON-format font files from the local file system using std.fs, primarily for TextGeometry usage.
+ * @explain[en] Positioned as a "raw JSON string loader": reads Typeface.js JSON font files from the local
+ * file system via std.fs and returns the raw JSON text as StringLoadResult. The repository currently has
+ * no Font / TextGeometry class, so this loader does not parse the font; callers that need text rendering
+ * must parse the JSON themselves (or wait for future Font/TextGeometry support).
  */
 package three.resource.loader
 
@@ -36,11 +41,13 @@ import std.fs.*
 import std.io.*
 
 /**
- * @brief[zh-cn] 字体加载器，加载 JSON 格式的字体文件
- * @explain[zh-cn] 用于加载 Typeface.js 格式的字体数据，主要供 TextGeometry 使用。从本地文件系统读取 JSON 格式字体文件，返回 JSON 字符串。
+ * @brief[zh-cn] 字体加载器（原始 JSON 字符串加载器）
+ * @explain[zh-cn] 读取 Typeface.js 格式的 JSON 字体文件并返回 JSON 字符串，不解析为 Font 对象。
+ * 仓库当前无 Font / TextGeometry 消费方；如需可渲染字体，请自行解析返回的 JSON。
  *
- * @brief[en] Font loader, loads JSON-format font files
- * @explain[en] Used to load Typeface.js format font data, primarily for TextGeometry. Reads JSON-format font files from the local file system, returning JSON strings.
+ * @brief[en] Font loader (raw JSON string loader)
+ * @explain[en] Reads Typeface.js JSON font files and returns the JSON string without parsing it into a Font.
+ * The repository currently has no Font / TextGeometry consumer; parse the returned JSON yourself if needed.
  *
  * @extends Loader
  */

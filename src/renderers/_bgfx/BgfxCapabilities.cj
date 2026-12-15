@@ -31,6 +31,9 @@
  */
 protected package three.renderers._bgfx
 import three._vendor.bgfx4cj.bgfx.*
+import three.utils.constants.*
+import three.utils.log.*
+import three.utils.log.macros.*
 import std.collection.*
 
 /**
@@ -212,6 +215,7 @@ public class BgfxCapabilities {
                 // 计算能力：Caps 无独立字段，用 supported 位集的 CAPS_COMPUTE 判定
                 this.computeSupported = (caps.supported & CAPS_COMPUTE) != 0u64
                 this.maxComputeBindings = Int64(caps.limits.maxComputeBindings)
+                @LogDebug(["caps", "maxComputeBindings=${this.maxComputeBindings} maxTextureSamplers=${this.maxTextures}"])
             }
         }
 
@@ -265,8 +269,12 @@ public class BgfxCapabilities {
      * @return[en] Whether readable
      */
     public func textureFormatReadable(textureFormat: Int64): Bool {
-        // bgfx 支持大多数格式的回读
-        return true
+        // bgfx 的 readTexture 只能回读颜色类格式；深度/深度模板不可作为颜色回读，
+        // 未知格式一律判为不可读，避免向调用方谎报能力。
+        return textureFormat == AlphaFormat || textureFormat == RGBFormat || textureFormat == RGBAFormat ||
+            textureFormat == RedFormat || textureFormat == RGFormat ||
+            textureFormat == RedIntegerFormat || textureFormat == RGIntegerFormat ||
+            textureFormat == RGBIntegerFormat || textureFormat == RGBAIntegerFormat
     }
 
     /**
@@ -279,7 +287,8 @@ public class BgfxCapabilities {
      * @return[en] Whether readable
      */
     public func textureTypeReadable(textureType: Int64): Bool {
-        // bgfx 支持 Float 和 HalfFloat 回读
-        return true
+        // bgfx 回读支持 8/16 位无符号、半浮点与浮点数据；其余打包/整型类型不支持回读。
+        return textureType == UnsignedByteType || textureType == UnsignedShortType ||
+            textureType == HalfFloatType || textureType == FloatType
     }
 }

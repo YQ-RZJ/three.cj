@@ -44,6 +44,29 @@ public open func _render(scene: Scene, camera: Camera): Unit
 |scene|Scene|场景camera 相机|
 |camera|Camera||
 
+### func compute\(ComputePipeline,Array<ComputeBinding>,Int64,Int64,Int64,Option<IndirectBuffer>,Array<ComputeTextureBinding>,Array<ComputeTexture3DBinding>\)
+```cj
+public func compute(pipeline: ComputePipeline, bindings: Array < ComputeBinding >, x: Int64, y!: Int64 = 1, z!: Int64 = 1, indirect!: Option < IndirectBuffer >= None, textures!: Array < ComputeTextureBinding >= Array < ComputeTextureBinding >(), textures3D!: Array < ComputeTexture3DBinding >= Array < ComputeTexture3DBinding >()): Bool
+```
+执行一次计算调度
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|pipeline|ComputePipeline|计算管线bindings 存储缓冲绑定数组（slot 从 0 起）x dispatch 组数 Xy dispatch 组数 Y（默认 1）z dispatch 组数 Z（默认 1）indirect 可选的间接绘制缓冲（默认 None）；提供时在 dispatch 前绑定到第一个空计算槽位，供着色器写入 draw 参数textures 可选的图像绑定数组（默认空）；每项把一张 StorageTexture 绑定到计算图像槽位，槽位与存储缓冲共用同一 stage 索引空间（调用方需自行避让，例如缓冲占 0..3 时纹理从 4 起）|
+|bindings|Array<ComputeBinding>||
+|x|Int64||
+|y|Int64||
+|z|Int64||
+|indirect|Option<IndirectBuffer>||
+|textures|Array<ComputeTextureBinding>||
+|textures3D|Array<ComputeTexture3DBinding>||
+
+返回: 
+
+- 是否成功提交
+
 ### func getPixelRatio\(\)
 ```cj
 public func getPixelRatio(): Float64
@@ -107,9 +130,35 @@ public init()
 ```
 默认无参构造器（空后端占位，向后兼容）
 
-### func renderPass\(Scene,Camera,Bool,Option<UInt16>,Option<\(Int32,Int32,Int32,Int32\)>,Option<UInt32>\)
+### func isComputeSupported\(\)
 ```cj
-public func renderPass(scene: Scene, camera: Camera, present!: Bool = false, viewId!: Option < UInt16 >= None, viewport!: Option <(Int32, Int32, Int32, Int32) >= None, clearColor!: Option < UInt32 >= None): Unit
+public func isComputeSupported(): Bool
+```
+当前后端是否支持计算着色器
+
+返回: 
+
+- 支持返回 true
+
+### func readStorageBuffer\(StorageBuffer\)
+```cj
+public func readStorageBuffer(buffer: StorageBuffer): Option < Array < UInt8 >>
+```
+回读存储缓冲内容
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|buffer|StorageBuffer|存储缓冲|
+
+返回: 
+
+- 字节数据（长度 = byteSize）；失败返回 None
+
+### func renderPass\(Scene,Camera,Bool,Option<UInt16>,Option<\(Int32,Int32,Int32,Int32\)>,Option<UInt32>,Bool\)
+```cj
+public func renderPass(scene: Scene, camera: Camera, present!: Bool = false, viewId!: Option < UInt16 >= None, viewport!: Option <(Int32, Int32, Int32, Int32) >= None, clearColor!: Option < UInt32 >= None, opaqueOnly!: Bool = false): Unit
 ```
 渲染单个 pass（供后处理离屏渲染调用，不触发上屏，支持指定 viewId/viewport/clearColor）
 
@@ -123,6 +172,7 @@ public func renderPass(scene: Scene, camera: Camera, present!: Bool = false, vie
 |viewId|Option<UInt16>||
 |viewport|Option<(Int32,Int32,Int32,Int32)>||
 |clearColor|Option<UInt32>||
+|opaqueOnly|Bool||
 
 ### func render\(Scene,Camera\)
 ```cj

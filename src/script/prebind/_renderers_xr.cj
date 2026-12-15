@@ -32,8 +32,9 @@
  * - 输入源参数（Any）以 Lua 值原样透传并存回（getInputSource 按原值返回）；
  * - dispatchEvent 接收 Lua 表，按下标键读取 "type" / "data" 组装事件字典（其余键不读，
  *   因为绑定层不遍历 Lua 表）；
- * - 跳过成员：XRControllerSpace.joints / inputState（内部无类型容器，逐关节/逐输入项读取需要
- *   绑定层遍历 Lua 表或新增访问器，本绑定不引入新接口）、XRRenderTarget.colorTexture /
+ * - 跳过成员：XRControllerSpace.joints / inputState / lastEvent 与 XRController.getLastEvent
+ *   （事件为 HashMap<String,Any>，跨语言读取需绑定层遍历 Lua 表，本绑定不引入新接口；
+ *   Cangjie 侧可直接调用 getLastEvent 读取）、XRRenderTarget.colorTexture /
  *   depthTexture（值语义字段，跨语言按值复制会丢失写回语义）。
  *
  * @file[en] renderers_xr  Lua bindings of the three.renderers.xr package (three.script.prebind)
@@ -191,9 +192,7 @@ public func installXRManager(vm: LuaVM): Unit {
     b.constructor {args => XRManager(prebindAs<ThreeRenderer>(args, 0))}
     // ===== 会话生命周期 =====
     b.method("requestSession") {
-        ref, args =>
-            ref.cast<XRManager>().requestSession(prebindStr(args, 0, default: "immersive-vr"))
-            Array<LuaValue>()
+        ref, args => [LuaValue.of(ref.cast<XRManager>().requestSession(prebindStr(args, 0, default: "immersive-vr")))]
     }
     b.method("endSession") {
         ref, _ =>

@@ -239,6 +239,7 @@ $input v_blitUV
 
 SAMPLER2D(tDiffuse, 0);
 uniform vec4 u_toneMappingExposure;  // x=exposure
+uniform vec4 u_customToneParams;     // x=exposure, y=contrast, z=saturation, w=gamma (TONE_CUSTOM)
 
 // Tone Mapping 函数体（内联自 Tonemapping.glsl，避免 chunk 依赖）
 vec3 LinearToneMapping(vec3 color) {
@@ -277,6 +278,15 @@ vec3 NeutralToneMapping(vec3 color) {
     color = color / (color + duration) - startOffset / (1.0 + duration);
     return color;
 }
+// 参数化自定义色调映射：exposure → contrast(围绕中灰) → saturation → gamma → clamp
+vec3 CustomToneMapping(vec3 color) {
+    color *= u_customToneParams.x;
+    color = (color - vec3(0.5, 0.5, 0.5)) * u_customToneParams.y + vec3(0.5, 0.5, 0.5);
+    float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    color = mix(vec3(luma, luma, luma), color, u_customToneParams.z);
+    color = pow(max(color, vec3(0.0, 0.0, 0.0)), vec3(u_customToneParams.w, u_customToneParams.w, u_customToneParams.w));
+    return clamp(color, vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
+}
 
 void main()
 {
@@ -296,6 +306,8 @@ void main()
         color = AgXToneMapping(color);
     #elif defined(TONE_NEUTRAL)
         color = NeutralToneMapping(color);
+    #elif defined(TONE_CUSTOM)
+        color = CustomToneMapping(color);
     #endif
 
     // sRGB OETF（线性 → sRGB，sqrt 近似；OutputPass.compile 时按 renderer.outputColorSpace 决定）

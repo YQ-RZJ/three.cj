@@ -91,20 +91,23 @@ public open class Color <: IBackground {
     // 与主流引擎惯例对齐的 RGBA 写法使用；alpha 分量被忽略。
     public init(r: Float64, g: Float64, b: Float64, a: Float64) { this.r = r; this.g = g; this.b = b }
     public init(r: Int64, g: Int64, b: Int64) {
-        // 整数字节值（0-255）→ Float64（0.0-1.0），供 Color(0x30, 0x30, 0x60) 形式使用
-        this.r = Float64(r) / 255.0
-        this.g = Float64(g) / 255.0
-        this.b = Float64(b) / 255.0
+        // 整数字节值（0-255）语义为 sRGB，须转换到工作颜色空间（对齐 setHex / three.js 行为）。
+        // open class 构造器内不能用 `this` 作表达式，故用临时 Color 完成转换后回写。
+        let c = Color(Float64(r) / 255.0, Float64(g) / 255.0, Float64(b) / 255.0)
+        ColorManagement.colorSpaceToWorking(c, SRGBColorSpace)
+        this.r = c.r; this.g = c.g; this.b = c.b
     }
     public init(r: UInt8, g: UInt8, b: UInt8) {
-        this.r = Float64(r) / 255.0
-        this.g = Float64(g) / 255.0
-        this.b = Float64(b) / 255.0
+        let c = Color(Float64(r) / 255.0, Float64(g) / 255.0, Float64(b) / 255.0)
+        ColorManagement.colorSpaceToWorking(c, SRGBColorSpace)
+        this.r = c.r; this.g = c.g; this.b = c.b
     }
     public init(hex: UInt32) {
-        this.r = Float64((hex >> 16) & 0xFFu32) / 255.0
-        this.g = Float64((hex >> 8) & 0xFFu32) / 255.0
-        this.b = Float64(hex & 0xFFu32) / 255.0
+        // 十六进制语义为 sRGB，须转换到工作颜色空间（对齐 setHex / three.js 行为）。
+        let c = Color(Float64((hex >> 16) & 0xFFu32) / 255.0, Float64((hex >> 8) & 0xFFu32) / 255.0,
+            Float64(hex & 0xFFu32) / 255.0)
+        ColorManagement.colorSpaceToWorking(c, SRGBColorSpace)
+        this.r = c.r; this.g = c.g; this.b = c.b
     }
 
     /**

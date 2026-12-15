@@ -27,7 +27,6 @@ import three.scene.objects.*
 import three.renderers.lights.*
 import three.renderers.postprocessing.EffectComposer
 import three.renderers.postprocessing.RenderPass
-import three.renderers.postprocessing.GlitchPass
 import three.renderers.postprocessing.OutputPass
 import three.utils.constants.*
 import three.utils.log.*

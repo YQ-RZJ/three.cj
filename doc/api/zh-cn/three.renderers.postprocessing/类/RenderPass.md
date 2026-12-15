@@ -33,6 +33,19 @@ public override func render(renderer: ThreeRenderer, writeBuffer: GfxFrameBuffer
 |readBuffer|GfxFrameBufferHandle|读 buffer（本 pass 的渲染目标）|
 |deltaTime|Float64|帧间隔|
 
+### func setSize\(Int64,Int64\)
+```cj
+public override func setSize(width: Int64, height: Int64): Unit
+```
+尺寸变化：记录与 readBuffer 匹配的离屏视口
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|width|Int64|目标宽（像素）|
+|height|Int64|目标高（像素）|
+
 ### let camera
 ```cj
 public let camera: Camera

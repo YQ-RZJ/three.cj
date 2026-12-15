@@ -132,8 +132,10 @@ public class ParticleBehaviorTest <: TestClass {
     func test_points_update_morph_targets() {
         let geom = BufferGeometry()
         let morphList = ArrayList<BufferAttribute>()
-        morphList.add(BufferAttribute([1.0, 0.0, 0.0], 3))
-        morphList.add(BufferAttribute([0.0, 1.0, 0.0], 3))
+        let morph0: Array<Float64> = [1.0, 0.0, 0.0]
+        let morph1: Array<Float64> = [0.0, 1.0, 0.0]
+        morphList.add(BufferAttribute(morph0, 3))
+        morphList.add(BufferAttribute(morph1, 3))
         geom.morphAttributes.add("position", morphList)
         let points = Points(geometry: geom, material: PointsMaterial())
         points.updateMorphTargets()
@@ -153,7 +155,8 @@ public class ParticleBehaviorTest <: TestClass {
     // 对照 JS: Points.js raycast + testPoint（distance/distanceToRay/point/index/obj 完整 Intersection）
     func test_points_raycast_hit() {
         let geom = BufferGeometry()
-        geom.setAttribute("position", BufferAttribute([0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], 3))
+        let posData: Array<Float64> = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+        geom.setAttribute("position", BufferAttribute(posData, 3))
         let points = Points(geometry: geom, material: PointsMaterial())
         points.updateMatrixWorld(true)
         let raycaster = Raycaster(origin: Vector3(0.0, 0.0, -5.0), direction: Vector3(0.0, 0.0, 1.0))
@@ -178,7 +181,8 @@ public class ParticleBehaviorTest <: TestClass {
     func test_points_raycast_miss() {
         let geom = BufferGeometry()
         // 顶点都在 y=10 平面，远离 x 轴射线
-        geom.setAttribute("position", BufferAttribute([0.0, 10.0, 0.0, 1.0, 10.0, 0.0, 0.0, 10.0, 1.0], 3))
+        let posData: Array<Float64> = [0.0, 10.0, 0.0, 1.0, 10.0, 0.0, 0.0, 10.0, 1.0]
+        geom.setAttribute("position", BufferAttribute(posData, 3))
         let points = Points(geometry: geom, material: PointsMaterial())
         points.updateMatrixWorld(true)
         let raycaster = Raycaster(origin: Vector3(0.0, 0.0, -5.0), direction: Vector3(0.0, 0.0, 1.0))
@@ -190,7 +194,8 @@ public class ParticleBehaviorTest <: TestClass {
     func test_points_raycast_threshold() {
         let geom = BufferGeometry()
         // 顶点在 y=2：与射线距离 2，默认阈值 1 不命中
-        geom.setAttribute("position", BufferAttribute([0.0, 2.0, 0.0, 1.0, 2.0, 0.0, 0.0, 2.0, 1.0], 3))
+        let posData: Array<Float64> = [0.0, 2.0, 0.0, 1.0, 2.0, 0.0, 0.0, 2.0, 1.0]
+        geom.setAttribute("position", BufferAttribute(posData, 3))
         let points = Points(geometry: geom, material: PointsMaterial())
         points.updateMatrixWorld(true)
         let raycaster = Raycaster(origin: Vector3(0.0, 0.0, -5.0), direction: Vector3(0.0, 0.0, 1.0))
@@ -206,8 +211,10 @@ public class ParticleBehaviorTest <: TestClass {
     // Points raycast 索引几何分支：通过 geometry.index 走索引路径（对照 JS: indexAttribute 分支）
     func test_points_raycast_indexed() {
         let geom = BufferGeometry()
-        geom.setAttribute("position", BufferAttribute([0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], 3))
-        geom.setIndex(BufferAttribute([0.0, 1.0, 2.0], 1))
+        let posData: Array<Float64> = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+        geom.setAttribute("position", BufferAttribute(posData, 3))
+        let idxData: Array<Float64> = [0.0, 1.0, 2.0]
+        geom.setIndex(BufferAttribute(idxData, 1))
         let points = Points(geometry: geom, material: PointsMaterial())
         points.updateMatrixWorld(true)
         let raycaster = Raycaster(origin: Vector3(0.0, 0.0, -5.0), direction: Vector3(0.0, 0.0, 1.0))

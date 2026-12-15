@@ -1,7 +1,7 @@
 # Class
 ## class InstancedMesh
 ```cj
-public class InstancedMesh <: Mesh & IReleasable
+public open class InstancedMesh <: Mesh & IReleasable
 ```
 Instanced mesh that renders the same geometry/material multiple times with independent transform/color
 

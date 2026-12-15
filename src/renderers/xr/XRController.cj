@@ -155,6 +155,12 @@ public class XRControllerSpace {
      * @brief[en] Whether events are enabled (corresponding to grip.eventsEnabled)
      */
     public var eventsEnabled: Bool = true
+    /**
+     * @brief[zh-cn] 最近一次分发到本空间的事件（缓存，供上层读取）
+     *
+     * @brief[en] Most recent event dispatched to this space (cached for upper-layer reads)
+     */
+    public var lastEvent: Option<HashMap<String, Any>> = None
 
     public init() {
         this.joints = HashMap<String, XRControllerSpace>()
@@ -163,13 +169,30 @@ public class XRControllerSpace {
 
     /**
      * @brief[zh-cn] 分发事件到该空间
+     * @explain[zh-cn] 缓存最近一次事件；eventsEnabled=false 时忽略
      * @param[zh-cn] event 事件数据
      *
      * @brief[en] Dispatch event to this space
+     * @explain[en] Caches the most recent event; ignored when eventsEnabled=false
      * @param[en] event Event data
      */
     public func dispatchEvent(event: HashMap<String, Any>): Unit {
-        // 存储最近事件，供上层查询
+        if (!this.eventsEnabled) {
+            return
+        }
+        // 缓存最近事件，供上层通过 getLastEvent 读取
+        this.lastEvent = Some(event)
+    }
+
+    /**
+     * @brief[zh-cn] 读取最近一次事件
+     * @return[zh-cn] 最近事件（无则 None）
+     *
+     * @brief[en] Read the most recent event
+     * @return[en] The most recent event (None if absent)
+     */
+    public func getLastEvent(): Option<HashMap<String, Any>> {
+        return this.lastEvent
     }
 }
 
@@ -321,6 +344,32 @@ public class XRController <: IReleasable {
     }
 
     /**
+     * @brief[zh-cn] 读取最近一次分发的事件（优先 targetRay，其次 grip、hand）
+     * @return[zh-cn] 最近事件（无则 None）
+     *
+     * @brief[en] Read the most recent dispatched event (targetRay, then grip, then hand)
+     * @return[en] The most recent event (None if absent)
+     */
+    public func getLastEvent(): Option<HashMap<String, Any>> {
+        if (let Some(space) <- _targetRay) {
+            if (let Some(e) <- space.getLastEvent()) {
+                return Some(e)
+            }
+        }
+        if (let Some(space) <- _grip) {
+            if (let Some(e) <- space.getLastEvent()) {
+                return Some(e)
+            }
+        }
+        if (let Some(space) <- _hand) {
+            if (let Some(e) <- space.getLastEvent()) {
+                return Some(e)
+            }
+        }
+        return None
+    }
+
+    /**
      * @brief[zh-cn] 连接控制器
      * @explain[zh-cn] 对照 WebXRController.connect()
      * @param[zh-cn] inputSource 输入源
@@ -381,41 +430,134 @@ public class XRController <: IReleasable {
      * referenceSpace Reference space
      */
     public func update(inputSource: Any, frame: Any, referenceSpace: Any): Unit {
-        // 更新各空间位姿
-        // 需要根据具体的 XR 运行时实现
-        // Three.cj 暂不实现完整 XR 更新逻辑
+        // 仓颉侧无 WebXR 类型，约定 inputSource 为 HashMap<String, Any>：
+        //   ["targetRayPose"] / ["gripPose"] -> HashMap<String, Any>(x,y,z,qx,qy,qz,qw)
+        //   ["handJoints"] -> HashMap<String, Any>，键=关节名，值=同上 pose map
+        match (inputSource) {
+            case src: HashMap<String, Any> =>
+                this._applyNestedPose(this.getTargetRaySpace(), src, "targetRayPose")
+                this._applyNestedPose(this.getGripSpace(), src, "gripPose")
+                let hand = this.getHandSpace()
+                if (let Some(jointsAny) <- src.get("handJoints")) {
+                    match (jointsAny) {
+                        case joints: HashMap<String, Any> =>
+                            for ((jointName, jointPoseAny) in joints) {
+                                var named = HashMap<String, Any>()
+                                named.add("jointName", jointName)
+                                let joint = this._getHandJoint(hand, named)
+                                match (jointPoseAny) {
+                                    case pose: HashMap<String, Any> => this._applyPoseMap(joint, pose)
+                                    case _ => ()
+                                }
+                            }
+                        case _ => ()
+                    }
+                }
+            case _ => ()
+        }
+    }
+
+    /**
+     * @brief[zh-cn] 从输入源中读取嵌套位姿并应用到空间
+     * @param[zh-cn] space 目标空间
+     * src 输入源映射
+     * key 位姿在输入源中的键
+     *
+     * @brief[en] Read a nested pose from the input source and apply it to a space
+     * @param[en] space Target space
+     * src Input source map
+     * key Key of the pose in the input source
+     */
+    private func _applyNestedPose(space: XRControllerSpace, src: HashMap<String, Any>, key: String): Unit {
+        if (let Some(poseAny) <- src.get(key)) {
+            match (poseAny) {
+                case pose: HashMap<String, Any> => this._applyPoseMap(space, pose)
+                case _ => ()
+            }
+        }
+    }
+
+    /**
+     * @brief[zh-cn] 把位姿映射（x/y/z/qx/qy/qz/qw）写入空间
+     * @param[zh-cn] space 目标空间
+     * pose 位姿映射
+     *
+     * @brief[en] Write a pose map (x/y/z/qx/qy/qz/qw) into a space
+     * @param[en] space Target space
+     * pose Pose map
+     */
+    private func _applyPoseMap(space: XRControllerSpace, pose: HashMap<String, Any>): Unit {
+        space.positionX = this._getF64(pose, "x", space.positionX)
+        space.positionY = this._getF64(pose, "y", space.positionY)
+        space.positionZ = this._getF64(pose, "z", space.positionZ)
+        space.quaternionX = this._getF64(pose, "qx", space.quaternionX)
+        space.quaternionY = this._getF64(pose, "qy", space.quaternionY)
+        space.quaternionZ = this._getF64(pose, "qz", space.quaternionZ)
+        space.quaternionW = this._getF64(pose, "qw", space.quaternionW)
+        space.visible = true
+        space.hasInputSource = true
+    }
+
+    /**
+     * @brief[zh-cn] 从映射中读取 Float64 值（兼容 Int64）
+     * @param[zh-cn] map 数据映射
+     * key 键
+     * fallback 缺省值
+     * @return[zh-cn] 读取到的浮点值或 fallback
+     *
+     * @brief[en] Read a Float64 from a map (accepts Int64 too)
+     * @param[en] map Data map
+     * key Key
+     * fallback Default value
+     * @return[en] The float value or fallback
+     */
+    private func _getF64(map: HashMap<String, Any>, key: String, fallback: Float64): Float64 {
+        if (let Some(v) <- map.get(key)) {
+            match (v) {
+                case f: Float64 => return f
+                case i: Int64 => return Float64(i)
+                case _ => ()
+            }
+        }
+        return fallback
     }
 
     /**
      * @brief[zh-cn] 获取手部关节组
-     * @explain[zh-cn] 对照 WebXRController._getHandJoint()
+     * @explain[zh-cn] 对照 WebXRController._getHandJoint()：按 jointName 映射关节，
+     * 缺失时使用 "default" 兜底，不再对所有关节一律返回同一个 "default" 空间。
      * @param[zh-cn] hand 手部空间
-     * inputjoint 输入关节
+     * inputjoint 输入关节（HashMap 含 "jointName"）
      * @return[zh-cn] 关节空间
      *
      * @brief[en] Get hand joint
-     * @explain[en] Corresponding to WebXRController._getHandJoint()
+     * @explain[en] Corresponding to WebXRController._getHandJoint(): maps joints by jointName,
+     * falling back to "default" only when the name is missing.
      * @param[en] hand Hand space
-     * inputjoint Input joint
+     * inputjoint Input joint (a HashMap containing "jointName")
      * @return[en] Joint space
      */
     private func _getHandJoint(hand: XRControllerSpace, inputjoint: Any): XRControllerSpace {
-        // 创建/获取手部关节空间
-        // Three.cj 暂不实现完整手部追踪
-        let jointId = "joint"
+        var jointName = "default"
         match (inputjoint) {
             case obj: HashMap<String, Any> =>
-                if (let Some(_) <- obj.get("jointName")) {
-                    ()
-                } // name 是 String
+                if (let Some(nameAny) <- obj.get("jointName")) {
+                    match (nameAny) {
+                        case name: String =>
+                            if (!name.isEmpty()) {
+                                jointName = name
+                            }
+                        case _ => ()
+                    }
+                }
             case _ => ()
         }
-        if (let Some(joint) <- hand.joints.get("default")) {
+        if (let Some(joint) <- hand.joints.get(jointName)) {
             return joint
         } else {
             let joint = XRControllerSpace()
             joint.spaceType = "joint"
-            hand.joints.add("default", joint)
+            hand.joints.add(jointName, joint)
             return joint
         }
     }

@@ -59,6 +59,19 @@ public static func install(vm: LuaVM, className: String): Bool
 
 - true = 已安装；false = 未登记该类名
 
+### func registerExternal\(String,\(LuaVM\)\->Unit\)
+```cj
+public static func registerExternal(name: String, fn:(LuaVM) -> Unit): Unit
+```
+登记外部包提供的绑定安装函数（插件/扩展）
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|name|String|绑定类全名（Lua 侧类表路径，建议以 `three.` 开头，如 `three.efk.EfkManager`）|
+|fn|(LuaVM)->Unit|安装函数（接收目标 LuaVM）|
+
 ### prop boundClasses: Array < String >
 ```cj
 public static prop boundClasses: Array < String >

@@ -1,7 +1,7 @@
 # 类
 ## class InstancedMesh
 ```cj
-public class InstancedMesh <: Mesh & IReleasable
+public open class InstancedMesh <: Mesh & IReleasable
 ```
 实例化网格，将同一几何/材质渲染多次，每次带独立变换矩阵/颜色
 

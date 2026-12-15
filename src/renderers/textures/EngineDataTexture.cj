@@ -353,7 +353,7 @@ public class EngineDataTexture <: IReleasable {
             case None => return
         }
         let data = PtrArray<UInt8>(pixels)
-        let format = gfxFormat(this._format)
+        let format = GfxUtils.format(this._format)
         if (this._depth > 1) {
             this._tex = b.createTexture3D(UInt16(this._width), UInt16(this._height),
                 UInt16(this._depth), false, format, this._flags, Some(data))

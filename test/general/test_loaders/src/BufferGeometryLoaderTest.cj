@@ -13,6 +13,7 @@ package test_loaders
 import std.unittest.*
 import std.collection.*
 import std.math.*
+import std.fs.*
 import three.resource.loader.BufferGeometryLoader
 import three.renderers.buffer.BufferAttribute
 
@@ -32,7 +33,26 @@ public class BufferGeometryLoaderTest <: TestClass {
             suiteBuilder.add(UnitTestCase.create("test_parse_groups_bounding_sphere", configuration: caseConfig, body: testFunc))
         }()
 
+        { =>
+            let caseConfig = Configuration()
+            let testFunc = { => test_bad_json_reports_error(); () }
+            suiteBuilder.add(UnitTestCase.create("test_bad_json_reports_error", configuration: caseConfig, body: testFunc))
+        }()
+
         return suiteBuilder.build()
+    }
+
+    /// 坏 JSON：load 走 onError，不创建默认几何体
+    func test_bad_json_reports_error() {
+        let path = "test_bad_geometry.json"
+        File.writeTo(path, "{ broken geometry".toArray())
+        let counter = GeometryLoadCounter()
+        let loader = BufferGeometryLoader()
+        loader.load(path, { _ => counter.loads += 1 }, { _ => () }, { _ => counter.errors += 1 })
+
+        assertEqual("onError 一次", "true", counter.errors == 1, true)
+        assertEqual("未回调 onLoad", "true", counter.loads == 0, true)
+        let _removed = removeIfExists(path)
     }
 
     func test_parse_attributes_index() {
@@ -116,4 +136,10 @@ public class BufferGeometryLoaderTest <: TestClass {
             case None => ()
         }
     }
+}
+
+/// 坏 JSON 用例计数容器
+class GeometryLoadCounter {
+    public var loads: Int64 = 0
+    public var errors: Int64 = 0
 }

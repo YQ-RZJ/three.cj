@@ -42,7 +42,8 @@ public class AttributeReaderTest <: TestClass {
 
     func test_buffer_attribute_implements_interface() {
         // BufferAttribute 应可视为 IAttributeReader 接口
-        let attr = BufferAttribute([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 3)
+        let data: Array<Float64> = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+        let attr = BufferAttribute(data, 3)
         let reader: IAttributeReader = attr
         assertEqual("接口 count == 2", "true", reader.count == 2, true)
         assertEqual("接口 getX(0) == 1", "true", reader.getX(0) == 1.0, true)
@@ -52,7 +53,8 @@ public class AttributeReaderTest <: TestClass {
 
     func test_vector_fromBufferAttribute() {
         // itemSize=4：顶点0=(10,20,30,40)，顶点1=(50,60,70,80)
-        let attr = BufferAttribute([10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0], 4)
+        let data: Array<Float64> = [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0]
+        let attr = BufferAttribute(data, 4)
         // Vector2 读前 2 分量
         let v2 = Vector2().fromBufferAttribute(attr, 0)
         assertEqual("Vector2 x == 10", "true", v2.x == 10.0, true)
@@ -73,7 +75,8 @@ public class AttributeReaderTest <: TestClass {
 
     func test_box3_setFromBufferAttribute() {
         // 顶点：(-1,-1,-1) (1,1,1) → box min/max
-        let attr = BufferAttribute([-1.0, -1.0, -1.0, 1.0, 1.0, 1.0], 3)
+        let data: Array<Float64> = [-1.0, -1.0, -1.0, 1.0, 1.0, 1.0]
+        let attr = BufferAttribute(data, 3)
         let box = Box3().setFromBufferAttribute(attr)
         assertEqual("box min.x == -1", "true", box.min.x == -1.0, true)
         assertEqual("box max.x == 1", "true", box.max.x == 1.0, true)
@@ -83,7 +86,8 @@ public class AttributeReaderTest <: TestClass {
 
     func test_triangle_fromAttribute() {
         // 三角形顶点来自属性
-        let attr = BufferAttribute([0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0, 0.0], 3)
+        let data: Array<Float64> = [0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 2.0, 0.0]
+        let attr = BufferAttribute(data, 3)
         let tri = Triangle().setFromAttributeAndIndices(attr, 0, 1, 2)
         assertEqual("tri.a == (0,0,0)", "true", tri.a.x == 0.0 && tri.a.y == 0.0 && tri.a.z == 0.0, true)
         assertEqual("tri.b.x == 2", "true", tri.b.x == 2.0, true)

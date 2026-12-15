@@ -112,6 +112,19 @@ public class RenderPass <: Pass {
     public var clearDepth: Bool = false
 
     /**
+     * @brief[zh-cn] 离屏渲染视口（由 setSize 决定；None 时沿用 renderer 尺寸，保持既有满分辨率行为）
+     * @explain[zh-cn] EffectComposer 以半分辨率 setSize 本 pass 时，视口自动收敛到该半分辨率，
+     * 与 composer 的 half-res readBuffer 匹配，从而把场景真正降采样渲染（供降采样 + 上采样链路使用）。
+     * 满分辨率时视口等于 renderer 尺寸，与改造前逐值一致（无回归）。
+     *
+     * @brief[en] Offscreen render viewport (derived from setSize; when None, the renderer size is used, preserving the previous full-resolution behaviour)
+     * @explain[en] When EffectComposer setSizes this pass to half resolution, the viewport contracts to that half resolution so it
+     * matches the composer's half-res readBuffer, genuinely downsampling the scene render (for downsample + upsample chains).
+     * At full resolution the viewport equals the renderer size and is value-identical to before (no regression).
+     */
+    private var _viewport: Option<(Int32, Int32, Int32, Int32)> = None
+
+    /**
      * @brief[zh-cn] 构造 RenderPass
      * @param[zh-cn] scene 场景
      * @param[zh-cn] camera 相机
@@ -159,6 +172,20 @@ public class RenderPass <: Pass {
         renderer.backend.setViewFrameBuffer(renderer.viewId, readBuffer)
 
         // 2. 离屏渲染场景到 readBuffer（不触发 bgfx_frame，由 EffectComposer 链尾统一 present）
-        renderer.renderToView(this.scene, this.camera, viewId: Some(renderer.viewId), clearColor: Some(clearColVal))
+        renderer.renderToView(this.scene, this.camera, viewId: Some(renderer.viewId),
+            viewport: this._viewport, clearColor: Some(clearColVal))
+    }
+
+    /**
+     * @brief[zh-cn] 尺寸变化：记录与 readBuffer 匹配的离屏视口
+     * @param[zh-cn] width 目标宽（像素）
+     * @param[zh-cn] height 目标高（像素）
+     *
+     * @brief[en] Size change: records the offscreen viewport matching the readBuffer
+     * @param[en] width Target width (pixels)
+     * @param[en] height Target height (pixels)
+     */
+    public override func setSize(width: Int64, height: Int64): Unit {
+        this._viewport = Some((0i32, 0i32, Int32(width), Int32(height)))
     }
 }

@@ -122,6 +122,10 @@ public func installGfxTextureHandle(vm: LuaVM): Unit {
     let b = LuaClassBinder.defineClass(vm, "three.renderers.common.GfxTextureHandle")
     b.constructor {args => GfxTextureHandle(UInt16(prebindInt(args, 0, default: 0xFFFF) & 0xFFFF))}
     b.staticMethod("INVALID") {_ => [LuaValue.of(Int64(0xFFFF))]}
+    b.staticMethod("fromIdx") {args =>
+        [prebindRegister(GfxTextureHandle.fromIdx(UInt16(prebindInt(args, 0, default: 0xFFFF) & 0xFFFF)),
+            "three.renderers.common.GfxTextureHandle")]
+    }
     b.property("idx", getter: Some({ref => LuaValue.of(Int64(ref.cast<GfxTextureHandle>().idx))}))
     b.property("isValid", getter: Some({ref => LuaValue.of(ref.cast<GfxTextureHandle>().isValid)}))
     b.install(vm)

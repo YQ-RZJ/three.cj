@@ -53,28 +53,52 @@ protected package three.renderers._gfx
  */
 public struct GfxTextureHandle <: Equatable<GfxTextureHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxTextureHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
+    /**
+     * @brief[zh-cn] 由资源索引重建句柄（跨模块 pass 经 handleIdx() 往返的公开通道）
+     * @explain[zh-cn] 引擎句柄对 Lua/外部代码统一以整数 idx 往返；本工厂是该约定的公开入口，
+     *                 供外部自定义 pass（如由 EngineDataTexture.handleIdx() 重建纹理句柄）使用。
+     *
+     * @brief[en] Rebuilds a handle from a resource index (the public channel for cross-module
+     * passes round-tripping via handleIdx())
+     * @explain[en] Engine handles round-trip to Lua/external code as plain integer idx; this
+     * factory is the public entry of that convention, for external custom passes (e.g. rebuilding
+     * a texture handle from EngineDataTexture.handleIdx()).
+     */
+    public static func fromIdx(idx: UInt16): GfxTextureHandle {
+        return GfxTextureHandle(idx)
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxTextureHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxTextureHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -85,28 +109,37 @@ public struct GfxTextureHandle <: Equatable<GfxTextureHandle> {
  */
 public struct GfxFrameBufferHandle <: Equatable<GfxFrameBufferHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxFrameBufferHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxFrameBufferHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxFrameBufferHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -117,28 +150,37 @@ public struct GfxFrameBufferHandle <: Equatable<GfxFrameBufferHandle> {
  */
 public struct GfxProgramHandle <: Equatable<GfxProgramHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxProgramHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxProgramHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxProgramHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -149,28 +191,37 @@ public struct GfxProgramHandle <: Equatable<GfxProgramHandle> {
  */
 public struct GfxUniformHandle <: Equatable<GfxUniformHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxUniformHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxUniformHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxUniformHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -181,28 +232,37 @@ public struct GfxUniformHandle <: Equatable<GfxUniformHandle> {
  */
 public struct GfxShaderHandle <: Equatable<GfxShaderHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxShaderHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxShaderHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxShaderHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -213,28 +273,37 @@ public struct GfxShaderHandle <: Equatable<GfxShaderHandle> {
  */
 public struct GfxVertexBufferHandle <: Equatable<GfxVertexBufferHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxVertexBufferHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxVertexBufferHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxVertexBufferHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -245,28 +314,37 @@ public struct GfxVertexBufferHandle <: Equatable<GfxVertexBufferHandle> {
  */
 public struct GfxIndexBufferHandle <: Equatable<GfxIndexBufferHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxIndexBufferHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxIndexBufferHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxIndexBufferHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -277,28 +355,37 @@ public struct GfxIndexBufferHandle <: Equatable<GfxIndexBufferHandle> {
  */
 public struct GfxVertexLayoutHandle <: Equatable<GfxVertexLayoutHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxVertexLayoutHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxVertexLayoutHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxVertexLayoutHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -309,28 +396,37 @@ public struct GfxVertexLayoutHandle <: Equatable<GfxVertexLayoutHandle> {
  */
 public struct GfxDynamicVertexBufferHandle <: Equatable<GfxDynamicVertexBufferHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxDynamicVertexBufferHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxDynamicVertexBufferHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxDynamicVertexBufferHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -341,28 +437,37 @@ public struct GfxDynamicVertexBufferHandle <: Equatable<GfxDynamicVertexBufferHa
  */
 public struct GfxDynamicIndexBufferHandle <: Equatable<GfxDynamicIndexBufferHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxDynamicIndexBufferHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxDynamicIndexBufferHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxDynamicIndexBufferHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -373,28 +478,37 @@ public struct GfxDynamicIndexBufferHandle <: Equatable<GfxDynamicIndexBufferHand
  */
 public struct GfxIndirectBufferHandle <: Equatable<GfxIndirectBufferHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxIndirectBufferHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxIndirectBufferHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxIndirectBufferHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }
 
@@ -405,27 +519,36 @@ public struct GfxIndirectBufferHandle <: Equatable<GfxIndirectBufferHandle> {
  */
 public struct GfxOcclusionQueryHandle <: Equatable<GfxOcclusionQueryHandle> {
     /** @brief[zh-cn] 资源索引（0xFFFF = 无效） @brief[en] Resource index (0xFFFF = invalid) */
-    protected let idx: UInt16
+    protected let _idx: UInt16
 
     protected init(idx: UInt16) {
-        this.idx = idx
+        this._idx = idx
     }
 
     /** @brief[zh-cn] 无效句柄常量 @brief[en] The invalid-handle constant */
     public static let INVALID = GfxOcclusionQueryHandle(0xFFFFu16)
 
+    /**
+     * @brief[zh-cn] 资源索引（只读；跨模块 pass 的公开读取通道）
+     * 
+     * @brief[en] Resource index (read-only; public channel for cross-module passes)
+     */
+    public prop idx: UInt16 {
+        get() { this._idx }
+    }
+
     /** @brief[zh-cn] 是否为有效句柄 @brief[en] Whether this handle is valid */
     public prop isValid: Bool {
         get() {
-            idx != 0xFFFFu16
+            _idx != 0xFFFFu16
         }
     }
 
     public operator func ==(other: GfxOcclusionQueryHandle): Bool {
-        idx == other.idx
+        _idx == other._idx
     }
 
     public operator func !=(other: GfxOcclusionQueryHandle): Bool {
-        idx != other.idx
+        _idx != other._idx
     }
 }

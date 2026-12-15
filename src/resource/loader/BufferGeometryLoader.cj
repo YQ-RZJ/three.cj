@@ -325,9 +325,8 @@ public class BufferGeometryLoader <: Loader {
         try {
             let reader = JsonStreamReader(ByteBuffer(jsonStr.toArray()))
             return JsonUtil.streamFromJsonForHashMapAny(reader)
-        } catch (_: Exception) {
-            // 解析失败时返回空 HashMap
-            return HashMap<String, Any>()
+        } catch (e: Exception) {
+            throw Exception("BufferGeometryLoader: invalid JSON: " + e.message)
         }
     }
 }

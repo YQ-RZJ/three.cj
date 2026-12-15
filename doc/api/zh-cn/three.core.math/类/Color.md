@@ -348,6 +348,20 @@ public func getStyle(colorSpace!: String = SRGBColorSpace): String
 
 - CSS 样式字符串
 
+### func init\(UInt8,UInt8,UInt8\)
+```cj
+public init(r: UInt8, g: UInt8, b: UInt8)
+```
+
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|r|UInt8||
+|g|UInt8||
+|b|UInt8||
+
 ### func init\(UInt32\)
 ```cj
 public init(hex: UInt32)
@@ -408,20 +422,6 @@ public init(r: Int64, g: Int64, b: Int64)
 |r|Int64||
 |g|Int64||
 |b|Int64||
-
-### func init\(UInt8,UInt8,UInt8\)
-```cj
-public init(r: UInt8, g: UInt8, b: UInt8)
-```
-
-
-参数: 
-
-|名称|类型|描述|
-|---|---|---|
-|r|UInt8||
-|g|UInt8||
-|b|UInt8||
 
 ### func lerpColors\(Color,Color,Float64\)
 ```cj

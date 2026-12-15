@@ -33,6 +33,7 @@ package three.renderers.textures
 
 import std.collection.*
 import three.core.math.*
+import three.utils.encode.*
 
 /**
  * @brief[zh-cn] 图像工具类
@@ -46,15 +47,27 @@ public class ImageUtils {
      * @brief[zh-cn] 返回图像的 data URI 字符串
      * @param[zh-cn] image 图像的字节数据（仓颉侧替代 HTMLImageElement）
      * type MIME 类型，默认 "image/png"
-     * @return[zh-cn] data URI 字符串（仓颉侧返回空字符串占位）
+     * @return[zh-cn] data URI 字符串（空输入返回空串）
      *
      * @brief[en] Return the data URI string of the image
      * @param[en] image Image byte data (Cangjie side replacement for HTMLImageElement)
      * type MIME type, defaults to "image/png"
-     * @return[en] Data URI string (Cangjie side returns empty string as placeholder)
+     * @return[en] Data URI string (empty input returns an empty string)
      */
     public static func getDataURL(image: Array<UInt8>, `type`: String): String {
-        return ""
+        // 空输入返回空串，避免调用方得到看似成功但无内容的 URI
+        if (image.size == 0) {
+            return ""
+        }
+        // MIME 缺省回退到 image/png，避免生成 "data:;base64," 这类无类型 URI
+        let mime = if (`type`.isEmpty()) {
+            "image/png"
+        } else {
+            `type`
+        }
+        // Base64.encode 每 76 字符插入 "\r\n" 折行，data URI 需单行，移除之
+        let encoded = Base64.encode(image).replace("\r\n", "")
+        return "data:${mime};base64,${encoded}"
     }
 
     /**

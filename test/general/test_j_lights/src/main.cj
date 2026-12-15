@@ -10,5 +10,6 @@ main(): Int64 {
     let testPackage = TestPackage("test_j_lights")
     testPackage.registerSuite({ => LightsInheritanceTest().asTestSuite() })
     testPackage.registerSuite({ => LightsInstancingTest().asTestSuite() })
+    testPackage.registerSuite({ => LightShadowBiasNodeTest().asTestSuite() })
     return entryMain(testPackage)
 }

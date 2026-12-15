@@ -4,7 +4,7 @@
 </div>
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/version-1.3.0-red" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/version-1.4.0-red" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/cjc-v1.1.0 STS-yellow" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/domain-Computer_Graphics-8A2BE2" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/platform-跨平台-lightgrey" style="display: inline-block;" />
@@ -32,7 +32,7 @@
 - **纯仓颉数学库** — 向量（Vector2/3/4）、矩阵（Matrix2/3/4）、四元数（Quaternion）、欧拉角、颜色、包围盒/球/平面/射线等
 - **丰富几何体与曲线** — Box/Capsule/Cone/Cylinder/Sphere/Torus/Extrude/Polyhedron 等参数化几何体，以及贝塞尔/样条等曲线与路径
 - **多材质体系** — MeshBasic/Lambert/Phong/Standard/Physical/Toon/Matcap/Normal/Depth 等材质，支持自定义 ShaderMaterial
-- **完整后处理管线** — FXAA/SMAA/SSAO/SSR/GTAO/Bloom/UnrealBloom/Outline/Glitch/Halftone 等 30+ 后期处理 Pass
+- **后处理管线** — 核心内置 EffectComposer/RenderPass/ShaderPass/OutputPass 等框架件；并经过 `test/windows` 下 FXAA/SMAA/SSAO/SSR/GTAO/Bloom/UnrealBloom/Outline/Glitch/Halftone 等 30+ 后期处理 Pass 项目的实际测试
 - **资源加载体系** — glTF/OBJ/MTL/PLY/STL 模型，DDS/KTX/PVR/EXR/HDR/TGA 纹理，Font/Animation/Audio 等加载器，含缓存与序列化
 - **资源管线** — AssetBundle 打包/按名读取 + AssetManager 异步分帧加载 + AssetCache 引用计数卸载
 - **动画系统** — AnimationClip / AnimationMixer / AnimationAction / KeyframeTrack（布尔/颜色/数值/四元数/字符串/向量）
@@ -440,7 +440,7 @@ import three.window.ui.*          // 即时模式 UI（ImGui 控件）
 
 项目[API](./doc/api/zh-cn/)
 
-项目源码遵循统一的[文档注释书写标准](./doc/dev%20manual/zh-cn/注释书写标准.md)（基于 cjdoc，中英双语），可通过 [cjdoc](https://gitcode.com/yq24w/cjdoc) 工具直接从源码提取生成 API 文档。
+项目源码遵循统一的[文档注释书写标准](./doc/references/zh-cn/注释书写标准.md)（基于 cjdoc，中英双语），可通过 [cjdoc](https://gitcode.com/yq24w/cjdoc) 工具直接从源码提取生成 API 文档。
 
 ## 联系方式
 

@@ -31,9 +31,9 @@ Return:
 
 - Returns the matching header value, or None when absent
 
-### func init\(Int64,String,Array<\(String,String\)>,Option<String>\)
+### func init\(Int64,String,Array<\(String,String\)>,Option<String>,Option<Array<UInt8>>\)
 ```cj
-public init(code: Int64, message: String, headers!: Array <(String, String) >=[], body!: Option < String >= None)
+public init(code: Int64, message: String, headers!: Array <(String, String) >=[], body!: Option < String >= None, bodyBytes!: Option < Array < UInt8 >>= None)
 ```
 Constructs a response
 
@@ -41,10 +41,11 @@ Parameter:
 
 |Name|Type|Describe|
 |---|---|---|
-|code|Int64|Status codemessage Status messageheaders Response headers (optional)body Response body (optional)|
+|code|Int64|Status codemessage Status messageheaders Response headers (optional)body Body (optional)bodyBytes Raw body bytes (optional)|
 |message|String||
 |headers|Array<(String,String)>||
 |body|Option<String>||
+|bodyBytes|Option<Array<UInt8>>||
 
 ### prop contentType: String
 ```cj
@@ -63,6 +64,12 @@ Whether the response is a redirect (3xx)
 public prop isSuccess: Bool
 ```
 Whether the response is successful (2xx)
+
+### let bodyBytes
+```cj
+public let bodyBytes: Option < Array < UInt8 >>
+```
+Raw body bytes (for binary responses such as zip / images; provided alongside body)
 
 ### let body
 ```cj

@@ -17,5 +17,6 @@ main(): Int64 {
     testPackage.registerSuite({ => TextureInheritanceTest().asTestSuite() })
     testPackage.registerSuite({ => TextureInstancingTest().asTestSuite() })
     testPackage.registerSuite({ => TextureBehaviorTest().asTestSuite() })
+    testPackage.registerSuite({ => ImageUtilsTest().asTestSuite() })
     return entryMain(testPackage)
 }

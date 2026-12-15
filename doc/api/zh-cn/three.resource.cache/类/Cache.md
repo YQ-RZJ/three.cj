@@ -38,7 +38,7 @@ public static func get(key: String): Option < ILoadResult >
 
 返回: 
 
-- 缓存的加载结果，不存在时返回 None
+- 缓存的加载结果，不存在或未启用时返回 None
 
 ### func remove\(String\)
 ```cj

@@ -69,6 +69,18 @@ public var resolutionY: Float64 = 1.0
 ```
 分辨率高度，默认1
 
+### var tDepth
+```cj
+public var tDepth: GfxTextureHandle = GfxTextureHandle.INVALID
+```
+反射RT的深度纹理句柄（tDepth，RGBA32F存NDC深度，useDepthTexture=true时有效）
+
+### var tDiffuse
+```cj
+public var tDiffuse: GfxTextureHandle = GfxTextureHandle.INVALID
+```
+反射RT的color纹理句柄（tDiffuse）
+
 ### var textureMatrix
 ```cj
 public var textureMatrix: Matrix4 = Matrix4()

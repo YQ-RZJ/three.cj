@@ -60,6 +60,7 @@
 protected package three.renderers._interfaces
 
 import three.renderers._gfx.*
+import three.core._interfaces.IBackground
 import three.utils.memory.PtrArray
 import three.utils.memory.VoidPtr
 import three.utils.safe.IReleasable
@@ -108,6 +109,31 @@ public interface IRenderBackend <: IReleasable {
 
     /** 设置视图清屏（颜色 + 深度 + 模板）。 */
     func setViewClear(viewId: UInt16, flags: UInt16, rgba: UInt32, depth!: Float32, stencil!: UInt8): Unit
+
+    /**
+     * @brief[zh-cn] 绘制场景背景（scene.background = Texture / CubeTexture 时调用）
+     * @explain[zh-cn] 在 beginRender 之后、绘制场景物体之前调用；Color/None 由清屏路径处理，
+     * 本方法对非纹理背景为 no-op。Texture → 全屏四边形；CubeTexture → 天空盒（远平面深度测试）。
+     * @param[zh-cn] bg 场景背景（IBackground 标记接口）
+     * viewId 目标视图 ID
+     * view 相机 view 矩阵（16 Float64，列主序）
+     * proj 相机 projection 矩阵（16 Float64，列主序）
+     * width 视口宽
+     * height 视口高
+     *
+     * @brief[en] Draw the scene background (called when scene.background = Texture / CubeTexture)
+     * @explain[en] Called after beginRender and before drawing scene objects; Color/None are handled
+     * by the clear path and this is a no-op for non-texture backgrounds. Texture → full-screen quad;
+     * CubeTexture → skybox (far-plane depth test).
+     * @param[en] bg Scene background (IBackground marker interface)
+     * viewId Target view ID
+     * view Camera view matrix (16 Float64, column-major)
+     * proj Camera projection matrix (16 Float64, column-major)
+     * width Viewport width
+     * height Viewport height
+     */
+    func renderBackground(bg: Option<IBackground>, viewId: UInt16, view: Array<Float64>, proj: Array<Float64>,
+        width: UInt16, height: UInt16): Unit
 
     /** 设置视图 MRT 清屏（调色板色索引 c0-c7 + 深度 + 模板）。 */
     func setViewClearMrt(viewId: UInt16, flags: UInt16, depth: Float32, stencil: UInt8, c0: UInt8, c1: UInt8, c2: UInt8,

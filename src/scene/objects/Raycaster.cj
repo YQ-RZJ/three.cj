@@ -340,16 +340,31 @@ public class Raycaster {
      * camera The camera from which the ray should originate
      */
     public func setFromCamera(coords: Vector2, camera: Object3D): Unit {
-        // 通过相机类型分支（perspective/orthographic）
-        if (false) {
-            this.ray.origin.setFromMatrixPosition(camera.matrixWorld)
-            this.ray.direction.set(coords.x, coords.y, 0.5).unproject(camera.matrixWorld).sub(this.ray.origin).normalize()
-            this.camera = Some(camera)
-        } else if (false) {
-            // 在相机平面中设置原点
-            this.ray.origin.set(coords.x, coords.y, camera.matrixWorld.elements[14]).unproject(camera.matrixWorld)
-            this.ray.direction.set(0.0, 0.0, 1.0).transformDirection(camera.matrixWorld)
-            this.camera = Some(camera)
+        // 相机类型标志声明在 Object3D 上（避免 scene.objects ↔ renderers.cameras 包循环依赖）；
+        // 反投影数学由 Camera.unprojectNdcToWorld 提供（NDC → 投影矩阵逆 → 世界矩阵）。
+        // 调用前应确保相机已 updateProjectionMatrix() 且 matrixWorld 为最新。
+        if (camera.isPerspectiveCamera) {
+            // 透视：原点 = 相机世界位置；方向 = NDC 反投影世界点 - 原点（归一化）
+            match (camera.unprojectNdcToWorld(Vector3(coords.x, coords.y, 0.5))) {
+                case Some(target) =>
+                    this.ray.origin.setFromMatrixPosition(camera.matrixWorld)
+                    this.ray.direction.set(target.x - this.ray.origin.x, target.y - this.ray.origin.y,
+                        target.z - this.ray.origin.z).normalize()
+                    this.camera = Some(camera)
+                case None =>
+                    @LogWarn(["Raycaster", "Perspective camera does not expose projection: " + camera.kind])
+            }
+        } else if (camera.isOrthographicCamera) {
+            // 正交：原点取近平面上的 NDC 点（NDC z=0，本引擎/bgfx 为 [0,1] 左手系）；
+            // 方向为相机前向 +Z（左手系），等价于 three.js 正交分支（沿射线的起点选择不影响交点）。
+            match (camera.unprojectNdcToWorld(Vector3(coords.x, coords.y, 0.0))) {
+                case Some(origin) =>
+                    this.ray.origin.set(origin.x, origin.y, origin.z)
+                    this.ray.direction.set(0.0, 0.0, 1.0).transformDirection(camera.matrixWorld)
+                    this.camera = Some(camera)
+                case None =>
+                    @LogWarn(["Raycaster", "Orthographic camera does not expose projection: " + camera.kind])
+            }
         } else {
             // 不支持的相机类型
             @LogWarn(["Raycaster", "Unsupported camera type: " + camera.kind])

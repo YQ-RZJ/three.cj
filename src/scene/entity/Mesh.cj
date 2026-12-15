@@ -128,6 +128,18 @@ public open class Mesh <: Object3D & IMesh {
     }
 
     /**
+     * @brief[zh-cn] 返回一个与本实例值相同的新网格实例
+     * @return[zh-cn] 新网格实例
+     *
+     * @brief[en] Return a new mesh instance with the same values as this instance
+     * @return[en] New mesh instance
+     */
+    public open override func clone(): Object3D {
+        let obj = Mesh()
+        return obj.copy(this)
+    }
+
+    /**
      * @brief[zh-cn] 更新 morph target 字典与影响系数
      *
      * @brief[en] Update morph target dictionary and influence coefficients

@@ -109,20 +109,6 @@ public class BgfxGeometries <: IReleasable {
     }
 
     /**
-     * @brief[zh-cn] 更新几何体的所有属性缓冲
-     * @explain[zh-cn] 对照 WebGLGeometries.update()，当前由 BgfxAttributes 单独管理
-     * @param[zh-cn] geometryId 几何体 ID
-     *
-     * @brief[en] Updates all attribute buffers of a geometry
-     * @explain[en] currently managed separately by BgfxAttributes
-     * @param[en] geometryId Geometry ID
-     */
-    public func update(geometryId: Int64): Unit {
-        // 几何体属性更新由 BgfxAttributes 单独管理
-        // 此处仅标记几何体已更新
-    }
-
-    /**
      * @brief[zh-cn] 获取顶点缓冲信息
      * @explain[zh-cn] 委托到 BgfxAttributes，对应 BgfxBackend.draw 中 bgfx_set_vertex_buffer_with_layout_cj 的第一个参数
      * @param[zh-cn] attributeId 属性 ID

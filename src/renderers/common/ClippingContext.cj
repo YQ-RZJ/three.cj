@@ -82,11 +82,4 @@ public open class ClippingContext {
     public func addPlane(plane: Plane): Unit {
         this.planes.add(plane)
     }
-
-    /**
-     * @brief[zh-cn] 计算平面交集（占位方法）
-     *
-     * @brief[en] Computes plane intersections (placeholder method)
-     */
-    public func intersectPlanes(): Unit {}
 }

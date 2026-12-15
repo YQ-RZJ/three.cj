@@ -113,8 +113,8 @@ public class ImageLoader <: Loader {
         } catch (e: Exception) {
             
             Cache.remove(cacheKey)
+            // itemError 内部已计入完成，勿再调用 itemEnd（否则重复计数）
             this.manager.itemError(resolvedUrl)
-            this.manager.itemEnd(resolvedUrl)
             onError(e.toString())
         }
     }

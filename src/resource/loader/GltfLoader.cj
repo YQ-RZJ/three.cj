@@ -57,18 +57,22 @@ import three.utils.memory.AutoFreePtr
 /**
  * @brief[zh-cn] glTF 加载器，加载 .gltf / .glb 格式的 3D 模型
  * @explain[zh-cn] 解析 glTF JSON 为 Group，包含网格和材质。
+ * 骨骼与动画契约：skins/animations 目前只解析为 GltfSkinData/GltfAnimationData 并写入
+ * Group.userData（gltfSkins/gltfAnimations/gltfNodes/gltfAccessors/gltfBufferViews/gltfBuffers），
+ * 由 three.animation.offline.GltfImportAdapter 消费构建离线骨骼动画；
+ * 本加载器不创建实时 SkinnedMesh / AnimationClip。
+ * 未实现的数据级扩展（KHR_draco_mesh_compression / KHR_texture_basisu / EXT_meshopt_compression）
+ * 与 sparse accessor 会显式抛出异常并回传 onError，不静默产出错误顶点。
  *
  * @brief[en] glTF loader, loads .gltf / .glb format 3D models
  * @explain[en] Parses glTF JSON into a Group containing meshes and materials.
- *
- * @extends Loader
- */
-/**
- * @brief[zh-cn] glTF 加载器，加载 .gltf / .glb 格式的 3D 模型
- * @explain[zh-cn] 解析 glTF JSON 为 Group，包含网格和材质。
- *
- * @brief[en] glTF loader, loads .gltf / .glb format 3D models
- * @explain[en] Parses glTF JSON into a Group containing meshes and materials.
+ * Skins/animations contract: skins/animations are only parsed into GltfSkinData/GltfAnimationData
+ * and stored in Group.userData (gltfSkins/gltfAnimations/gltfNodes/gltfAccessors/gltfBufferViews/
+ * gltfBuffers) for three.animation.offline.GltfImportAdapter to build offline skeletal animation;
+ * this loader does not create real-time SkinnedMesh / AnimationClip.
+ * Unsupported data-level extensions (KHR_draco_mesh_compression / KHR_texture_basisu /
+ * EXT_meshopt_compression) and sparse accessors throw explicitly and surface through onError
+ * instead of silently producing wrong vertices.
  *
  * @extends Loader
  */
@@ -122,6 +126,9 @@ public class GltfLoader <: Loader {
                 basePath = getBasePath(nameStr)
             }
 
+            // 未实现的数据级扩展（Draco/BasisU/Meshopt）必须显式报错，避免产出缺顶点/空几何体冒充成功
+            this._checkUnsupportedExtensions(jsonData)
+
             // 完整解析 glTF JSON 为 Group
             let modelGroup = this.parse(jsonData, binData, basePath)
 
@@ -156,6 +163,37 @@ public class GltfLoader <: Loader {
             } else if (idx1.isSome()) { idx1.getOrThrow() } else { idx2.getOrThrow() }
             nameStr[0..lastSep]
         } else { "." }
+    }
+
+    /**
+     * @brief[zh-cn] 检测未实现的数据级 glTF 扩展并抛错
+     * @explain[zh-cn] KHR_draco_mesh_compression / KHR_texture_basisu / EXT_meshopt_compression
+     * 会改变二进制数据的编码方式，当前加载器未实现解码；若静默忽略会得到错误顶点或空几何体。
+     * @param[zh-cn] json glTF JSON 数据
+     *
+     * @brief[en] Detect unsupported data-level glTF extensions and throw
+     * @explain[en] KHR_draco_mesh_compression / KHR_texture_basisu / EXT_meshopt_compression
+     * change how binary data is encoded; this loader does not decode them. Silently ignoring
+     * them would yield wrong vertices or empty geometry.
+     * @param[en] json glTF JSON data
+     */
+    private func _checkUnsupportedExtensions(json: HashMap<String, Any>): Unit {
+        let unsupported = ["KHR_draco_mesh_compression", "KHR_texture_basisu", "EXT_meshopt_compression"]
+        for (field in ["extensionsRequired", "extensionsUsed"]) {
+            if (let Some(v) <- json.get(field)) {
+                for (item in toArrayAny(v)) {
+                    match (item) {
+                        case s: String =>
+                            for (u in unsupported) {
+                                if (s == u) {
+                                    throw Exception("GltfLoader: unsupported glTF extension: " + s)
+                                }
+                            }
+                        case _ => ()
+                    }
+                }
+            }
+        }
     }
 
     // =========================================================================
@@ -621,6 +659,17 @@ public class GltfLoader <: Loader {
     private func buildGeometry(prim: HashMap<String, Any>, accessorsOpt: Option<Any>, bufferViewsOpt: Option<Any>, loadedBuffers: ArrayList<Array<UInt8>>): BufferGeometry {
         let geom = BufferGeometry()
 
+        // primitive 级 Draco 压缩：当前无解码器，显式报错（否则 attributes 指向压缩数据，读出垃圾顶点）
+        if (let Some(extVal) <- prim.get("extensions")) {
+            match (extVal) {
+                case extHm: HashMap<String, Any> =>
+                    if (extHm.contains("KHR_draco_mesh_compression")) {
+                        throw Exception("GltfLoader: unsupported glTF extension: KHR_draco_mesh_compression")
+                    }
+                case _ => ()
+            }
+        }
+
         if (let Some(idxAccessorIdx) <- prim.get("indices")) {
             let idx = getInt(idxAccessorIdx)
             let idxData = readAccessorData(idx, accessorsOpt, bufferViewsOpt, loadedBuffers)
@@ -648,6 +697,8 @@ public class GltfLoader <: Loader {
                 if (let Some(d) <- data) { geom.setAttribute("uv", BufferAttribute(d, 2)) }
             }
             if (let Some(v) <- attrs.get("COLOR_0")) {
+                // COLOR_0 允许 UNSIGNED_BYTE/UNSIGNED_SHORT + normalized，readAccessorData 已按
+                // accessor.normalized 归一化；VEC3/VEC4 均写入 color 属性
                 let accIdx = getInt(v)
                 let data = readAccessorData(accIdx, accessorsOpt, bufferViewsOpt, loadedBuffers)
                 if (let Some(d) <- data) { geom.setAttribute("color", BufferAttribute(d, 3)) }
@@ -663,11 +714,13 @@ public class GltfLoader <: Loader {
                 if (let Some(d) <- data) { geom.setAttribute("uv2", BufferAttribute(d, 2)) }
             }
             if (let Some(v) <- attrs.get("JOINTS_0")) {
+                // JOINTS_0 为无符号整数索引，规范上不归一化：保留整数语义（不除以最大值）
                 let accIdx = getInt(v)
                 let data = readAccessorData(accIdx, accessorsOpt, bufferViewsOpt, loadedBuffers)
                 if (let Some(d) <- data) { geom.setAttribute("skinIndex", BufferAttribute(d, 4)) }
             }
             if (let Some(v) <- attrs.get("WEIGHTS_0")) {
+                // WEIGHTS_0 若为整数分量应带 normalized: true，由 readAccessorData 归一化到 [0,1]
                 let accIdx = getInt(v)
                 let data = readAccessorData(accIdx, accessorsOpt, bufferViewsOpt, loadedBuffers)
                 if (let Some(d) <- data) { geom.setAttribute("skinWeight", BufferAttribute(d, 4)) }
@@ -722,6 +775,13 @@ public class GltfLoader <: Loader {
             case hm: HashMap<String, Any> => hm
             case _ => return None
         }
+        // 稀疏访问器：基类数据 + 稀疏索引/值覆盖，当前实现不支持，显式报错而非静默读出错误顶点
+        if (accessor.contains("sparse")) {
+            throw Exception("GltfLoader: sparse accessor is not supported (accessor ${accessorIdx})")
+        }
+        let normalized = if (let Some(nv) <- accessor.get("normalized")) {
+            match (nv) { case b: Bool => b; case _ => false }
+        } else { false }
         let bufferViewIdx = getInt(accessor.get("bufferView"))
         let byteOffset = getInt(accessor.get("byteOffset"))
         let componentType = getInt(accessor.get("componentType"))
@@ -811,7 +871,26 @@ public class GltfLoader <: Loader {
                 }
             }
         }
+        // accessor.normalized：整数分量按 glTF 规范归一化到浮点区间
+        // （BYTE→max(v/127,-1)、UBYTE→v/255、SHORT→max(v/32767,-1)、USHORT→v/65535、UINT→v/4294967295）
+        if (normalized) {
+            for (i in 0..result.size) {
+                result[i] = _normalizeComponent(componentType, result[i])
+            }
+        }
         return Some(result)
+    }
+
+    // 归一化整数分量到浮点区间（componentType 5126 为 Float32，无需处理）
+    private func _normalizeComponent(componentType: Int64, value: Float64): Float64 {
+        return match (componentType) {
+            case 5120 => if (value / 127.0 < -1.0) { -1.0 } else { value / 127.0 }
+            case 5121 => value / 255.0
+            case 5122 => if (value / 32767.0 < -1.0) { -1.0 } else { value / 32767.0 }
+            case 5123 => value / 65535.0
+            case 5125 => value / 4294967295.0
+            case _ => value
+        }
     }
 
     // =========================================================================
@@ -1057,8 +1136,8 @@ public class GltfLoader <: Loader {
         try {
             let reader = JsonStreamReader(ByteBuffer(jsonStr.toArray()))
             return JsonUtil.streamFromJsonForHashMapAny(reader)
-        } catch (_: Exception) {
-            return HashMap<String, Any>()
+        } catch (e: Exception) {
+            throw Exception("GltfLoader: invalid JSON: " + e.message)
         }
     }
 }

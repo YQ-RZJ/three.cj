@@ -99,6 +99,25 @@ public open class Camera <: Object3D & ICamera {
     }
 
     /**
+     * @brief[zh-cn] 将 NDC 坐标反投影到世界空间
+     * @explain[zh-cn] 与 `Vector3.unproject` 口径一致：先乘投影矩阵逆（含透视除法），再乘世界矩阵。
+     *          供 `Raycaster.setFromCamera` 的透视/正交分支复用，避免 `scene.objects` 直接依赖相机包。
+     * @param[zh-cn] ndc 归一化设备坐标 (x, y, z)
+     * @return[zh-cn] 世界空间点
+     *
+     * @brief[en] Unprojects NDC coordinates into world space
+     * @explain[en] Same convention as `Vector3.unproject`: multiply by the inverse projection matrix
+     *          (with perspective divide), then by the world matrix. Reused by the perspective and
+     *          orthographic branches of `Raycaster.setFromCamera`, so `scene.objects` need not depend
+     *          on the cameras package.
+     * @param[en] ndc Normalized device coordinates (x, y, z)
+     * @return[en] World-space point
+     */
+    public override func unprojectNdcToWorld(ndc: Vector3): Option<Vector3> {
+        Some(Vector3(ndc.x, ndc.y, ndc.z).unproject(this.projectionMatrixInverse).applyMatrix4(this.matrixWorld))
+    }
+
+    /**
      * @brief[zh-cn] 近裁剪面距离。默认 0.1
      *
      * @brief[en] Near clipping plane distance. Default 0.1

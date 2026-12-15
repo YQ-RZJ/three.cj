@@ -41,7 +41,8 @@ public class BufferGeometryTest <: TestClass {
 
     func test_geometry_attribute() {
         let geometry = BufferGeometry()
-        let attr = BufferAttribute([0.0, 1.0, 2.0], 3)
+        let data: Array<Float64> = [0.0, 1.0, 2.0]
+        let attr = BufferAttribute(data, 3)
         geometry.setAttribute("position", attr)
         assertEqual("hasAttribute(\"position\") == true", "true", geometry.hasAttribute("position"), true)
         let got = geometry.getAttribute("position")

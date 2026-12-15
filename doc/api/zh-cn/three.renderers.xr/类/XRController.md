@@ -71,6 +71,16 @@ public func getInputSource(): Option < Any >
 
 - 输入源
 
+### func getLastEvent\(\)
+```cj
+public func getLastEvent(): Option < HashMap < String, Any >>
+```
+读取最近一次分发的事件（优先 targetRay，其次 grip、hand）
+
+返回: 
+
+- 最近事件（无则 None）
+
 ### func getTargetRaySpace\(\)
 ```cj
 public func getTargetRaySpace(): XRControllerSpace

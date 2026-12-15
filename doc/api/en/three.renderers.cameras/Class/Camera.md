@@ -73,6 +73,22 @@ Parameter:
 |near|Float64|Near clipping plane distance, default 0.1far Far clipping plane distance, default 2000|
 |far|Float64||
 
+### func unprojectNdcToWorld\(Vector3\)
+```cj
+public override func unprojectNdcToWorld(ndc: Vector3): Option < Vector3 >
+```
+Unprojects NDC coordinates into world space
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|ndc|Vector3|Normalized device coordinates (x, y, z)|
+
+Return: 
+
+- World-space point
+
 ### func updateMatrixWorld\(Bool\)
 ```cj
 public override func updateMatrixWorld(force: Bool): Unit

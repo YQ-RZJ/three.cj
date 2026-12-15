@@ -69,6 +69,18 @@ public var resolutionY: Float64 = 1.0
 ```
 Resolution height, default 1
 
+### var tDepth
+```cj
+public var tDepth: GfxTextureHandle = GfxTextureHandle.INVALID
+```
+Reflection RT depth texture handle (tDepth, RGBA32F stores NDC depth, effective when useDepthTexture=true)
+
+### var tDiffuse
+```cj
+public var tDiffuse: GfxTextureHandle = GfxTextureHandle.INVALID
+```
+Reflection RT color texture handle (tDiffuse)
+
 ### var textureMatrix
 ```cj
 public var textureMatrix: Matrix4 = Matrix4()

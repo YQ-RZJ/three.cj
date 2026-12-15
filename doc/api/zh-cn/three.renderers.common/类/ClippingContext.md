@@ -23,12 +23,6 @@ public init()
 ```
 构造默认裁剪上下文
 
-### func intersectPlanes\(\)
-```cj
-public func intersectPlanes(): Unit
-```
-计算平面交集（占位方法）
-
 ### var localClippingEnabled
 ```cj
 public var localClippingEnabled: Bool

@@ -13,7 +13,7 @@ public open func abort(): Loader
 
 Return: 
 
-- Self reference中止进行中的请求仓颉侧本地文件系统读取为同步操作，无可中止的异步请求，保持默认行为。
+- Self reference中止进行中的请求Intentional no-op: 仓颉侧本地文件系统读取为同步操作，无可中止的异步请求，保持默认行为。
 
 ### func init\(LoadingManager\)
 ```cj
@@ -46,7 +46,7 @@ Parameter:
 |url|String|Resource URL|
 |onLoad|(ILoadResult)->Unit|Load complete callback|
 |onProgress|(Int64)->Unit|Load progress callback|
-|onError|(String)->Unit|Load error callback加载资源（抽象方法，子类实现）|
+|onError|(String)->Unit|Load error callback加载资源（抽象方法，必须由子类覆写；基类直接调用会抛出“未实现”异常，而不是静默无回调）|
 
 ### func setCrossOrigin\(String\)
 ```cj

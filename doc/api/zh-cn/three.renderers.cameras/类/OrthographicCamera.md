@@ -68,6 +68,12 @@ public func updateProjectionMatrix(): Unit
 ```
 更新投影矩阵
 
+### prop isOrthographicCamera: Bool
+```cj
+public override prop isOrthographicCamera: Bool
+```
+正交相机类型标志（恒为 true）
+
 ### var bottom
 ```cj
 public var bottom: Float64

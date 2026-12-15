@@ -123,7 +123,7 @@ XR 是否正在呈现
 
 ### func requestSession\(String\)
 ```cj
-public func requestSession(mode: String): Unit
+public func requestSession(mode: String): Bool
 ```
 请求 XR 会话
 
@@ -132,6 +132,10 @@ public func requestSession(mode: String): Unit
 |名称|类型|描述|
 |---|---|---|
 |mode|String|会话模式（如 "immersive-vr"）|
+
+返回: 
+
+- 是否成功创建会话（当前后端恒为 false）
 
 ### func setEnabled\(Bool\)
 ```cj

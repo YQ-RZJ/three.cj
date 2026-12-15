@@ -34,7 +34,6 @@ import three.scene.scenegraph.*
 import three.scene.entity.*
 import three.renderers.cameras.*
 import three.renderers.postprocessing.EffectComposer
-import three.renderers.postprocessing.RenderPixelatedPass
 import three.renderers.postprocessing.OutputPass
 import three.utils.constants.*
 import three.utils.log.*

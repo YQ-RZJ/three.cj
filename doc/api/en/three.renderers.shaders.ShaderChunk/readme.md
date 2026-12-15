@@ -32,7 +32,7 @@
 |[color_pars_vertex](./Variables%20&%20constants.md#const-color_pars_vertex)|color_pars_vertex GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[color_vertex](./Variables%20&%20constants.md#const-color_vertex)|color_vertex GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[colorspace_fragment](./Variables%20&%20constants.md#const-colorspace_fragment)|colorspace_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
-|[colorspace_pars_fragment](./Variables%20&%20constants.md#const-colorspace_pars_fragment)|colorspace_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
+|[colorspace_pars_fragment](./Variables%20&%20constants.md#const-colorspace_pars_fragment)|colorspace_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。  边界说明：本引擎的 sRGB 输出编码统一由 OutputPass 完成（其 OUTPUT_FS 在 SRGB_TRANSFER 宏下执行 pow(color, 1/2.2) 的 sRGB OETF），主渲染管线的材质着色器不在此处做 sRGB 编解码， 故 linearToOutputTexel 保持恒等（空宏）。若后续需要在材质着色器内直接输出 sRGB， 需恢复 sRGBTransferOETF 并验证 bgfx GLSL→HLSL 翻译器对 mix/pow 嵌套的兼容性 （此前 HLSL 编译报 X3014 参数数量错误）。|
 |[common](./Variables%20&%20constants.md#const-common)|common GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[cube_uv_reflection_fragment](./Variables%20&%20constants.md#const-cube_uv_reflection_fragment)|cube_uv_reflection_fragment GLSL 片段字符串  ★CubeUV 图集布局（与 PMREMGenerator 的常量一一对应，改动必须两边同步）： - 共 5 个 mip 层级，面尺寸 faceSize = 256 / 128 / 64 / 32 / 16（level 0 最清晰）； - 每层平面为 3 列 × 2 行 的 faceSize 方块（face 0,1,2 → 第 0 行；face 3,4,5 → 第 1 行）； - 各层自上而下堆叠，y 偏移依次为 0 / 512 / 768 / 896 / 960； - 图集总尺寸 768 × 992； - 单像素采样点为 texel 中心（uv * (faceSize - 1) + 0.5），配合 ClampToEdge + LinearFilter。 使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[default_fragment](./Variables%20&%20constants.md#const-default_fragment)|default_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
@@ -44,7 +44,6 @@
 |[dithering_pars_fragment](./Variables%20&%20constants.md#const-dithering_pars_fragment)|dithering_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[emissivemap_fragment](./Variables%20&%20constants.md#const-emissivemap_fragment)|emissivemap_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[emissivemap_pars_fragment](./Variables%20&%20constants.md#const-emissivemap_pars_fragment)|emissivemap_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
-|[encodings_pars_fragment](./Variables%20&%20constants.md#const-encodings_pars_fragment)|encodings_pars_fragment GLSL 片段字符串|
 |[envmap_common_pars_fragment](./Variables%20&%20constants.md#const-envmap_common_pars_fragment)|envmap_common_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[envmap_fragment](./Variables%20&%20constants.md#const-envmap_fragment)|envmap_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[envmap_pars_fragment](./Variables%20&%20constants.md#const-envmap_pars_fragment)|envmap_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
@@ -60,7 +59,6 @@
 |[iridescence_pars_fragment](./Variables%20&%20constants.md#const-iridescence_pars_fragment)|iridescence_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[lightmap_pars_fragment](./Variables%20&%20constants.md#const-lightmap_pars_fragment)|lightmap_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[lightprobes_pars_fragment](./Variables%20&%20constants.md#const-lightprobes_pars_fragment)|lightprobes_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
-|[lights_fragment](./Variables%20&%20constants.md#const-lights_fragment)|lights_fragment GLSL 片段字符串|
 |[lights_fragment_begin](./Variables%20&%20constants.md#const-lights_fragment_begin)|lights_fragment_begin GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[lights_fragment_end](./Variables%20&%20constants.md#const-lights_fragment_end)|lights_fragment_end GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[lights_fragment_maps](./Variables%20&%20constants.md#const-lights_fragment_maps)|lights_fragment_maps GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|

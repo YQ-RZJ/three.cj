@@ -38,7 +38,6 @@ import three.renderers.ThreeRenderer
 import three.window.MouseButton
 import three.window.KeyCode
 import three.renderers.postprocessing.EffectComposer
-import three.renderers.postprocessing.RenderPixelatedPass
 import three.renderers.postprocessing.OutputPass
 import three.renderers.postprocessing.FullScreenQuad
 import three.utils.constants.*

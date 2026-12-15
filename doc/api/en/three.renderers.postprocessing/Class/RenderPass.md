@@ -33,6 +33,19 @@ Parameter:
 |readBuffer|GfxFrameBufferHandle|Read buffer (render target of this pass)|
 |deltaTime|Float64|Frame delta time|
 
+### func setSize\(Int64,Int64\)
+```cj
+public override func setSize(width: Int64, height: Int64): Unit
+```
+Size change: records the offscreen viewport matching the readBuffer
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|width|Int64|Target width (pixels)|
+|height|Int64|Target height (pixels)|
+
 ### let camera
 ```cj
 public let camera: Camera

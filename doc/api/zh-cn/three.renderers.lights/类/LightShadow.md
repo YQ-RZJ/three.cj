@@ -50,6 +50,16 @@ public open func copy(source: LightShadow): LightShadow
 
 - 本实例
 
+### func getEffectiveBias\(\)
+```cj
+public func getEffectiveBias(): Float64
+```
+计算实际生效的阴影偏置
+
+返回: 
+
+- 实际生效的阴影偏置
+
 ### func getFrameExtents\(\)
 ```cj
 public func getFrameExtents(): Vector2
@@ -157,6 +167,12 @@ public open func updateMatrices(light: Light): Unit
 public var autoUpdate: Bool
 ```
 是否自动更新光源阴影，无需动态光照/阴影时可设为false
+
+### var biasNode
+```cj
+public var biasNode: Option < Any >
+```
+阴影偏置节点（扩展点），默认None
 
 ### var bias
 ```cj

@@ -68,6 +68,24 @@ Parameter:
 |attr|UInt8|Text attribute (fg/bg colors, same as bgfx convention, e.g. 0x0f)|
 |format|String|Text content (no C formatting semantics, printed literally)|
 
+### func drawOpaqueCapture\(Scene,Camera,ArrayList<RenderItem>,RenderContext,UInt16,\(Int32,Int32,Int32,Int32\)\)
+```cj
+public func drawOpaqueCapture(scene: Scene, camera: Camera, renderItems: ArrayList < RenderItem >, renderContext: RenderContext, viewId: UInt16, viewport:(Int32, Int32, Int32, Int32)): Unit
+```
+Draws this frame's opaque items into the capture view (for SceneColorCapture; forwards
+the protected Renderer implementation)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|scene|Scene||
+|camera|Camera||
+|renderItems|ArrayList<RenderItem>||
+|renderContext|RenderContext||
+|viewId|UInt16||
+|viewport|(Int32,Int32,Int32,Int32)||
+
 ### func getCapabilities\(\)
 ```cj
 public func getCapabilities(): GfxCapsSummary
@@ -189,9 +207,9 @@ Parameter:
 |scene|Scene||
 |camera|Camera||
 
-### func renderToView\(Scene,Camera,Option<UInt16>,Option<\(Int32,Int32,Int32,Int32\)>,Option<UInt32>\)
+### func renderToView\(Scene,Camera,Option<UInt16>,Option<\(Int32,Int32,Int32,Int32\)>,Option<UInt32>,Bool\)
 ```cj
-public func renderToView(scene: Scene, camera: Camera, viewId!: Option < UInt16 >= None, viewport!: Option <(Int32, Int32, Int32, Int32) >= None, clearColor!: Option < UInt32 >= None): Unit
+public func renderToView(scene: Scene, camera: Camera, viewId!: Option < UInt16 >= None, viewport!: Option <(Int32, Int32, Int32, Int32) >= None, clearColor!: Option < UInt32 >= None, opaqueOnly!: Bool = false): Unit
 ```
 
 
@@ -204,6 +222,7 @@ Parameter:
 |viewId|Option<UInt16>||
 |viewport|Option<(Int32,Int32,Int32,Int32)>||
 |clearColor|Option<UInt32>||
+|opaqueOnly|Bool||
 
 ### func render\(Scene,Camera\)
 ```cj
@@ -267,6 +286,18 @@ Parameter:
 |---|---|---|
 |debug|UInt32|Debug flag bit combination|
 
+### func setPreProcessingHook\(Option<\(Scene,Camera,UInt16,Int64,Int64\)\->Unit>\)
+```cj
+public func setPreProcessingHook(hook: Option <(Scene, Camera, UInt16, Int64, Int64) -> Unit >): Unit
+```
+Sets/clears the pre-processing pass hook
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|hook|Option<(Scene,Camera,UInt16,Int64,Int64)->Unit>|Execution closure (None disables pre-processing)|
+
 ### func setRenderTarget\(IRenderTarget,Int64,Int64\)
 ```cj
 public func setRenderTarget(renderTarget: IRenderTarget, cubeFace: Int64, mipLevel: Int64): Unit
@@ -280,6 +311,18 @@ Parameter:
 |renderTarget|IRenderTarget|Render targetcubeFace Cube face index (0~5)mipLevel Mipmap level|
 |cubeFace|Int64||
 |mipLevel|Int64||
+
+### func setSceneColorCaptureHook\(Option<\(Scene,Camera,ArrayList<RenderItem>,RenderContext,UInt16,\(Int32,Int32,Int32,Int32\)\)\->Unit>\)
+```cj
+public func setSceneColorCaptureHook(hook: Option <(Scene, Camera, ArrayList < RenderItem >, RenderContext, UInt16,(Int32, Int32, Int32, Int32)) -> Unit >): Unit
+```
+Sets/clears the scene-color capture hook
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|hook|Option<(Scene,Camera,ArrayList<RenderItem>,RenderContext,UInt16,(Int32,Int32,Int32,Int32))->Unit>|Capture dispatch closure (None disables capture)|
 
 ### func setShadowType\(Int64\)
 ```cj

@@ -42,6 +42,8 @@ import three.renderers.materials.*
 import three.renderers.textures.*
 import three._vendor.fastjson.*
 import three._vendor.fastjson.stream.*
+import three.utils.log.*
+import three.utils.log.macros.*
 import std.io.*
 import std.fs.*
 
@@ -155,19 +157,27 @@ public open class MaterialLoader <: Loader {
             case _ =>
                 let json = HashMap<String, Any>()
                 json.add("type", `type`)
-                if (let Some(m) <- Material.createFromJSON(json, this.textures)) { return m }
+                if (let Some(m) <- Material.createFromJSON(json, this.textures)) {
+                    // createFromJSON 对未知类型会回退 MeshBasicMaterial：kind 与请求类型不一致时告警
+                    if (m.kind != `type`) {
+                        @LogWarn(["MaterialLoader", "unknown material type: " + `type` + ", fallback to " + m.kind])
+                    }
+                    return m
+                }
+                @LogWarn(["MaterialLoader", "unknown material type: " + `type` + ", fallback to base Material"])
                 return Material()
         }
     }
 
     /**
      * @brief[zh-cn] 使用 cjfast_json 将 JSON 字符串解析为 HashMap
-     * @explain[zh-cn] 使用 cjfast_json 将 JSON 字符串解析为 HashMap
+     * @explain[zh-cn] 解析失败时抛出异常（由 load 的 catch 转为 onError），不再返回空 HashMap 静默降级。
      * @param[zh-cn] jsonStr JSON 字符串
      * @return[zh-cn] 解析后的 HashMap
      *
      * @brief[en] Parse JSON string into HashMap using cjfast_json
-     * @explain[en] Parses JSON string into HashMap using cjfast_json
+     * @explain[en] Throws on parse failure (load's catch converts it to onError) instead of
+     * silently returning an empty HashMap.
      * @param[en] jsonStr JSON string
      * @return[en] Parsed HashMap
      */
@@ -175,9 +185,8 @@ public open class MaterialLoader <: Loader {
         try {
             let reader = JsonStreamReader(ByteBuffer(jsonStr.toArray()))
             return JsonUtil.streamFromJsonForHashMapAny(reader)
-        } catch (_: Exception) {
-            // 解析失败时返回空 HashMap
-            return HashMap<String, Any>()
+        } catch (e: Exception) {
+            throw Exception("MaterialLoader: invalid JSON: " + e.message)
         }
     }
 }

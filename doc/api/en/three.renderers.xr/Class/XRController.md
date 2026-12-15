@@ -71,6 +71,16 @@ Return:
 
 - Input source
 
+### func getLastEvent\(\)
+```cj
+public func getLastEvent(): Option < HashMap < String, Any >>
+```
+Read the most recent dispatched event (targetRay, then grip, then hand)
+
+Return: 
+
+- The most recent event (None if absent)
+
 ### func getTargetRaySpace\(\)
 ```cj
 public func getTargetRaySpace(): XRControllerSpace

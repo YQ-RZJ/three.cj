@@ -6,7 +6,6 @@
 |  Name   | Describe  |
 |  ----  | ----  |
 |[installAdditiveAnimationBuilder(LuaVM)](./Function.md#func-installadditiveanimationbuilderluavm)|Installs the Lua binding of AdditiveAnimationBuilder|
-|[installAfterimagePass(LuaVM)](./Function.md#func-installafterimagepassluavm)|Installs the Lua binding of AfterimagePass|
 |[installAmbientLight(LuaVM)](./Function.md#func-installambientlightluavm)|Installs the Lua binding of AmbientLight|
 |[installAnimationAction(LuaVM)](./Function.md#func-installanimationactionluavm)|Installs the Lua binding of AnimationAction|
 |[installAnimationBuilder(LuaVM)](./Function.md#func-installanimationbuilderluavm)|Installs the Lua binding of AnimationBuilder|
@@ -41,15 +40,14 @@
 |[installAudioTransformSlot(LuaVM)](./Function.md#func-installaudiotransformslotluavm)|Installs the Lua binding of AudioTransformSlot|
 |[installAudio(LuaVM)](./Function.md#func-installaudioluavm)|Installs the Lua binding of Audio|
 |[installAxesHelper(LuaVM)](./Function.md#func-installaxeshelperluavm)|Installs the Lua binding of AxesHelper|
+|[installBase64(LuaVM)](./Function.md#func-installbase64luavm)|Installs the Lua binding of Base64 (a pure static class; no `new`)|
 |[installBatchedMesh(LuaVM)](./Function.md#func-installbatchedmeshluavm)|Installs the Lua binding of BatchedMesh|
 |[installBezierInterpolant(LuaVM)](./Function.md#func-installbezierinterpolantluavm)|Installs the Lua binding of BezierInterpolant|
 |[installBgfxMemory(LuaVM)](./Function.md#func-installbgfxmemoryluavm)|Installs the Lua binding of the memory buffer|
 |[installBinaryHeap(LuaVM)](./Function.md#func-installbinaryheapluavm)|Installs the Lua binding of BinaryHeap|
 |[installBinaryPatriciaTrie(LuaVM)](./Function.md#func-installbinarypatriciatrieluavm)|Installs the Lua binding of BinaryPatriciaTrie|
 |[installBitArray(LuaVM)](./Function.md#func-installbitarrayluavm)|Installs the Lua binding of BitArray|
-|[installBloomPass(LuaVM)](./Function.md#func-installbloompassluavm)|Installs the Lua binding of BloomPass|
 |[installBoid(LuaVM)](./Function.md#func-installboidluavm)|Installs the Lua binding of Boid|
-|[installBokehPass(LuaVM)](./Function.md#func-installbokehpassluavm)|Installs the Lua binding of BokehPass|
 |[installBone(LuaVM)](./Function.md#func-installboneluavm)|Installs the Lua binding of Bone|
 |[installBooleanKeyframeTrack(LuaVM)](./Function.md#func-installbooleankeyframetrackluavm)|Installs the Lua binding of BooleanKeyframeTrack|
 |[installBox2(LuaVM)](./Function.md#func-installbox2luavm)|Installs the Lua binding of Box2|
@@ -92,7 +90,11 @@
 |[installCompressedCubeTexture(LuaVM)](./Function.md#func-installcompressedcubetextureluavm)|Installs the Lua binding of CompressedCubeTexture|
 |[installCompressedTextureLoader(LuaVM)](./Function.md#func-installcompressedtextureloaderluavm)|Installs the Lua binding of CompressedTextureLoader|
 |[installCompressedTexture(LuaVM)](./Function.md#func-installcompressedtextureluavm)|Installs the Lua binding of CompressedTexture|
+|[installComputeBinding(LuaVM)](./Function.md#func-installcomputebindingluavm)|Installs the Lua binding of ComputeBinding|
 |[installComputeInfo(LuaVM)](./Function.md#func-installcomputeinfoluavm)|Installs the Lua binding of ComputeInfo|
+|[installComputePipeline(LuaVM)](./Function.md#func-installcomputepipelineluavm)|Installs the Lua binding of ComputePipeline|
+|[installComputeTexture3DBinding(LuaVM)](./Function.md#func-installcomputetexture3dbindingluavm)|Installs the Lua binding of ComputeTexture3DBinding|
+|[installComputeTextureBinding(LuaVM)](./Function.md#func-installcomputetexturebindingluavm)|Installs the Lua binding of ComputeTextureBinding|
 |[installCondition(LuaVM)](./Function.md#func-installconditionluavm)|Installs the Lua binding of Condition|
 |[installConeGeometry(LuaVM)](./Function.md#func-installconegeometryluavm)|Installs the Lua binding of ConeGeometry|
 |[installConnection(LuaVM)](./Function.md#func-installconnectionluavm)|Installs the Lua binding of Connection|
@@ -124,7 +126,6 @@
 |[installDirectionalLight(LuaVM)](./Function.md#func-installdirectionallightluavm)|Installs the Lua binding of DirectionalLight|
 |[installDiscreteInterpolant(LuaVM)](./Function.md#func-installdiscreteinterpolantluavm)|Installs the Lua binding of DiscreteInterpolant|
 |[installDodecahedronGeometry(LuaVM)](./Function.md#func-installdodecahedrongeometryluavm)|Installs the Lua binding of DodecahedronGeometry|
-|[installDotScreenPass(LuaVM)](./Function.md#func-installdotscreenpassluavm)|Installs the Lua binding of DotScreenPass|
 |[installEXRLoader(LuaVM)](./Function.md#func-installexrloaderluavm)|Installs the Lua binding of EXRLoader|
 |[installEarcut(LuaVM)](./Function.md#func-installearcutluavm)|Installs the Lua binding of Earcut|
 |[installEcsObject(LuaVM)](./Function.md#func-installecsobjectluavm)|Installs the Lua binding of EcsObject|
@@ -143,12 +144,10 @@
 |[installEvent(LuaVM)](./Function.md#func-installeventluavm)|Installs the Lua binding of Event|
 |[installExternalTexture(LuaVM)](./Function.md#func-installexternaltextureluavm)|Installs the Lua binding of ExternalTexture|
 |[installExtrudeGeometry(LuaVM)](./Function.md#func-installextrudegeometryluavm)|Installs the Lua binding of ExtrudeGeometry|
-|[installFXAAPass(LuaVM)](./Function.md#func-installfxaapassluavm)|Installs the Lua binding of FXAAPass|
 |[installFace(LuaVM)](./Function.md#func-installfaceluavm)|Installs the Lua binding of Face|
 |[installFenwickTree(LuaVM)](./Function.md#func-installfenwicktreeluavm)|Installs the Lua binding of FenwickTree|
 |[installFiberScope(LuaVM)](./Function.md#func-installfiberscopeluavm)|Installs the Lua binding of FiberScope|
 |[installFileLoader(LuaVM)](./Function.md#func-installfileloaderluavm)|Installs the Lua binding of FileLoader|
-|[installFilmPass(LuaVM)](./Function.md#func-installfilmpassluavm)|Installs the Lua binding of FilmPass|
 |[installFloat32BufferAttribute(LuaVM)](./Function.md#func-installfloat32bufferattributeluavm)|Installs the Lua binding of Float32BufferAttribute|
 |[installFlockConfig(LuaVM)](./Function.md#func-installflockconfigluavm)|Installs the Lua binding of FlockConfig|
 |[installFlock(LuaVM)](./Function.md#func-installflockluavm)|Installs the Lua binding of Flock|
@@ -162,7 +161,6 @@
 |[installFrustum(LuaVM)](./Function.md#func-installfrustumluavm)|Installs the Lua binding of Frustum|
 |[installFullScreenQuad(LuaVM)](./Function.md#func-installfullscreenquadluavm)|Installs the Lua binding of FullScreenQuad|
 |[installGLBufferAttribute(LuaVM)](./Function.md#func-installglbufferattributeluavm)|Installs the Lua binding of GLBufferAttribute|
-|[installGTAOPass(LuaVM)](./Function.md#func-installgtaopassluavm)|Installs the Lua binding of GTAOPass|
 |[installGamepadAxis(LuaVM)](./Function.md#func-installgamepadaxisluavm)|Installs the Lua binding of the GamepadAxis enum|
 |[installGamepadButton(LuaVM)](./Function.md#func-installgamepadbuttonluavm)|Installs the Lua binding of the GamepadButton enum|
 |[installGamepadProvider(LuaVM)](./Function.md#func-installgamepadproviderluavm)|Installs the Lua binding of GamepadProvider|
@@ -195,23 +193,28 @@
 |[installGfxUniformDesc(LuaVM)](./Function.md#func-installgfxuniformdescluavm)|Installs the Lua binding of GfxUniformDesc|
 |[installGfxUniformHandle(LuaVM)](./Function.md#func-installgfxuniformhandleluavm)|Installs the Lua binding of GfxUniformHandle|
 |[installGfxUniformType(LuaVM)](./Function.md#func-installgfxuniformtypeluavm)|Installs the Lua binding of GfxUniformType|
+|[installGfxUtils(LuaVM)](./Function.md#func-installgfxutilsluavm)|Installs the Lua binding of GfxUtils|
 |[installGfxVertexBufferHandle(LuaVM)](./Function.md#func-installgfxvertexbufferhandleluavm)|Installs the Lua binding of GfxVertexBufferHandle|
 |[installGfxVertexLayoutHandle(LuaVM)](./Function.md#func-installgfxvertexlayouthandleluavm)|Installs the Lua binding of GfxVertexLayoutHandle|
 |[installGfxViewMode(LuaVM)](./Function.md#func-installgfxviewmodeluavm)|Installs the Lua binding of GfxViewMode|
-|[installGlitchPass(LuaVM)](./Function.md#func-installglitchpassluavm)|Installs the Lua binding of GlitchPass|
 |[installGltfAnimationChannel(LuaVM)](./Function.md#func-installgltfanimationchannelluavm)|Installs the Lua binding of GltfAnimationChannel|
 |[installGltfAnimationData(LuaVM)](./Function.md#func-installgltfanimationdataluavm)|Installs the Lua binding of GltfAnimationData|
 |[installGltfAnimationSampler(LuaVM)](./Function.md#func-installgltfanimationsamplerluavm)|Installs the Lua binding of GltfAnimationSampler|
+|[installGltfImportAdapter(LuaVM)](./Function.md#func-installgltfimportadapterluavm)|Installs the Lua binding of GltfImportAdapter (scalar-argument decode wrapper only, pure static class)|
 |[installGltfLoader(LuaVM)](./Function.md#func-installgltfloaderluavm)|Installs the Lua binding of GltfLoader|
 |[installGltfSkinData(LuaVM)](./Function.md#func-installgltfskindataluavm)|Installs the Lua binding of GltfSkinData|
+|[installGpuVertexAttribute(LuaVM)](./Function.md#func-installgpuvertexattributeluavm)|Installs the Lua binding of GpuVertexAttribute|
+|[installGpuVertexStream(LuaVM)](./Function.md#func-installgpuvertexstreamluavm)|Installs the Lua binding of GpuVertexStream|
 |[installGpu(LuaVM)](./Function.md#func-installgpuluavm)|Installs the Lua binding of Gpu|
 |[installGridHelper(LuaVM)](./Function.md#func-installgridhelperluavm)|Installs the Lua binding of GridHelper|
 |[installGroundReflector(LuaVM)](./Function.md#func-installgroundreflectorluavm)|Installs the Lua binding of GroundReflector|
+|[installGroupVarint(LuaVM)](./Function.md#func-installgroupvarintluavm)|Installs the Lua binding of GroupVarint (a pure static class; no `new`)|
 |[installGroup(LuaVM)](./Function.md#func-installgroupluavm)|Installs the Lua binding of Group|
 |[installHDRLoader(LuaVM)](./Function.md#func-installhdrloaderluavm)|Installs the Lua binding of HDRLoader|
-|[installHalftonePass(LuaVM)](./Function.md#func-installhalftonepassluavm)|Installs the Lua binding of HalftonePass|
+|[installHash(LuaVM)](./Function.md#func-installhashluavm)|Installs the Lua binding of Hash (a pure static class; no `new`)|
 |[installHemisphereLightHelper(LuaVM)](./Function.md#func-installhemispherelighthelperluavm)|Installs the Lua binding of HemisphereLightHelper|
 |[installHemisphereLight(LuaVM)](./Function.md#func-installhemispherelightluavm)|Installs the Lua binding of HemisphereLight|
+|[installHex(LuaVM)](./Function.md#func-installhexluavm)|Installs the Lua binding of Hex (a pure static class; no `new`)|
 |[installHttpClient(LuaVM)](./Function.md#func-installhttpclientluavm)|Installs the Lua binding of HttpClient|
 |[installHttpRequest(LuaVM)](./Function.md#func-installhttprequestluavm)|Installs the Lua binding of HttpRequest|
 |[installHttpResponse(LuaVM)](./Function.md#func-installhttpresponseluavm)|Installs the Lua binding of HttpResponse|
@@ -221,6 +224,7 @@
 |[installIdAllocator(LuaVM)](./Function.md#func-installidallocatorluavm)|Installs the Lua binding of IdAllocator|
 |[installImageLoader(LuaVM)](./Function.md#func-installimageloaderluavm)|Installs the Lua binding of ImageLoader|
 |[installImageUtils(LuaVM)](./Function.md#func-installimageutilsluavm)|Installs the Lua binding of ImageUtils (a pure static class; no constructor, no `new`)|
+|[installIndirectBuffer(LuaVM)](./Function.md#func-installindirectbufferluavm)|Installs the Lua binding of IndirectBuffer|
 |[installInfo(LuaVM)](./Function.md#func-installinfoluavm)|Installs the Lua binding of Info|
 |[installInputEngine(LuaVM)](./Function.md#func-installinputengineluavm)|Installs the Lua binding of InputEngine|
 |[installInputProvider(LuaVM)](./Function.md#func-installinputproviderluavm)|Installs the Lua binding of InputProvider (no constructor; base capabilities only)|
@@ -235,13 +239,13 @@
 |[installJointTrack(LuaVM)](./Function.md#func-installjointtrackluavm)|Installs the Lua binding of JointTrack|
 |[installJoltBackend(LuaVM)](./Function.md#func-installjoltbackendluavm)|Installs the Lua binding of JoltBackend|
 |[installJsonSerializer(LuaVM)](./Function.md#func-installjsonserializerluavm)|Installs the Lua binding of JsonSerializer (static-only class, no constructor)|
+|[installJsonUtil(LuaVM)](./Function.md#func-installjsonutilluavm)|Installs the Lua binding of JsonUtil (static-only class; no `new`)|
 |[installKTXLoader(LuaVM)](./Function.md#func-installktxloaderluavm)|Installs the Lua binding of KTXLoader|
 |[installKeyCode(LuaVM)](./Function.md#func-installkeycodeluavm)|Installs the Lua binding of the KeyCode keyboard scancode constants|
 |[installKeyEvent(LuaVM)](./Function.md#func-installkeyeventluavm)|Installs the Lua binding of KeyEvent|
 |[installKeyboardProvider(LuaVM)](./Function.md#func-installkeyboardproviderluavm)|Installs the Lua binding of KeyboardProvider|
 |[installKeyframeTrack(LuaVM)](./Function.md#func-installkeyframetrackluavm)|Installs the Lua binding of KeyframeTrack|
 |[installLOD(LuaVM)](./Function.md#func-installlodluavm)|Installs the Lua binding of LOD|
-|[installLUTPass(LuaVM)](./Function.md#func-installlutpassluavm)|Installs the Lua binding of LUTPass|
 |[installLatheGeometry(LuaVM)](./Function.md#func-installlathegeometryluavm)|Installs the Lua binding of LatheGeometry|
 |[installLayers(LuaVM)](./Function.md#func-installlayersluavm)|Installs the Lua binding of Layers|
 |[installLightDirMaterial(LuaVM)](./Function.md#func-installlightdirmaterialluavm)|Installs the Lua binding of LightDirMaterial|
@@ -268,6 +272,7 @@
 |[installLogLevel(LuaVM)](./Function.md#func-installloglevelluavm)|Installs the Lua binding of the LogLevel enum (no ctor/new; variants return integer values)|
 |[installLogger(LuaVM)](./Function.md#func-installloggerluavm)|Installs the Lua binding of Logger (a pure static class; no constructor, no `new`)|
 |[installLruCache(LuaVM)](./Function.md#func-installlrucacheluavm)|Installs the Lua binding of LruCache|
+|[installMD5(LuaVM)](./Function.md#func-installmd5luavm)|Installs the Lua binding of MD5 (a pure static class; no `new`)|
 |[installMTLLoader(LuaVM)](./Function.md#func-installmtlloaderluavm)|Installs the Lua binding of MTLLoader|
 |[installMaskPass(LuaVM)](./Function.md#func-installmaskpassluavm)|Installs the Lua binding of MaskPass|
 |[installMaterialCreator(LuaVM)](./Function.md#func-installmaterialcreatorluavm)|Installs the Lua binding of MaterialCreator|
@@ -301,13 +306,13 @@
 |[installObject3D(LuaVM)](./Function.md#func-installobject3dluavm)|Installs the Lua binding of Object3D|
 |[installOctahedronGeometry(LuaVM)](./Function.md#func-installoctahedrongeometryluavm)|Installs the Lua binding of OctahedronGeometry|
 |[installOrthographicCamera(LuaVM)](./Function.md#func-installorthographiccameraluavm)|Installs the Lua binding of OrthographicCamera|
-|[installOutlinePass(LuaVM)](./Function.md#func-installoutlinepassluavm)|Installs the Lua binding of OutlinePass|
 |[installOutputPass(LuaVM)](./Function.md#func-installoutputpassluavm)|Installs the Lua binding of OutputPass|
 |[installPLYLoader(LuaVM)](./Function.md#func-installplyloaderluavm)|Installs the Lua binding of PLYLoader|
 |[installPMREMGenerator(LuaVM)](./Function.md#func-installpmremgeneratorluavm)|Installs the Lua binding of PMREMGenerator|
 |[installPVRLoader(LuaVM)](./Function.md#func-installpvrloaderluavm)|Installs the Lua binding of PVRLoader|
 |[installPacketReader(LuaVM)](./Function.md#func-installpacketreaderluavm)|Installs the Lua binding of PacketReader|
 |[installPacketWriter(LuaVM)](./Function.md#func-installpacketwriterluavm)|Installs the Lua binding of PacketWriter|
+|[installPassUtils(LuaVM)](./Function.md#func-installpassutilsluavm)|Installs the Lua binding of PassUtils|
 |[installPass(LuaVM)](./Function.md#func-installpassluavm)|Installs the Lua binding of Pass|
 |[installPath(LuaVM)](./Function.md#func-installpathluavm)|Installs the Lua binding of Path|
 |[installPcfVizMaterial(LuaVM)](./Function.md#func-installpcfvizmaterialluavm)|Installs the Lua binding of PcfVizMaterial|
@@ -369,6 +374,9 @@
 |[installPositionalAudio(LuaVM)](./Function.md#func-installpositionalaudioluavm)|Installs the Lua binding of PositionalAudio|
 |[installPostProcessingShaders(LuaVM)](./Function.md#func-installpostprocessingshadersluavm)|Installs the Lua binding of PostProcessingShaders|
 |[installPowerState(LuaVM)](./Function.md#func-installpowerstateluavm)|Installs the Lua binding of the PowerState enum (constant namespace, no constructor)|
+|[installPreProcessingPass(LuaVM)](./Function.md#func-installpreprocessingpassluavm)|Installs the Lua binding of PreProcessingPass|
+|[installPreProcessingPipeline(LuaVM)](./Function.md#func-installpreprocessingpipelineluavm)|Installs the Lua binding of PreProcessingPipeline|
+|[installPreProcessingShaders(LuaVM)](./Function.md#func-installpreprocessingshadersluavm)|Installs the Lua binding of PreProcessingShaders|
 |[installProfFiber(LuaVM)](./Function.md#func-installproffiberluavm)|Installs the Lua binding of ProfFiber|
 |[installProfFrame(LuaVM)](./Function.md#func-installprofframeluavm)|Installs the Lua binding of ProfFrame|
 |[installProfGpuZone(LuaVM)](./Function.md#func-installprofgpuzoneluavm)|Installs the Lua binding of ProfGpuZone|
@@ -413,25 +421,25 @@
 |[installReliableChannel(LuaVM)](./Function.md#func-installreliablechannelluavm)|Installs the Lua binding of ReliableChannel|
 |[installRenderInfo(LuaVM)](./Function.md#func-installrenderinfoluavm)|Installs the Lua binding of RenderInfo|
 |[installRenderPass(LuaVM)](./Function.md#func-installrenderpassluavm)|Installs the Lua binding of RenderPass|
-|[installRenderPixelatedPass(LuaVM)](./Function.md#func-installrenderpixelatedpassluavm)|Installs the Lua binding of RenderPixelatedPass|
 |[installRenderTarget3D(LuaVM)](./Function.md#func-installrendertarget3dluavm)|Installs the Lua binding of RenderTarget3D|
 |[installRenderTargetOptions(LuaVM)](./Function.md#func-installrendertargetoptionsluavm)|Installs the Lua binding of RenderTargetOptions|
 |[installRenderTarget(LuaVM)](./Function.md#func-installrendertargetluavm)|Installs the Lua binding of RenderTarget|
-|[installRenderTransitionPass(LuaVM)](./Function.md#func-installrendertransitionpassluavm)|Installs the Lua binding of RenderTransitionPass|
 |[installRigidBodyHelper(LuaVM)](./Function.md#func-installrigidbodyhelperluavm)|Installs the Lua binding of RigidBodyHelper|
 |[installRigidBody(LuaVM)](./Function.md#func-installrigidbodyluavm)|Installs the Lua binding of RigidBody|
 |[installRingBuffer(LuaVM)](./Function.md#func-installringbufferluavm)|Installs the Lua binding of RingBuffer|
 |[installRingGeometry(LuaVM)](./Function.md#func-installringgeometryluavm)|Installs the Lua binding of RingGeometry|
-|[installSAOPass(LuaVM)](./Function.md#func-installsaopassluavm)|Installs the Lua binding of SAOPass|
-|[installSMAAPass(LuaVM)](./Function.md#func-installsmaapassluavm)|Installs the Lua binding of SMAAPass|
+|[installSHA(LuaVM)](./Function.md#func-installshaluavm)|Installs the Lua binding of SHA (a pure static class; no `new`)|
 |[installSSAARenderPass(LuaVM)](./Function.md#func-installssaarenderpassluavm)|Installs the Lua binding of SSAARenderPass|
-|[installSSAOPass(LuaVM)](./Function.md#func-installssaopassluavm)|Installs the Lua binding of SSAOPass|
-|[installSSRPass(LuaVM)](./Function.md#func-installssrpassluavm)|Installs the Lua binding of SSRPass|
 |[installSTLLoader(LuaVM)](./Function.md#func-installstlloaderluavm)|Installs the Lua binding of STLLoader|
 |[installSafe(LuaVM)](./Function.md#func-installsafeluavm)|Installs the Lua binding of Safe|
+|[installSamplerBinding(LuaVM)](./Function.md#func-installsamplerbindingluavm)|Installs the Lua binding of SamplerBinding|
 |[installSamplerStages(LuaVM)](./Function.md#func-installsamplerstagesluavm)|Installs the Lua binding of SamplerStages (pure static, no constructor)|
 |[installSampling(LuaVM)](./Function.md#func-installsamplingluavm)|Installs the Lua binding of Sampling|
 |[installSavePass(LuaVM)](./Function.md#func-installsavepassluavm)|Installs the Lua binding of SavePass|
+|[installSceneColorCapture(LuaVM)](./Function.md#func-installscenecolorcaptureluavm)|Installs the Lua binding of SceneColorCapture|
+|[installSceneDepthPrePass(LuaVM)](./Function.md#func-installscenedepthprepassluavm)|Installs the Lua binding of SceneDepthPrePass|
+|[installSceneNormalsPrePass(LuaVM)](./Function.md#func-installscenenormalsprepassluavm)|Installs the Lua binding of SceneNormalsPrePass|
+|[installScenePass(LuaVM)](./Function.md#func-installscenepassluavm)|Installs the Lua binding of ScenePass|
 |[installScene(LuaVM)](./Function.md#func-installsceneluavm)|Installs the Lua binding of Scene|
 |[installSdlTimer(LuaVM)](./Function.md#func-installsdltimerluavm)|Installs the Lua binding of SdlTimer (a pure static class; no constructor, no `new`)|
 |[installSemaphore(LuaVM)](./Function.md#func-installsemaphoreluavm)|Installs the Lua binding of Semaphore|
@@ -476,6 +484,10 @@
 |[installStack(LuaVM)](./Function.md#func-installstackluavm)|Installs the Lua binding of Stack|
 |[installStaticBatch(LuaVM)](./Function.md#func-installstaticbatchluavm)|Installs the Lua binding of StaticBatch|
 |[installStereoCamera(LuaVM)](./Function.md#func-installstereocameraluavm)|Installs the Lua binding of StereoCamera|
+|[installStorage3DTexture(LuaVM)](./Function.md#func-installstorage3dtextureluavm)|Installs the Lua binding of Storage3DTexture|
+|[installStorageBufferAttribute(LuaVM)](./Function.md#func-installstoragebufferattributeluavm)|Installs the Lua binding of StorageBufferAttribute|
+|[installStorageBuffer(LuaVM)](./Function.md#func-installstoragebufferluavm)|Installs the Lua binding of StorageBuffer|
+|[installStorageTexture(LuaVM)](./Function.md#func-installstoragetextureluavm)|Installs the Lua binding of StorageTexture|
 |[installStreamingAudio(LuaVM)](./Function.md#func-installstreamingaudioluavm)|Installs the Lua binding of StreamingAudio|
 |[installStringKeyframeTrack(LuaVM)](./Function.md#func-installstringkeyframetrackluavm)|Installs the Lua binding of StringKeyframeTrack|
 |[installStringLoadResult(LuaVM)](./Function.md#func-installstringloadresultluavm)|Installs the Lua binding of StringLoadResult|
@@ -483,7 +495,6 @@
 |[installSystemInfo(LuaVM)](./Function.md#func-installsysteminfoluavm)|Installs the Lua binding of SystemInfo (a pure static class; no constructor, no `new`)|
 |[installSystemManager(LuaVM)](./Function.md#func-installsystemmanagerluavm)|Installs the Lua binding of SystemManager|
 |[installSystem(LuaVM)](./Function.md#func-installsystemluavm)|Installs the Lua binding of System|
-|[installTAARenderPass(LuaVM)](./Function.md#func-installtaarenderpassluavm)|Installs the Lua binding of TAARenderPass|
 |[installTGALoader(LuaVM)](./Function.md#func-installtgaloaderluavm)|Installs the Lua binding of TGALoader|
 |[installTetrahedronGeometry(LuaVM)](./Function.md#func-installtetrahedrongeometryluavm)|Installs the Lua binding of TetrahedronGeometry|
 |[installTextureLoader(LuaVM)](./Function.md#func-installtextureloaderluavm)|Installs the Lua binding of TextureLoader|
@@ -654,15 +665,14 @@
 |[installUint32BufferAttribute(LuaVM)](./Function.md#func-installuint32bufferattributeluavm)|Installs the Lua binding of Uint32BufferAttribute|
 |[installUniformsLib(LuaVM)](./Function.md#func-installuniformslibluavm)|Installs the Lua binding of UniformsLib (pure static, no constructor)|
 |[installUnionFind(LuaVM)](./Function.md#func-installunionfindluavm)|Installs the Lua binding of UnionFind|
-|[installUnrealBloomPass(LuaVM)](./Function.md#func-installunrealbloompassluavm)|Installs the Lua binding of UnrealBloomPass|
 |[installUpdateRange(LuaVM)](./Function.md#func-installupdaterangeluavm)|Installs the Lua binding of UpdateRange|
+|[installUrlEncode(LuaVM)](./Function.md#func-installurlencodeluavm)|Installs the Lua binding of UrlEncode (a pure static class; no `new`)|
 |[installVector3F(LuaVM)](./Function.md#func-installvector3fluavm)|Installs the Lua binding of Vector3F|
 |[installVector4F(LuaVM)](./Function.md#func-installvector4fluavm)|Installs the Lua binding of Vector4F|
 |[installVector4(LuaVM)](./Function.md#func-installvector4luavm)|Installs the Lua binding of Vector4|
 |[installVectorKeyframeTrack(LuaVM)](./Function.md#func-installvectorkeyframetrackluavm)|Installs the Lua binding of VectorKeyframeTrack|
 |[installVideoFrameTexture(LuaVM)](./Function.md#func-installvideoframetextureluavm)|Installs the Lua binding of VideoFrameTexture|
 |[installVideoTexture(LuaVM)](./Function.md#func-installvideotextureluavm)|Installs the Lua binding of VideoTexture|
-|[installVolumeCloudPass(LuaVM)](./Function.md#func-installvolumecloudpassluavm)|Installs the Lua binding of VolumeCloudPass|
 |[installWindowConfig(LuaVM)](./Function.md#func-installwindowconfigluavm)|Installs the Lua binding of WindowConfig|
 |[installWindowEngine(LuaVM)](./Function.md#func-installwindowengineluavm)|Installs the Lua binding of WindowEngine|
 |[installWindowEvent(LuaVM)](./Function.md#func-installwindoweventluavm)|Installs the Lua binding of WindowEvent|

@@ -278,7 +278,7 @@ public class EngineRenderTarget <: IReleasable {
         }
         let w = UInt16(this._width)
         let h = UInt16(this._height)
-        let format = gfxFormat(this._format)
+        let format = GfxUtils.format(this._format)
         this._colorTex = this.backend.createTexture2D(w, h, false, 1u16, format, this._flags, None)
         if (this._depth) {
             this._depthTex = this

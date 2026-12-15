@@ -11,7 +11,9 @@ package test_loaders
 import std.unittest.*
 import std.collection.*
 import std.math.*
+import std.fs.*
 import three.resource.loader.MaterialLoader
+import three.resource.loader.LoadingManager
 import three.renderers.materials.*
 
 public class MaterialLoaderTest <: TestClass {
@@ -28,6 +30,12 @@ public class MaterialLoaderTest <: TestClass {
             let caseConfig = Configuration()
             let testFunc = { => test_parse_from_json(); () }
             suiteBuilder.add(UnitTestCase.create("test_parse_from_json", configuration: caseConfig, body: testFunc))
+        }()
+
+        { =>
+            let caseConfig = Configuration()
+            let testFunc = { => test_bad_json_reports_error(); () }
+            suiteBuilder.add(UnitTestCase.create("test_bad_json_reports_error", configuration: caseConfig, body: testFunc))
         }()
 
         return suiteBuilder.build()
@@ -72,4 +80,34 @@ public class MaterialLoaderTest <: TestClass {
             case _ => assertEqual("类型为 MeshBasicMaterial", "true", false, true)
         }
     }
+
+    /// 坏 JSON：load 走 onError，不创建默认材质，且 manager 计数闭合
+    func test_bad_json_reports_error() {
+        let path = "test_bad_material.json"
+        File.writeTo(path, "{ not a valid json".toArray())
+        let counter = BadJsonCounter()
+        let mgr = LoadingManager(onLoad: Some({ => counter.managerLoads += 1 }))
+        let loader = MaterialLoader(mgr)
+        loader.load(path, { _ => counter.loads += 1 }, { _ => () }, { _ => counter.errors += 1 })
+
+        assertEqual("onError 一次", "true", counter.errors == 1, true)
+        assertEqual("未创建材质", "true", counter.loads == 0, true)
+        assertEqual("manager onLoad 仍触发", "true", counter.managerLoads == 1, true)
+        // parseJsonToHashMap 直接调用同样抛错，不再返回空 HashMap
+        var threw = false
+        try {
+            let _ = loader.parseJsonToHashMap("{ broken")
+        } catch (_: Exception) {
+            threw = true
+        }
+        assertEqual("parseJsonToHashMap 抛错", "true", threw, true)
+        let _removed = removeIfExists(path)
+    }
+}
+
+/// 坏 JSON 用例计数容器
+class BadJsonCounter {
+    public var loads: Int64 = 0
+    public var errors: Int64 = 0
+    public var managerLoads: Int64 = 0
 }

@@ -571,7 +571,6 @@ public open class Texture <: EventDispatcher & IRenderTargetTexture & IBackgroun
             .matrix
             .setUvTransform(this.offset.x, this.offset.y, this.repeat.x, this.repeat.y, this.rotation, this.center.x,
                 this.center.y)
-        this.matrixAutoUpdate = false
     }
 
     /**

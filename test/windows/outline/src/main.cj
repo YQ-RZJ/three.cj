@@ -22,7 +22,6 @@ import three.scene.objects.*
 import three.renderers.cameras.*
 import three.renderers.postprocessing.EffectComposer
 import three.renderers.postprocessing.RenderPass
-import three.renderers.postprocessing.OutlinePass
 import three.utils.log.*
 import three.utils.log.macros.*
 import std.collection.*

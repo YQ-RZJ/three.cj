@@ -1,3 +1,28 @@
+# [1.4.0]
+
+## Feature
+
+refactor: 全量移出渲染管道部分内置非常用后处理Pass；
+chore: 追加部分日志输出点；
+test: 调整compute为sc风格，而非平台宏模式；
+skills: 新增lua侧命名空间对齐仓颉侧包路径的约束；
+chore: renderers包内死代码、僵尸代码梳理清理；
+refactor: 调整 lua 侧 define 的首位替换“three”机制；
+skills: 调整SKILL脚本，提升复用性；
+test: 新增测试项目texture_compressed；
+docs: 追加近期新增的测试项目相关介绍；
+feat: Raycaster 透视正交分支、相机类型标志、拾取一致性测试、GfxCapsSummary 能力扩展、Storage3DTexture 基线及 RenderPass 离屏 viewport 复核；
+feat: 新增公开方法，提供给 fluid 插件访问使用；
+feat: 接入 mipmaps 相关能力及其相关测试和Lua侧绑定；
+feat: 规整 resource 模块的代码分布异常处理等；
+test: 新增 resource 模块的相关测试项目；
+feat：补充关于3D纹理的外部通路；
+
+## fix
+
+fix: 修复 Mesh clone 的缺失问题；
+fix: 修复 let 作为 match 成员恒定命中第一个 case 的问题；
+
 # [1.3.0]
 
 ## Feature

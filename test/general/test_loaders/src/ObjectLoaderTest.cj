@@ -10,6 +10,7 @@ package test_loaders
 
 import std.unittest.*
 import std.collection.*
+import std.fs.*
 import three.resource.loader.ObjectLoader
 import three.scene.objects.Object3D
 import three.scene.scenegraph.Group
@@ -26,7 +27,26 @@ public class ObjectLoaderTest <: TestClass {
             suiteBuilder.add(UnitTestCase.create("test_parse_scene", configuration: caseConfig, body: testFunc))
         }()
 
+        { =>
+            let caseConfig = Configuration()
+            let testFunc = { => test_bad_json_reports_error(); () }
+            suiteBuilder.add(UnitTestCase.create("test_bad_json_reports_error", configuration: caseConfig, body: testFunc))
+        }()
+
         return suiteBuilder.build()
+    }
+
+    /// 坏 JSON：load 走 onError，不创建默认对象
+    func test_bad_json_reports_error() {
+        let path = "test_bad_object.json"
+        File.writeTo(path, "{ this is not json".toArray())
+        let counter = ObjectLoadCounter()
+        let loader = ObjectLoader()
+        loader.load(path, { _ => counter.loads += 1 }, { _ => () }, { _ => counter.errors += 1 })
+
+        assertEqual("onError 一次", "true", counter.errors == 1, true)
+        assertEqual("未回调 onLoad", "true", counter.loads == 0, true)
+        let _removed = removeIfExists(path)
     }
 
     func test_parse_scene() {
@@ -115,4 +135,10 @@ public class ObjectLoaderTest <: TestClass {
 public class ObjectHolder {
     public var obj: Option<Object3D> = None
     public init() {}
+}
+
+/// 坏 JSON 用例计数容器
+class ObjectLoadCounter {
+    public var loads: Int64 = 0
+    public var errors: Int64 = 0
 }

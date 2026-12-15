@@ -16,7 +16,7 @@
 |[DataTextureLoader](./类/DataTextureLoader.md#class-datatextureloader)|数据纹理加载器抽象基类，加载 RGBE、EXR、TGA 等二进制纹理格式|
 |[EXRLoader](./类/EXRLoader.md#class-exrloader)|EXR 加载器，加载 OpenEXR 格式的 HDR 纹理|
 |[FileLoader](./类/FileLoader.md#class-fileloader)|文件加载器，用于通过本地文件系统加载文件|
-|[FontLoader](./类/FontLoader.md#class-fontloader)|字体加载器，加载 JSON 格式的字体文件|
+|[FontLoader](./类/FontLoader.md#class-fontloader)|字体加载器（原始 JSON 字符串加载器）|
 |[GltfAnimationChannel](./类/GltfAnimationChannel.md#class-gltfanimationchannel)|glTF Animation Channel 解析结果|
 |[GltfAnimationData](./类/GltfAnimationData.md#class-gltfanimationdata)|glTF Animation 解析结果|
 |[GltfAnimationSampler](./类/GltfAnimationSampler.md#class-gltfanimationsampler)|glTF Animation Sampler 解析结果|

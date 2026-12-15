@@ -23,12 +23,6 @@ public init()
 ```
 Constructs a default clipping context
 
-### func intersectPlanes\(\)
-```cj
-public func intersectPlanes(): Unit
-```
-Computes plane intersections (placeholder method)
-
 ### var localClippingEnabled
 ```cj
 public var localClippingEnabled: Bool

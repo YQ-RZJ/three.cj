@@ -50,6 +50,16 @@ Return:
 
 - This instance
 
+### func getEffectiveBias\(\)
+```cj
+public func getEffectiveBias(): Float64
+```
+Compute the effective shadow bias
+
+Return: 
+
+- The effective shadow bias
+
 ### func getFrameExtents\(\)
 ```cj
 public func getFrameExtents(): Vector2
@@ -157,6 +167,12 @@ Parameter:
 public var autoUpdate: Bool
 ```
 Whether to automatically update the light shadow, set to false when dynamic lighting/shadow is not needed
+
+### var biasNode
+```cj
+public var biasNode: Option < Any >
+```
+Shadow bias node (extension point), default None
 
 ### var bias
 ```cj

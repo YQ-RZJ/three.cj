@@ -6,8 +6,8 @@
 -- 已绑定类：
 --   枚举：XRSessionState（None=0 / Creating=1 / Active=2 / Ending=3）/
 --         XRReferenceSpaceType（LocalFloor=0 / Local=1 / Bounded=2 / Unbounded=3）
---   管理器：XRManager（new(renderer) / requestSession / endSession /
---           setReferenceSpaceType / getCamera / getController / updateCamera /
+--   管理器：XRManager（new(renderer) / requestSession → boolean（无 XR 后端时返回 false）/
+--           endSession / setReferenceSpaceType / getCamera / getController / updateCamera /
 --           isXRPresenting / setEnabled / getEnvironmentBlendMode）
 --   渲染目标：XRRenderTarget（new(width, height) / width / height / setSize）
 --   控制器：XRController（getTargetRaySpace / getGripSpace / getHandSpace /

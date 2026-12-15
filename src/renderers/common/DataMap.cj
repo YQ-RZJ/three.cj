@@ -22,18 +22,16 @@
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  *
  * @file[zh-cn] 数据映射
- * @brief[zh-cn] 通用键值数据映射基类，提供按 ID 存储和查找元数据
+ * @brief[zh-cn] 通用键值数据映射基类，提供按字符串键存储和查找元数据
  * @explain[zh-cn]
- * DataMap 是渲染系统中多个组件的公共基类，使用 HashMap<Int64, HashMap<String, Any>>
- * 按递增 ID 存储元数据。子类包括 Attributes、Geometries、Textures 等。
- * 采用通用的弱引用映射模式，仓颉侧用 ID 映射替代。
+ * DataMap 是渲染系统中多个组件的公共基类，使用 HashMap<String, HashMap<String, Any>>
+ * 按字符串键存储元数据。子类包括 Attributes、Geometries、Textures 等。
  *
  * @file[en] DataMap
- * @brief[en] Generic key-value data mapping base class, providing ID-based metadata storage and lookup
+ * @brief[en] Generic key-value data mapping base class, providing string-keyed metadata storage and lookup
  * @explain[en]
- * DataMap is the common base class for multiple components in the renderers system, using HashMap<Int64, HashMap<String, Any>>
- * to store metadata by incrementing ID. Subclasses include Attributes, Geometries, Textures, etc.
- * Follows the common weak-reference mapping pattern; the Cangjie side uses ID mapping as a replacement.
+ * DataMap is the common base class for multiple components in the renderers system, using HashMap<String, HashMap<String, Any>>
+ * to store metadata by string key. Subclasses include Attributes, Geometries, Textures, etc.
  */
 package three.renderers.common
 
@@ -57,14 +55,7 @@ public open class DataMap <: IReleasable {
      *
      * @brief[en] Internal data storage
      */
-    private var data: HashMap<Int64, HashMap<String, Any>>
-
-    /**
-     * @brief[zh-cn] 下一个可用 ID
-     *
-     * @brief[en] Next available ID
-     */
-    private var nextId: Int64
+    private var data: HashMap<String, HashMap<String, Any>>
 
     /**
      * @brief[zh-cn] 构造空数据映射
@@ -72,28 +63,25 @@ public open class DataMap <: IReleasable {
      * @brief[en] Constructs an empty data map
      */
     public init() {
-        this.data = HashMap<Int64, HashMap<String, Any>>()
-        this.nextId = 0
+        this.data = HashMap<String, HashMap<String, Any>>()
     }
 
     /**
      * @brief[zh-cn] 获取指定键对应的值映射
      * @param[zh-cn] key 查找键
-     * @return[zh-cn] 键对应的值映射
+     * @return[zh-cn] 键对应的值映射（不存在时创建空映射）
      *
      * @brief[en] Gets the value map for the specified key
      * @param[en] key Lookup key
-     * @return[en] Value map for the key
+     * @return[en] Value map for the key (an empty map is created if absent)
      */
     public func get(key: String): HashMap<String, Any> {
-        let id = this.nextId;
-        this.nextId += 1
-        let existing = this.data.get(id)
+        let existing = this.data.get(key)
         if (let Some(map) <- existing) {
             return map
         } else {
-            let map = HashMap<String, Any>();
-            this.data.add(id, map);
+            let map = HashMap<String, Any>()
+            this.data.add(key, map)
             return map
         }
     }
@@ -108,7 +96,7 @@ public open class DataMap <: IReleasable {
      * @return[en] Whether the key exists
      */
     public func has(key: String): Bool {
-        return false
+        return this.data.contains(key)
     }
 
     /**
@@ -119,8 +107,7 @@ public open class DataMap <: IReleasable {
      * @param[en] key Key to delete
      */
     public func delete(key: String): Unit {
-        let id = this.nextId;
-        this.data.remove(id)
+        this.data.remove(key)
     }
 
     /**
@@ -129,7 +116,7 @@ public open class DataMap <: IReleasable {
      * @brief[en] dispose all data
      */
     public open func release(): Bool {
-        this.data = HashMap<Int64, HashMap<String, Any>>()
+        this.data = HashMap<String, HashMap<String, Any>>()
         return true
     }
 }

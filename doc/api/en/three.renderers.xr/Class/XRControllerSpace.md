@@ -17,6 +17,16 @@ Parameter:
 |---|---|---|
 |event|HashMap<String,Any>|Event data|
 
+### func getLastEvent\(\)
+```cj
+public func getLastEvent(): Option < HashMap < String, Any >>
+```
+Read the most recent event
+
+Return: 
+
+- The most recent event (None if absent)
+
 ### func init\(\)
 ```cj
 public init()
@@ -76,6 +86,12 @@ Input state (corresponding to hand.inputState)
 public var joints: HashMap < String, XRControllerSpace >
 ```
 Hand joint mapping (corresponding to hand.joints)
+
+### var lastEvent
+```cj
+public var lastEvent: Option < HashMap < String, Any >>= None
+```
+Most recent event dispatched to this space (cached for upper-layer reads)
 
 ### var linearVelocityX
 ```cj

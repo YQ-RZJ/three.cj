@@ -3,7 +3,7 @@
 ```cj
 public class FontLoader <: Loader
 ```
-Font loader, loads JSON-format font files
+Font loader (raw JSON string loader)
 
 ### func init\(LoadingManager\)
 ```cj

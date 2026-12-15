@@ -453,7 +453,7 @@ public class BgfxShadowPass {
         this._shadowSlots.add(lightId, slot)
         this._shadowSlotKind.add(lightId, "dir")
         // per-light bias/normalBias（来自 light.shadow，主 pass 绑 u_dirShadowParams[i]）
-        slot.bias = light.shadow.bias
+        slot.bias = light.shadow.getEffectiveBias()
         slot.normalBias = light.shadow.normalBias
 
         if (slot.frameBuffer.idx == 65535u16) { return }
@@ -722,7 +722,7 @@ public class BgfxShadowPass {
         this._shadowSlots.add(lightId, slot)
         this._shadowSlotKind.add(lightId, "spot")
         // per-light bias/normalBias（来自 light.shadow，主 pass 绑 u_spotShadowParams[i]）
-        slot.bias = light.shadow.bias
+        slot.bias = light.shadow.getEffectiveBias()
         slot.normalBias = light.shadow.normalBias
 
         if (slot.frameBuffer.idx == 65535u16) { return }
@@ -886,7 +886,7 @@ public class BgfxShadowPass {
         this._shadowSlots.add(lightId, slot)
         this._shadowSlotKind.add(lightId, "point")
         // per-light bias（来自 light.shadow，主 pass 绑 u_pointShadowParams[i]）
-        slot.bias = light.shadow.bias
+        slot.bias = light.shadow.getEffectiveBias()
 
         // 缓存点光源世界坐标（主 pass 绑定 u_pointShadowLightPos[i] 用）+ near/far（u_pointShadowNearFar[i]）
         slot.lightPos = light.position.clone()

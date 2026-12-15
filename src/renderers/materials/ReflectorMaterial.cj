@@ -63,14 +63,14 @@ public class ReflectorMaterial <: Material {
      *
      * @brief[en] Reflection RT color texture handle (tDiffuse)
      */
-    protected var tDiffuse: GfxTextureHandle = GfxTextureHandle.INVALID
+    public var tDiffuse: GfxTextureHandle = GfxTextureHandle.INVALID
 
     /**
      * @brief[zh-cn] 反射RT的深度纹理句柄（tDepth，RGBA32F存NDC深度，useDepthTexture=true时有效）
      *
      * @brief[en] Reflection RT depth texture handle (tDepth, RGBA32F stores NDC depth, effective when useDepthTexture=true)
      */
-    protected var tDepth: GfxTextureHandle = GfxTextureHandle.INVALID
+    public var tDepth: GfxTextureHandle = GfxTextureHandle.INVALID
 
     /**
      * @brief[zh-cn] 纹理投影矩阵（反射RT→地面UV）

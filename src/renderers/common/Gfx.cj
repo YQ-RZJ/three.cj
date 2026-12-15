@@ -64,3 +64,5 @@ public import three.renderers._gfx.GfxUniformType
 public import three.renderers._gfx.GfxVertexLayoutHandle
 public import three.renderers._gfx.GfxVertexBufferHandle
 public import three.renderers._gfx.GfxViewMode
+public import three.renderers._gfx.GfxUtils
+public import three.renderers._interfaces.IShaderProgram

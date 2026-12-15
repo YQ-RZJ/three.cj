@@ -131,7 +131,7 @@ public class AssetManagerTest <: TestClass {
         let path = "test_asset_pipeline_dedup.tmp"
         assertEqual("准备临时文件", "true", writeTempText(path, "dup"), true)
         let mgr = AssetManager()
-        // 同 URL 连发两次：并发去重只读盘一次，但两个请求都应派发
+        // 同 URL 连发两次：并发去重只读盘一次，但两个调用方的回调都必须派发
         let flagBox = FlagBox()
         mgr.loadBytes(path, { _ => flagBox.count += 1 }, onError: { _ => () })
         mgr.loadBytes(path, { _ => flagBox.count += 1 }, onError: { _ => () })
@@ -139,8 +139,8 @@ public class AssetManagerTest <: TestClass {
         while (mgr.pendingCount > 0) {
             mgr.update()
         }
-        // 同 URL 第二次请求被去重跳过 → 只有第一次请求派发回调（count==1）
-        assertEqual("并发去重：回调 1 次", "true", flagBox.count == 1, true)
+        // 第二个请求不再被丢弃：两个回调都收到结果
+        assertEqual("并发去重：回调 2 次", "true", flagBox.count == 2, true)
         let _removed = try { removeIfExists(path) } catch (_: Exception) { false }
     }
 

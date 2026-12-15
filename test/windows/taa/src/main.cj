@@ -25,7 +25,6 @@ import three.core.math.*
 import three.scene.scenegraph.*
 import three.renderers.cameras.*
 import three.renderers.postprocessing.EffectComposer
-import three.renderers.postprocessing.TAARenderPass
 import three.utils.log.*
 import three.utils.log.macros.*
 import std.collection.*

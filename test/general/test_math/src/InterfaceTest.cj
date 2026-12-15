@@ -113,7 +113,8 @@ public class InterfaceTest <: TestClass {
         // - 保守路径用 geometry.boundingBox（含多余角点 (1,1,0)）→ max.x = cos30+sin30 ≈ 1.366
         // - 精确路径逐顶点遍历真实 3 顶点 → max.x = cos30 ≈ 0.866（更紧）
         let geom = BufferGeometry()
-        geom.setAttribute("position", BufferAttribute([0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], 3))
+        let posData: Array<Float64> = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+        geom.setAttribute("position", BufferAttribute(posData, 3))
         let mesh = Mesh(geometry: geom, material: MeshBasicMaterial())
         mesh.rotation.z = -PI / 6.0
         mesh.updateMatrixWorld(true)

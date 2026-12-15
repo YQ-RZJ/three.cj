@@ -772,9 +772,7 @@ vec4 LinearTransferOETF( in vec4 value ) {
 	return value;
 }
 
-// sRGBTransferEOTF/OETF 未在基础渲染管线中使用（linearToOutputTexel 为空定义），
-// 注释掉以避免 HLSL 编译器中 mix/pow 嵌套调用导致的 X3014 参数数量错误。
-// 后续需要 srgb 编解码时再恢复，并确认 bgfx GLSL→HLSL 翻译器兼容性。
+// sRGB 输出编码由 OutputPass 统一处理（见文件头“边界说明”），此处 linearToOutputTexel 为空定义。
 
 #define linearToOutputTexel
 "#
@@ -782,6 +780,12 @@ vec4 LinearTransferOETF( in vec4 value ) {
 colorspace_pars_fragment GLSL 片段字符串
 
 使用仓颉三引号多行字符串语法 `"""..."""`。
+
+边界说明：本引擎的 sRGB 输出编码统一由 OutputPass 完成（其 OUTPUT_FS 在 SRGB_TRANSFER
+宏下执行 pow(color, 1/2.2) 的 sRGB OETF），主渲染管线的材质着色器不在此处做 sRGB 编解码，
+故 linearToOutputTexel 保持恒等（空宏）。若后续需要在材质着色器内直接输出 sRGB，
+需恢复 sRGBTransferOETF 并验证 bgfx GLSL→HLSL 翻译器对 mix/pow 嵌套的兼容性
+（此前 HLSL 编译报 X3014 参数数量错误）。
 
 ## const common
 ```cj
@@ -1334,14 +1338,6 @@ public const emissivemap_pars_fragment: String = #"
 emissivemap_pars_fragment GLSL 片段字符串
 
 使用仓颉三引号多行字符串语法 `"""..."""`。
-
-## const encodings\_pars\_fragment
-```cj
-public const encodings_pars_fragment: String = #"
-// encodings not implemented
-"#
-```
-encodings_pars_fragment GLSL 片段字符串
 
 ## const envmap\_common\_pars\_fragment
 ```cj
@@ -1955,14 +1951,6 @@ vec3 getLightProbeGridIrradiance( vec3 worldPos, vec3 worldNormal ) {
 lightprobes_pars_fragment GLSL 片段字符串
 
 使用仓颉三引号多行字符串语法 `"""..."""`。
-
-## const lights\_fragment
-```cj
-public const lights_fragment: String = #"
-// lights not implemented
-"#
-```
-lights_fragment GLSL 片段字符串
 
 ## const lights\_fragment\_begin
 ```cj
@@ -6302,11 +6290,10 @@ public const uv_vertex: String = #"
 #endif
 #ifdef USE_MAP
 
-	// vMapUv 常规计算为 (mapTransform * vec3(uv,1)).xy。
-	// bgfx4cj 修复：默认 mapTransform 为单位矩阵（无 offset/repeat/rotation 时），
-	// 直接 vMapUv = MAP_UV 等价且规避 Mat3 uniform 在 HLSL 转译下可能未生效
-	// （0 矩阵 → v_mapUv 恒 0 → 采样 (0,0) → 纹理显示为左上角单像素颜色）。
-	vMapUv = MAP_UV;
+	// vMapUv = ( mapTransform * vec3( MAP_UV, 1 ) ).xy。
+	// mapTransform 由 BgfxBackend 按 texture.offset/repeat/rotation/center 组装
+	// （默认单位矩阵时等价于 MAP_UV）。
+	vMapUv = mul( mapTransform, vec3( MAP_UV, 1 ) ).xy;
 
 #endif
 #ifdef USE_ALPHAMAP

@@ -179,6 +179,26 @@ public func getBoundingSphere(): Option < Sphere >
 ```
 获取包围球（接口实现，返回当前 boundingSphere）
 
+### func getGpuIndirect\(\)
+```cj
+public func getGpuIndirect():?IIndirectBuffer
+```
+返回此几何体的 GPU 间接绘制缓冲
+
+返回: 
+
+- GPU 间接绘制缓冲；若未定义则返回 None
+
+### func getGpuVertexStreams\(\)
+```cj
+public func getGpuVertexStreams(): Array < IGpuVertexStream >
+```
+返回已声明的 GPU 顶点流（按声明顺序）
+
+返回: 
+
+- GPU 顶点流数组
+
 ### func getIndex\(\)
 ```cj
 public func getIndex():?BufferAttribute
@@ -371,6 +391,35 @@ public func setFromPoints(points: Array < Vector3 >): BufferGeometry
 
 - 当前实例的引用
 
+### func setGpuIndirect\(IIndirectBuffer\)
+```cj
+public func setGpuIndirect(buffer: IIndirectBuffer): BufferGeometry
+```
+设置此几何体的 GPU 间接绘制缓冲
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|buffer|IIndirectBuffer|GPU 间接绘制缓冲|
+
+返回: 
+
+- 当前实例的引用
+
+### func setGpuVertexStream\(IGpuVertexStream,Int64\)
+```cj
+public func setGpuVertexStream(stream: IGpuVertexStream, slot!: Int64 = 1): Unit
+```
+声明一个 GPU 顶点流（数据由 compute 写入，绘制时作为实例数据流）
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|stream|IGpuVertexStream|GPU 顶点流描述（缓冲 + 步长 + 属性槽 + 实例数）slot 槽位标识，默认 1|
+|slot|Int64||
+
 ### func setIndex\(BufferAttribute\)
 ```cj
 public func setIndex(index: BufferAttribute): BufferGeometry
@@ -455,6 +504,12 @@ public var boundingSphere:?Sphere
 public var drawRange:(Int64, Int64)
 ```
 确定要渲染的几何体部分，使用 setDrawRange() 设置
+
+### var gpuIndirect
+```cj
+public var gpuIndirect:?IIndirectBuffer
+```
+GPU 间接绘制缓冲（bgfx 后端：draw 参数由 compute 写入）
 
 ### var groups
 ```cj

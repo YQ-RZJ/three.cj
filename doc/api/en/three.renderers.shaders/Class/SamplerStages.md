@@ -93,6 +93,12 @@ public static let STAGE_AO_MAP: UInt8 = 12u8
 ```
 aoMap texture stage
 
+### let STAGE\_CUSTOM\_MATERIAL\_BASE
+```cj
+public static let STAGE_CUSTOM_MATERIAL_BASE: UInt8 = 8u8
+```
+Base sampler stage for custom shader materials
+
 ### let STAGE\_DFGLUT
 ```cj
 public static let STAGE_DFGLUT: UInt8 = 15u8

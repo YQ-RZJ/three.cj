@@ -22,9 +22,15 @@ public func copy(source: ShaderMaterial, recursive!: Bool = true): ShaderMateria
 
 - 本实例
 
-### func init\(String,String,HashMap<String,Any>\)
+### func init\(\)
 ```cj
-public init(vertexShader: String, fragmentShader: String, uniforms!: HashMap < String, Any >= HashMap < String, Any >())
+public init()
+```
+构造一个新的自定义着色器材质
+
+### func init\(String,String,HashMap<String,Any>,String\)
+```cj
+public init(vertexShader: String, fragmentShader: String, uniforms!: HashMap < String, Any >= HashMap < String, Any >(), varyingDef!: String = "")
 ```
 构造一个带指定着色器源码的自定义着色器材质
 
@@ -35,12 +41,7 @@ public init(vertexShader: String, fragmentShader: String, uniforms!: HashMap < S
 |vertexShader|String|顶点着色器源码fragmentShader 片段着色器源码uniforms 自定义uniform表|
 |fragmentShader|String||
 |uniforms|HashMap<String,Any>||
-
-### func init\(\)
-```cj
-public init()
-```
-构造一个新的自定义着色器材质
+|varyingDef|String||
 
 ### var fragmentShader
 ```cj
@@ -53,6 +54,12 @@ public var fragmentShader: String
 public var uniforms: HashMap < String, Any >
 ```
 自定义uniform表，key为uniform名，value为UniformValue对象
+
+### var varyingDef
+```cj
+public var varyingDef: String
+```
+显式 varying 定义（bgfx `.sc` 的 varying.def 格式）
 
 ### var vertexShader
 ```cj

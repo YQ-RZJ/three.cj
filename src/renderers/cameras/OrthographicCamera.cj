@@ -98,6 +98,21 @@ public open class OrthographicCamera <: Camera {
     public var view: Option<CameraView>
 
     /**
+     * @brief[zh-cn] 正交相机类型标志（恒为 true）
+     * @explain[zh-cn] 供 `Raycaster.setFromCamera` 与通用对象代码按类型分派，无需强转到具体相机类型。
+     *
+     * @brief[en] Orthographic camera type flag (always true)
+     * @explain[en] Lets `Raycaster.setFromCamera` and generic object code dispatch on the camera kind
+     *          without casting to a concrete camera type.
+     */
+    @JsonIgnore
+    public override prop isOrthographicCamera: Bool {
+        get() {
+            true
+        }
+    }
+
+    /**
      * @brief[zh-cn] 构造正交投影相机
      * @param[zh-cn] left 视锥左边界，默认 -1
      * right 视锥右边界，默认 1

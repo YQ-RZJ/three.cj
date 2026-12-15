@@ -82,13 +82,19 @@ public open class CompressedTextureLoader <: Loader {
             let total = bytes.size
             onProgress(total)
 
-            
-            let texData = this.parse(bytes, true)
+            // 面数由文件容器元数据决定（bimg 的 cubeMap 标志），不再固定按 cubemap 解析；
+            // 2D DDS/KTX/PVR 只提取 1 个面的 mip 链。
+            let texData = this.parse(bytes, false)
+            if (texData.size == 0) {
+                throw Exception("CompressedTextureLoader: parse failed for " + url)
+            }
 
-            
             // texture.image = images; texture.format = texDatas.format; texture.needsUpdate = true;
             let width = _texDataInt(texData, "width", 0)
             let height = _texDataInt(texData, "height", 0)
+            if (width <= 0 || height <= 0) {
+                throw Exception("CompressedTextureLoader: invalid texture size ${width}x${height} for " + url)
+            }
             let format = _texDataInt(texData, "format", RGBAFormat)
             let compressedTexture = CompressedTexture(Array<UInt8>(), width, height, format: format)
 
@@ -104,7 +110,10 @@ public open class CompressedTextureLoader <: Loader {
             
             if (let Some(v) <- texData.get("mipmaps")) {
                 match (v) {
-                    case list: ArrayList<Any> => compressedTexture.mipmaps = list
+                    case list: ArrayList<Any> =>
+                        compressedTexture.mipmaps = list
+                        // 只有 1 层 mip 时不能使用 mipmap 过滤
+                        if (list.size <= 1) { compressedTexture.minFilter = LinearFilter }
                     case _ => ()
                 }
             }
@@ -128,10 +137,10 @@ public open class CompressedTextureLoader <: Loader {
      * @param[en] isCubemap Whether it is a cubemap
      * @return[en] Texture data object
      *
-     * 解析二进制数据为纹理数据（子类实现）
+     * 解析二进制数据为纹理数据（抽象方法，必须由子类覆写；基类直接调用会抛出异常）
      */
     public open func parse(buffer: Array<UInt8>, isCubemap: Bool): HashMap<String, Any> {
-        return HashMap<String, Any>()
+        throw Exception("CompressedTextureLoader.parse: not implemented, override in subclass")
     }
 }
 

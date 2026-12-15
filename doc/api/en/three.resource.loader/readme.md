@@ -16,7 +16,7 @@
 |[DataTextureLoader](./Class/DataTextureLoader.md#class-datatextureloader)|Abstract base class for data texture loaders, loading RGBE, EXR, TGA binary texture formats|
 |[EXRLoader](./Class/EXRLoader.md#class-exrloader)|EXR loader, loads OpenEXR format HDR textures|
 |[FileLoader](./Class/FileLoader.md#class-fileloader)|File loader for loading files via the local file system|
-|[FontLoader](./Class/FontLoader.md#class-fontloader)|Font loader, loads JSON-format font files|
+|[FontLoader](./Class/FontLoader.md#class-fontloader)|Font loader (raw JSON string loader)|
 |[GltfAnimationChannel](./Class/GltfAnimationChannel.md#class-gltfanimationchannel)|Parsed glTF Animation Channel|
 |[GltfAnimationData](./Class/GltfAnimationData.md#class-gltfanimationdata)|Parsed glTF Animation|
 |[GltfAnimationSampler](./Class/GltfAnimationSampler.md#class-gltfanimationsampler)|Parsed glTF Animation Sampler|

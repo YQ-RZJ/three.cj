@@ -29,6 +29,12 @@ Parameter:
 |---|---|---|
 |other|GfxVertexLayoutHandle||
 
+### prop idx: UInt16
+```cj
+public prop idx: UInt16
+```
+Resource index (read-only; public channel for cross-module passes)
+
 ### prop isValid: Bool
 ```cj
 public prop isValid: Bool

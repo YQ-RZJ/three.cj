@@ -43,3 +43,39 @@ public static func buildRawSkeleton(skinData: GltfSkinData, nodes: Array < Any >
 
 - 填充好层级与局部休息姿势的 RawSkeleton
 
+### func decodeAccessorFloats\(Int64,Int64,String,Int64,Int64,Array<UInt8>\)
+```cj
+public static func decodeAccessorFloats(componentType: Int64, count: Int64, typeStr: String, byteOffset: Int64, byteStride: Int64, buffer: Array < UInt8 >): Array < Float32 >
+```
+按标量字段与原始字节缓冲解码 accessor，返回 Float32 数组
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|componentType|Int64|glTF 分量类型码（5120/5121/5122/5123/5125/5126）|
+|count|Int64|元素个数|
+|typeStr|String|分量布局（SCALAR/VEC2/VEC3/VEC4）|
+|byteOffset|Int64|起始字节偏移（bufferView.byteOffset + accessor.byteOffset）|
+|byteStride|Int64|元素间字节跨度；<=0 时按「分量数 × 分量字节数」推算|
+|buffer|Array<UInt8>|原始字节缓冲|
+
+返回: 
+
+- 解码后的数值数组（长度 = count × 分量数）
+
+### func readAccessorFloats\(Int,Array<Any>,Array<Any>,ArrayList<Array<UInt8>>\)
+```cj
+public static func readAccessorFloats(accessorIdx: Int, accessors: Array < Any >, bufferViews: Array < Any >, loadedBuffers: ArrayList < Array < UInt8 >>): Array < Float32 >
+```
+读取 accessor 全部数据并转为 Float32 数组
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|accessorIdx|Int||
+|accessors|Array<Any>||
+|bufferViews|Array<Any>||
+|loadedBuffers|ArrayList<Array<UInt8>>||
+

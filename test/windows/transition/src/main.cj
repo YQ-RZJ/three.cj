@@ -38,7 +38,6 @@ import three.scene.scenegraph.*
 import three.scene.objects.*
 import three.renderers.lights.*
 import three.renderers.postprocessing.EffectComposer
-import three.renderers.postprocessing.RenderTransitionPass
 import three.renderers.postprocessing.OutputPass
 import three.renderers.textures.EngineDataTexture
 import three.utils.constants.*

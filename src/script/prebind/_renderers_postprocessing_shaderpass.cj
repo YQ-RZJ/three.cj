@@ -26,7 +26,7 @@
  * @brief[zh-cn] 将 three.renderers.postprocessing.ShaderPass 绑定为 Lua 类型并导出子类共用的成员安装函数
  * @explain[zh-cn] 构造 new(shaderName[, textureID])，绑定 shaderName / textureID /
  * stencilTestRef（Option<UInt32>）/ clearView 属性；导出 _prebindPpShaderPassMembers 供
- * FXAAPass / LUTPass / VolumeCloudPass 复用（内部先安装 Pass 基类成员）。
+ * 后续子类绑定可复用（内部先安装 Pass 基类成员）。
  * 使用前提：shader 编译与全屏提交发生在 render 内，由 EffectComposer.render 在渲染线程执行；
  * 必须在引擎完成 bgfx 初始化后才会真正渲染。构造与属性读写可安全调用。
  * 跳过成员及原因：
@@ -39,7 +39,7 @@
  * @brief[en] Binds three.renderers.postprocessing.ShaderPass and exports the shared subclass installer
  * @explain[en] Constructor new(shaderName[, textureID]); binds the shaderName / textureID /
  * stencilTestRef (Option<UInt32>) / clearView properties. _prebindPpShaderPassMembers is exported for
- * FXAAPass / LUTPass / VolumeCloudPass (it installs the Pass base members first).
+ * future subclass bindings (it installs the Pass base members first).
  * Precondition: shader compilation and full-screen submission happen inside render, driven by
  * EffectComposer.render on the render thread, and only take effect after render-backend initialization.
  * Construction and property access are safe.
@@ -57,13 +57,13 @@ import three.script.binding.*
 /**
  * @brief[zh-cn] 为绑定器安装 ShaderPass 的成员（构造除外）
  * @explain[zh-cn] 先调用 _prebindPpPassMembers 安装 Pass 基类成员，再补充 shader 相关属性。
- * FXAAPass / LUTPass / VolumeCloudPass 的绑定复用本函数（Lua 类表没有继承）。
+ * 后续子类绑定可复用本函数（Lua 类表没有继承）。
  * @param[zh-cn] b 目标类绑定器
  * @param[zh-cn] vm 目标虚拟机（Lua 表参数需经此读取）
  *
  * @brief[en] Installs the ShaderPass members (except the constructor) on a binder
  * @explain[en] Calls _prebindPpPassMembers first for the Pass base members, then adds the shader
- * properties. The FXAAPass / LUTPass / VolumeCloudPass bindings reuse this function (Lua class
+ * properties. Future subclass bindings reuse this function (Lua class
  * tables have no inheritance).
  * @param[en] b The target class binder
  * @param[en] vm The target virtual machine (needed to read Lua table arguments)

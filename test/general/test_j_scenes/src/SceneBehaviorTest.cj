@@ -11,6 +11,7 @@ package test_j_scenes
 import std.unittest.*
 import three.scene.scenegraph.*
 import three.core.math.Color
+import three.renderers.textures.*
 
 public class SceneBehaviorTest <: TestClass {
     public override func asTestSuite(): TestSuite {
@@ -20,6 +21,13 @@ public class SceneBehaviorTest <: TestClass {
             let caseConfig = Configuration()
             let testFunc = { => test_copy(); () }
             suiteBuilder.add(UnitTestCase.create("test_copy", configuration: caseConfig, body: testFunc))
+        }()
+
+        { =>
+            let caseConfig = Configuration()
+            let testFunc = { => test_background_texture_and_cube(); () }
+            suiteBuilder.add(UnitTestCase.create("test_background_texture_and_cube", configuration: caseConfig,
+                body: testFunc))
         }()
 
         return suiteBuilder.build()
@@ -38,5 +46,49 @@ public class SceneBehaviorTest <: TestClass {
             }
             case None => assertEqual("copy background", "true", "false", "true")
         }
+    }
+
+    /**
+     * @brief 场景背景支持 Texture / CubeTexture（IBackground），且 copy 保留纹理背景
+     * @explain 覆盖 renderers-shell-completion Task 3 的类型接线：scene.background 接受
+     * Texture（含 CubeTexture 子类），Scene.copy 对纹理背景走 clone 分支。
+     */
+    func test_background_texture_and_cube() {
+        // Texture 背景赋值
+        let scene = Scene()
+        scene.background = Some(Texture(width: 4, height: 4))
+        let texOk = match (scene.background) {
+            case Some(b) => match (b) {
+                case _: Texture => true
+                case _ => false
+            }
+            case None => false
+        }
+        assertEqual("background 接受 Texture", "true", texOk.toString(), "true")
+
+        // CubeTexture 背景赋值（CubeTexture <: Texture <: IBackground）
+        scene.background = Some(CubeTexture())
+        let cubeOk = match (scene.background) {
+            case Some(b) => match (b) {
+                case _: CubeTexture => true
+                case _ => false
+            }
+            case None => false
+        }
+        assertEqual("background 接受 CubeTexture", "true", cubeOk.toString(), "true")
+
+        // copy 保留纹理背景（Scene.copy 走 case t: Texture => clone）
+        let src = Scene()
+        src.background = Some(Texture(width: 2, height: 2))
+        let dst = Scene()
+        dst.copy(src, true)
+        let copyOk = match (dst.background) {
+            case Some(b) => match (b) {
+                case _: Texture => true
+                case _ => false
+            }
+            case None => false
+        }
+        assertEqual("copy 保留 Texture 背景", "true", copyOk.toString(), "true")
     }
 }

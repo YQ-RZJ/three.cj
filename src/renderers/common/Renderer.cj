@@ -706,6 +706,9 @@ public open class Renderer {
                 // 开始渲染 pass（每眼一次：各自 clear + view transform）
                 this.backend.beginRender(renderContext)
                 this.background.render(scene, this.backend, viewId: renderContext.viewId)
+                // 背景纹理/天空盒（scene.background = Texture/CubeTexture）：物体绘制前先铺背景
+                this.backend.renderBackground(scene.background, renderContext.viewId, renderContext.viewMatrix,
+                    renderContext.projMatrix, UInt16(halfW), UInt16(vpH))
                 // 对每个渲染项执行 draw（用该眼相机）
                 this._drawRenderItems(renderItems, renderContext, eyeCam, scene, opaqueOnly: opaqueOnly)
                 // 标记该眼 view 活跃（0 draw 时同样执行 clear，保证左右眼同步清屏）
@@ -737,6 +740,9 @@ public open class Renderer {
                 Int64(activeViewport[2]), Int64(activeViewport[3]))
             this.backend.beginRender(renderContext)
             this.background.render(scene, this.backend, viewId: renderContext.viewId)
+            // 背景纹理/天空盒（scene.background = Texture/CubeTexture）：物体绘制前先铺背景
+            this.backend.renderBackground(scene.background, renderContext.viewId, renderContext.viewMatrix,
+                renderContext.projMatrix, UInt16(activeViewport[2]), UInt16(activeViewport[3]))
             // 逐项绘制循环单独计时（见 _drawRenderItems）
             this._drawRenderItems(renderItems, renderContext, camera, scene, opaqueOnly: opaqueOnly)
         }
@@ -1290,11 +1296,14 @@ public open class Renderer {
      * textures Optional image bindings (default empty); each binds a StorageTexture to a compute
      * image slot. Slots share the same stage index space as storage buffers, so callers must
      * avoid collisions (e.g. use 4+ when buffers occupy 0..3)
+     * textures3D Optional 3D image bindings (default empty); each binds a Storage3DTexture to a
+     * compute 3D image slot, enabling compute passes to write volume data with zero readback
      * @return[en] Whether the dispatch was submitted successfully
      */
     public func compute(pipeline: ComputePipeline, bindings: Array<ComputeBinding>, x: Int64, y!: Int64 = 1,
         z!: Int64 = 1, indirect!: Option<IndirectBuffer> = None,
-        textures!: Array<ComputeTextureBinding> = Array<ComputeTextureBinding>()): Bool {
+        textures!: Array<ComputeTextureBinding> = Array<ComputeTextureBinding>(),
+        textures3D!: Array<ComputeTexture3DBinding> = Array<ComputeTexture3DBinding>()): Bool {
         if (pipeline.computeShader.isEmpty()) {
             @LogWarn(["compute", "empty compute shader source"])
             return false
@@ -1374,6 +1383,20 @@ public open class Renderer {
                 storageTexture.gfxFormat)
             @LogDebug(["compute",
                 "bind image stage=${texBinding.slot} w=${storageTexture.width} h=${storageTexture.height} access=${texBinding.access.value()}"])
+        }
+        // 计算 3D 图像（storage image）：首次使用时创建 COMPUTE_WRITE 3D 纹理，随后绑定到图像槽位。
+        // 与存储缓冲/2D 图像共用 stage 索引空间，槽位冲突由调用方负责。bgfx 的 set_image 对
+        // 3D 纹理绑定整卷（layer 0..depth-1），故 compute 可直接写满整卷、绘制阶段以 SAMPLER3D 采样。
+        for (texBinding in textures3D) {
+            let storageTexture = texBinding.texture
+            if (!storageTexture.ensureGpuHandle(backend)) {
+                @LogWarn(["compute", "storage 3D texture creation failed at stage ${texBinding.slot}"])
+                return false
+            }
+            backend.setImage(UInt8(texBinding.slot), storageTexture.gpuHandle, 0u8, texBinding.access,
+                storageTexture.gfxFormat)
+            @LogDebug(["compute",
+                "bind image3D stage=${texBinding.slot} w=${storageTexture.width} h=${storageTexture.height} d=${storageTexture.depth} access=${texBinding.access.value()}"])
         }
         backend.dispatchCompute(program, UInt32(x), UInt32(y), UInt32(z))
         @LogDebug(["compute", "dispatch groups=(${x},${y},${z}) bindings=${bindings.size}"])

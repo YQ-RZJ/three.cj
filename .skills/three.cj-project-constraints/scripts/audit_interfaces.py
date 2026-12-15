@@ -16,7 +16,7 @@ import scan_common as sc
 
 INTERFACE_RE = re.compile(r'^\s*(?:public\s+)?interface\s+([A-Za-z_]\w*)')
 PACKAGE_RE = re.compile(r'^(protected\s+)?package\s+([\w.]+)')
-PUBLIC_IMPORT_RE = re.compile(r'^public\s+import\s+(?:[\w.]+)?\b(?:three|test)\.[\w.]*(?:_interfaces|_gfx|_bgfx)\.(\w+)')
+PUBLIC_IMPORT_RE = re.compile(r'^public\s+import\s+(?:[\w.]+)?\b[A-Za-z_]\w*\.[\w.]*(?:_interfaces|_gfx|_bgfx)\.(\w+)')
 
 
 def interface_decls(sf):

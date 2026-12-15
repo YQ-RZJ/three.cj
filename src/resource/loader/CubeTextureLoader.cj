@@ -77,17 +77,29 @@ public class CubeTextureLoader <: Loader {
         
         let images = ArrayList<Array<UInt8>>()
 
+        // 先把 6 个面全部计入 itemStart，再逐个读取并 itemEnd：
+        // 本地读取是同步的，若 start/end 交替会让每面结束时 itemsLoaded 就追上 itemsTotal，
+        // 导致 onLoad 被提前多次触发。
         for (i in 0..urls.size) {
+            this.manager.itemStart(urls[i])
+        }
+
+        for (i in 0..urls.size) {
+            let url = urls[i]
             try {
-                let url = urls[i]
                 let fullPath = if (this.path != "") { this.path + "/" + url } else { url }
                 let filePath = Path(fullPath)
                 let bytes = File.readFrom(filePath)
                 images.add(bytes)
+                this.manager.itemEnd(url)
                 onProgress(i + 1)
             } catch (e: Exception) {
-                this.manager.itemError(urls[i])
+                this.manager.itemError(url)
                 onError(e.toString())
+                // 剩余已 itemStart 的面补完成计数，保证 itemsLoaded 追上 itemsTotal、onLoad 正常触发
+                for (j in (i + 1)..urls.size) {
+                    this.manager.itemEnd(urls[j])
+                }
                 return CubeTexture(images: Array<Array<UInt8>>())
             }
         }

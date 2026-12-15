@@ -59,6 +59,19 @@ Return:
 
 - true = installed; false = the class name is not registered
 
+### func registerExternal\(String,\(LuaVM\)\->Unit\)
+```cj
+public static func registerExternal(name: String, fn:(LuaVM) -> Unit): Unit
+```
+Registers a binding install function supplied by an external package (plugin/extension)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|name|String|Full bound class name (Lua class path; `three.` prefix recommended, e.g. `three.efk.EfkManager`)|
+|fn|(LuaVM)->Unit|The install function (takes the target LuaVM)|
+
 ### prop boundClasses: Array < String >
 ```cj
 public static prop boundClasses: Array < String >

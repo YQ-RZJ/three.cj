@@ -31,7 +31,7 @@ Parameter:
 
 Return: 
 
-- Value map for the key
+- Value map for the key (an empty map is created if absent)
 
 ### func has\(String\)
 ```cj

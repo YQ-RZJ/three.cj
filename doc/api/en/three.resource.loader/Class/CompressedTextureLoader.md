@@ -53,5 +53,5 @@ Parameter:
 
 Return: 
 
-- Texture data object解析二进制数据为纹理数据（子类实现）
+- Texture data object解析二进制数据为纹理数据（抽象方法，必须由子类覆写；基类直接调用会抛出异常）
 

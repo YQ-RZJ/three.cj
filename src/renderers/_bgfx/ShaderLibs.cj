@@ -36,6 +36,7 @@
  */
 protected package three.renderers._bgfx
 import std.collection.*
+import std.env.getVariable
 public import three.renderers._interfaces.IShaderProgram
 import three.renderers._gfx.*
 import three._vendor.bgfx4cj.bgfx.*
@@ -88,6 +89,12 @@ internal class SafeCStrHolder {
         this.len
     }
 }
+
+// .sc 通用写法的 include 搜索路径分隔符：Windows 用 ';'（盘符 ':' 冲突），POSIX 系用 ':'
+@When[os == "Windows"]
+internal func shadercIncludeSep(): String { return ";" }
+@When[os != "Windows"]
+internal func shadercIncludeSep(): String { return ":" }
 
 // ===== 跨平台着色器编译配置 =====
 // 使用 @When 条件编译在编译期根据目标平台选择对应的 shader 编译参数
@@ -3204,6 +3211,86 @@ vec2 v_blitUV : TEXCOORD0 = vec2(0.0, 0.0);
         programs.add("shadowblit",
             ShaderProgram("shadowblit", shadowblitVS, shadowblitFS, varyingDef: shadowblitVaryingDef))
 
+        // 16e. Scene background shaders（scene.background = Texture / CubeTexture 时由
+        //      BgfxBackend.renderBackground 绘制，不走后处理 composer）。
+        // background_tex：全屏四边形采样 2D 背景纹理（sampler stage 0）。
+        let backgroundTexVS = """
+$input a_position
+$input a_texcoord0
+$output v_bgUV
+
+#include <bgfx_shader.sh>
+
+void main()
+{
+    gl_Position = vec4(a_position.xy, 0.0, 1.0);
+    v_bgUV = a_texcoord0;
+}
+"""
+        let backgroundTexFS = """
+$input v_bgUV
+
+#include <bgfx_shader.sh>
+
+SAMPLER2D(backgroundSampler, 0);
+
+void main()
+{
+    gl_FragColor = texture2D(backgroundSampler, v_bgUV);
+}
+"""
+        let backgroundTexVaryingDef = """
+vec3 a_position : POSITION;
+vec2 a_texcoord0 : TEXCOORD0;
+vec2 v_bgUV : TEXCOORD0 = vec2(0.0, 0.0);
+"""
+        programs.add("background_tex",
+            ShaderProgram("background_tex", backgroundTexVS, backgroundTexFS, varyingDef: backgroundTexVaryingDef))
+
+        // background_cube：天空盒（全屏四边形 + 逆 view-proj 反算视线方向，采样 cube）。
+        // 复用 blitQuad（NDC 顶点 + uv），无需 box mesh；VS 用 u_invViewProj 从远平面反投影得到方向。
+        let backgroundCubeVS = """
+$input a_position
+$input a_texcoord0
+$output v_bgDir
+
+#include <bgfx_shader.sh>
+
+uniform mat4 u_invViewProj;
+
+void main()
+{
+    // 远平面裁剪点反投影 → 世界空间视线方向
+    vec4 farPoint = vec4(a_position.xy, 1.0, 1.0);
+    vec4 world = mul(u_invViewProj, farPoint);
+    v_bgDir = world.xyz / world.w;
+    gl_Position = vec4(a_position.xy, 0.0, 1.0);
+}
+"""
+        let backgroundCubeFS = """
+$input v_bgDir
+
+#include <bgfx_shader.sh>
+
+SAMPLERCUBE(tCube, 0);
+
+void main()
+{
+    vec3 dir = normalize(v_bgDir);
+    // CubeTexture 背景默认 X 翻转（对齐 three.js tFlip=-1）
+    dir.x = -dir.x;
+    gl_FragColor = textureCube(tCube, dir);
+}
+"""
+        let backgroundCubeVaryingDef = """
+vec3 a_position : POSITION;
+vec2 a_texcoord0 : TEXCOORD0;
+vec3 v_bgDir : TEXCOORD1 = vec3(0.0, 0.0, 0.0);
+"""
+        programs.add("background_cube",
+            ShaderProgram("background_cube", backgroundCubeVS, backgroundCubeFS,
+                varyingDef: backgroundCubeVaryingDef))
+
         // ===== 后处理 shader 已迁移至 postprocessing/PostProcessingShaders.cj =====
         // copy/output/bloom/fxaa/smaa/ssao 系列注册已移出，由后处理 pass 内部注册表管理。
         // OutputShader：色调映射 + sRGB 色彩空间转换，OutputPass 专用
@@ -3480,6 +3567,8 @@ vec2 a_texcoord0 : TEXCOORD0;
      * - defines 第 0 项固定为 SHADER_LANGUAGE_DEFINE（BGFX_SHADER_LANGUAGE_*），其后为调用方宏；
      * - 计算阶段不需要 varying 定义：传空 C 字符串（shaderc 内部会对该指针做 strlen，
      *   不能传 NULL）。
+     * - 支持 .sc 通用写法的 #include：从环境变量 THREE_SHADERC_INCLUDE_PATHS 读取
+     *   搜索路径（Windows 分隔符 ';'，POSIX 系 ':'，通常指向 bgfx 源码 src 目录）。
      * 编译在 ShaderCompiler 的大栈工作线程执行；成功后用 bgfx_create_shader_cj 上传。
      * @param[zh-cn] source 计算着色器源码
      * defines 额外编译宏，默认空
@@ -3520,12 +3609,35 @@ vec2 a_texcoord0 : TEXCOORD0;
             unsafe { (definesArr + Int64(1) + i).write(CPointer<UInt8>(h.ptr())) }
         }
 
+        // include 搜索路径：环境变量 THREE_SHADERC_INCLUDE_PATHS（Windows 用 ';' 分隔，
+        // 其他平台用 ':' 分隔），供 .sc 通用写法解析 #include <bgfx_*.sh>。
+        // 未设置则为空——include 解析失败由 shaderc 降级为非致命跳过（CI-PATCH）。
+        // 数组与字符串宿主均存活至本函数返回（waitFor 之后），worker 线程读取期指针有效。
+        let includeHolders = ArrayList<SafeCStrHolder>()
+        match (getVariable("THREE_SHADERC_INCLUDE_PATHS")) {
+            case Some(raw) =>
+                for (seg in raw.trimAscii().split(shadercIncludeSep())) {
+                    let t = seg.trimAscii()
+                    if (!t.isEmpty()) {
+                        includeHolders.add(SafeCStrHolder(t))
+                    }
+                }
+            case None => ()
+        }
+        let includeArrHolder = AutoFreePtr<CPointer<UInt8>>(
+            unsafe { LibC.malloc<CPointer<UInt8>>(count: Int64(includeHolders.size)) })
+        for (i in 0..includeHolders.size) {
+            unsafe { (includeArrHolder.get() + Int64(i)).write(CPointer<UInt8>(includeHolders[i].ptr())) }
+        }
+
         var options = ScOptions()
         options.shaderType = ScType.Compute.value()
         options.profile = CPointer<UInt8>(profileHolder.ptr())
         options.platform = CPointer<UInt8>(platformHolder.ptr())
         options.defines = CPointer<CPointer<UInt8>>(definesArr)
         options.numDefines = totalDefines
+        options.includeDirs = includeArrHolder.get()
+        options.numIncludeDirs = UInt32(includeHolders.size)
         let optHolder = AutoFreePtr<ScOptions>(unsafe { LibC.malloc<ScOptions>() })
         unsafe { optHolder.get().write(options) }
         let resultHolder = AutoFreePtr<ScResult>(unsafe { LibC.malloc<ScResult>() })

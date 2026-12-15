@@ -249,6 +249,20 @@ Parameter:
 |itemSize|Int64||
 |normalized|Bool||
 
+### func init\(Array<Float32>,Int64,Bool\)
+```cj
+public init(arrayF32: Array < Float32 >, itemSize: Int64, normalized!: Bool = false)
+```
+Constructs a buffer attribute from a Float32 array (native Float32 path)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|arrayF32|Array<Float32>|Float32 attribute data|
+|itemSize|Int64|Number of data items per vertex|
+|normalized|Bool|Whether to normalize, default false|
+
 ### func markNeedsUpdate\(\)
 ```cj
 public func markNeedsUpdate(): Unit
@@ -468,6 +482,12 @@ Return:
 public mut prop count: Int64
 ```
 
+
+### var arrayF32
+```cj
+public var arrayF32:?Array < Float32 >
+```
+Optional Float32 data array
 
 ### var array
 ```cj

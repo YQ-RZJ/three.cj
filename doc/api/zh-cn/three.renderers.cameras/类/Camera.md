@@ -73,6 +73,22 @@ public init(near!: Float64 = 0.1, far!: Float64 = 2000.0)
 |near|Float64|近裁剪面距离，默认 0.1far 远裁剪面距离，默认 2000|
 |far|Float64||
 
+### func unprojectNdcToWorld\(Vector3\)
+```cj
+public override func unprojectNdcToWorld(ndc: Vector3): Option < Vector3 >
+```
+将 NDC 坐标反投影到世界空间
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|ndc|Vector3|归一化设备坐标 (x, y, z)|
+
+返回: 
+
+- 世界空间点
+
 ### func updateMatrixWorld\(Bool\)
 ```cj
 public override func updateMatrixWorld(force: Bool): Unit

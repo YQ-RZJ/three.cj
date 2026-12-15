@@ -6,7 +6,6 @@
 |  名称   | 描述  |
 |  ----  | ----  |
 |[installAdditiveAnimationBuilder(LuaVM)](./函数.md#func-installadditiveanimationbuilderluavm)|安装 AdditiveAnimationBuilder 的 Lua 绑定|
-|[installAfterimagePass(LuaVM)](./函数.md#func-installafterimagepassluavm)|安装 AfterimagePass 的 Lua 绑定|
 |[installAmbientLight(LuaVM)](./函数.md#func-installambientlightluavm)|安装 AmbientLight 的 Lua 绑定|
 |[installAnimationAction(LuaVM)](./函数.md#func-installanimationactionluavm)|安装 AnimationAction 的 Lua 绑定|
 |[installAnimationBuilder(LuaVM)](./函数.md#func-installanimationbuilderluavm)|安装 AnimationBuilder 的 Lua 绑定|
@@ -41,15 +40,14 @@
 |[installAudioTransformSlot(LuaVM)](./函数.md#func-installaudiotransformslotluavm)|安装 AudioTransformSlot 的 Lua 绑定|
 |[installAudio(LuaVM)](./函数.md#func-installaudioluavm)|安装 Audio 的 Lua 绑定|
 |[installAxesHelper(LuaVM)](./函数.md#func-installaxeshelperluavm)|安装 AxesHelper 的 Lua 绑定|
+|[installBase64(LuaVM)](./函数.md#func-installbase64luavm)|安装 Base64 的 Lua 绑定（纯静态类，不安装 new）|
 |[installBatchedMesh(LuaVM)](./函数.md#func-installbatchedmeshluavm)|安装 BatchedMesh 的 Lua 绑定|
 |[installBezierInterpolant(LuaVM)](./函数.md#func-installbezierinterpolantluavm)|安装 BezierInterpolant 的 Lua 绑定|
 |[installBgfxMemory(LuaVM)](./函数.md#func-installbgfxmemoryluavm)|安装内存缓冲的 Lua 绑定|
 |[installBinaryHeap(LuaVM)](./函数.md#func-installbinaryheapluavm)|安装 BinaryHeap 的 Lua 绑定|
 |[installBinaryPatriciaTrie(LuaVM)](./函数.md#func-installbinarypatriciatrieluavm)|安装 BinaryPatriciaTrie 的 Lua 绑定|
 |[installBitArray(LuaVM)](./函数.md#func-installbitarrayluavm)|安装 BitArray 的 Lua 绑定|
-|[installBloomPass(LuaVM)](./函数.md#func-installbloompassluavm)|安装 BloomPass 的 Lua 绑定|
 |[installBoid(LuaVM)](./函数.md#func-installboidluavm)|安装 Boid 的 Lua 绑定|
-|[installBokehPass(LuaVM)](./函数.md#func-installbokehpassluavm)|安装 BokehPass 的 Lua 绑定|
 |[installBone(LuaVM)](./函数.md#func-installboneluavm)|安装 Bone 的 Lua 绑定|
 |[installBooleanKeyframeTrack(LuaVM)](./函数.md#func-installbooleankeyframetrackluavm)|安装 BooleanKeyframeTrack 的 Lua 绑定|
 |[installBox2(LuaVM)](./函数.md#func-installbox2luavm)|安装 Box2 的 Lua 绑定|
@@ -92,7 +90,11 @@
 |[installCompressedCubeTexture(LuaVM)](./函数.md#func-installcompressedcubetextureluavm)|安装 CompressedCubeTexture 的 Lua 绑定|
 |[installCompressedTextureLoader(LuaVM)](./函数.md#func-installcompressedtextureloaderluavm)|安装 CompressedTextureLoader 的 Lua 绑定|
 |[installCompressedTexture(LuaVM)](./函数.md#func-installcompressedtextureluavm)|安装 CompressedTexture 的 Lua 绑定|
+|[installComputeBinding(LuaVM)](./函数.md#func-installcomputebindingluavm)|安装 ComputeBinding 的 Lua 绑定|
 |[installComputeInfo(LuaVM)](./函数.md#func-installcomputeinfoluavm)|安装 ComputeInfo 的 Lua 绑定|
+|[installComputePipeline(LuaVM)](./函数.md#func-installcomputepipelineluavm)|安装 ComputePipeline 的 Lua 绑定|
+|[installComputeTexture3DBinding(LuaVM)](./函数.md#func-installcomputetexture3dbindingluavm)|安装 ComputeTexture3DBinding 的 Lua 绑定|
+|[installComputeTextureBinding(LuaVM)](./函数.md#func-installcomputetexturebindingluavm)|安装 ComputeTextureBinding 的 Lua 绑定|
 |[installCondition(LuaVM)](./函数.md#func-installconditionluavm)|安装 Condition 的 Lua 绑定|
 |[installConeGeometry(LuaVM)](./函数.md#func-installconegeometryluavm)|安装 ConeGeometry 的 Lua 绑定|
 |[installConnection(LuaVM)](./函数.md#func-installconnectionluavm)|安装 Connection 的 Lua 绑定|
@@ -124,7 +126,6 @@
 |[installDirectionalLight(LuaVM)](./函数.md#func-installdirectionallightluavm)|安装 DirectionalLight 的 Lua 绑定|
 |[installDiscreteInterpolant(LuaVM)](./函数.md#func-installdiscreteinterpolantluavm)|安装 DiscreteInterpolant 的 Lua 绑定|
 |[installDodecahedronGeometry(LuaVM)](./函数.md#func-installdodecahedrongeometryluavm)|安装 DodecahedronGeometry 的 Lua 绑定|
-|[installDotScreenPass(LuaVM)](./函数.md#func-installdotscreenpassluavm)|安装 DotScreenPass 的 Lua 绑定|
 |[installEXRLoader(LuaVM)](./函数.md#func-installexrloaderluavm)|安装 EXRLoader 的 Lua 绑定|
 |[installEarcut(LuaVM)](./函数.md#func-installearcutluavm)|安装 Earcut 的 Lua 绑定|
 |[installEcsObject(LuaVM)](./函数.md#func-installecsobjectluavm)|安装 EcsObject 的 Lua 绑定|
@@ -143,12 +144,10 @@
 |[installEvent(LuaVM)](./函数.md#func-installeventluavm)|安装 Event 的 Lua 绑定|
 |[installExternalTexture(LuaVM)](./函数.md#func-installexternaltextureluavm)|安装 ExternalTexture 的 Lua 绑定|
 |[installExtrudeGeometry(LuaVM)](./函数.md#func-installextrudegeometryluavm)|安装 ExtrudeGeometry 的 Lua 绑定|
-|[installFXAAPass(LuaVM)](./函数.md#func-installfxaapassluavm)|安装 FXAAPass 的 Lua 绑定|
 |[installFace(LuaVM)](./函数.md#func-installfaceluavm)|安装 Face 的 Lua 绑定|
 |[installFenwickTree(LuaVM)](./函数.md#func-installfenwicktreeluavm)|安装 FenwickTree 的 Lua 绑定|
 |[installFiberScope(LuaVM)](./函数.md#func-installfiberscopeluavm)|安装 FiberScope 的 Lua 绑定|
 |[installFileLoader(LuaVM)](./函数.md#func-installfileloaderluavm)|安装 FileLoader 的 Lua 绑定|
-|[installFilmPass(LuaVM)](./函数.md#func-installfilmpassluavm)|安装 FilmPass 的 Lua 绑定|
 |[installFloat32BufferAttribute(LuaVM)](./函数.md#func-installfloat32bufferattributeluavm)|安装 Float32BufferAttribute 的 Lua 绑定|
 |[installFlockConfig(LuaVM)](./函数.md#func-installflockconfigluavm)|安装 FlockConfig 的 Lua 绑定|
 |[installFlock(LuaVM)](./函数.md#func-installflockluavm)|安装 Flock 的 Lua 绑定|
@@ -162,7 +161,6 @@
 |[installFrustum(LuaVM)](./函数.md#func-installfrustumluavm)|安装 Frustum 的 Lua 绑定|
 |[installFullScreenQuad(LuaVM)](./函数.md#func-installfullscreenquadluavm)|安装 FullScreenQuad 的 Lua 绑定|
 |[installGLBufferAttribute(LuaVM)](./函数.md#func-installglbufferattributeluavm)|安装 GLBufferAttribute 的 Lua 绑定|
-|[installGTAOPass(LuaVM)](./函数.md#func-installgtaopassluavm)|安装 GTAOPass 的 Lua 绑定|
 |[installGamepadAxis(LuaVM)](./函数.md#func-installgamepadaxisluavm)|安装 GamepadAxis 枚举的 Lua 绑定|
 |[installGamepadButton(LuaVM)](./函数.md#func-installgamepadbuttonluavm)|安装 GamepadButton 枚举的 Lua 绑定|
 |[installGamepadProvider(LuaVM)](./函数.md#func-installgamepadproviderluavm)|安装 GamepadProvider 的 Lua 绑定|
@@ -195,23 +193,28 @@
 |[installGfxUniformDesc(LuaVM)](./函数.md#func-installgfxuniformdescluavm)|安装 GfxUniformDesc 的 Lua 绑定|
 |[installGfxUniformHandle(LuaVM)](./函数.md#func-installgfxuniformhandleluavm)|安装 GfxUniformHandle 的 Lua 绑定|
 |[installGfxUniformType(LuaVM)](./函数.md#func-installgfxuniformtypeluavm)|安装 GfxUniformType 的 Lua 绑定|
+|[installGfxUtils(LuaVM)](./函数.md#func-installgfxutilsluavm)|安装 GfxUtils 的 Lua 绑定|
 |[installGfxVertexBufferHandle(LuaVM)](./函数.md#func-installgfxvertexbufferhandleluavm)|安装 GfxVertexBufferHandle 的 Lua 绑定|
 |[installGfxVertexLayoutHandle(LuaVM)](./函数.md#func-installgfxvertexlayouthandleluavm)|安装 GfxVertexLayoutHandle 的 Lua 绑定|
 |[installGfxViewMode(LuaVM)](./函数.md#func-installgfxviewmodeluavm)|安装 GfxViewMode 的 Lua 绑定|
-|[installGlitchPass(LuaVM)](./函数.md#func-installglitchpassluavm)|安装 GlitchPass 的 Lua 绑定|
 |[installGltfAnimationChannel(LuaVM)](./函数.md#func-installgltfanimationchannelluavm)|安装 GltfAnimationChannel 的 Lua 绑定|
 |[installGltfAnimationData(LuaVM)](./函数.md#func-installgltfanimationdataluavm)|安装 GltfAnimationData 的 Lua 绑定|
 |[installGltfAnimationSampler(LuaVM)](./函数.md#func-installgltfanimationsamplerluavm)|安装 GltfAnimationSampler 的 Lua 绑定|
+|[installGltfImportAdapter(LuaVM)](./函数.md#func-installgltfimportadapterluavm)|安装 GltfImportAdapter 的 Lua 绑定（仅标量入参的解码包装，纯静态类）|
 |[installGltfLoader(LuaVM)](./函数.md#func-installgltfloaderluavm)|安装 GltfLoader 的 Lua 绑定|
 |[installGltfSkinData(LuaVM)](./函数.md#func-installgltfskindataluavm)|安装 GltfSkinData 的 Lua 绑定|
+|[installGpuVertexAttribute(LuaVM)](./函数.md#func-installgpuvertexattributeluavm)|安装 GpuVertexAttribute 的 Lua 绑定|
+|[installGpuVertexStream(LuaVM)](./函数.md#func-installgpuvertexstreamluavm)|安装 GpuVertexStream 的 Lua 绑定|
 |[installGpu(LuaVM)](./函数.md#func-installgpuluavm)|安装 Gpu 的 Lua 绑定|
 |[installGridHelper(LuaVM)](./函数.md#func-installgridhelperluavm)|安装 GridHelper 的 Lua 绑定|
 |[installGroundReflector(LuaVM)](./函数.md#func-installgroundreflectorluavm)|安装 GroundReflector 的 Lua 绑定|
+|[installGroupVarint(LuaVM)](./函数.md#func-installgroupvarintluavm)|安装 GroupVarint 的 Lua 绑定（纯静态类，不安装 new）|
 |[installGroup(LuaVM)](./函数.md#func-installgroupluavm)|安装 Group 的 Lua 绑定|
 |[installHDRLoader(LuaVM)](./函数.md#func-installhdrloaderluavm)|安装 HDRLoader 的 Lua 绑定|
-|[installHalftonePass(LuaVM)](./函数.md#func-installhalftonepassluavm)|安装 HalftonePass 的 Lua 绑定|
+|[installHash(LuaVM)](./函数.md#func-installhashluavm)|安装 Hash 的 Lua 绑定（纯静态类，不安装 new）|
 |[installHemisphereLightHelper(LuaVM)](./函数.md#func-installhemispherelighthelperluavm)|安装 HemisphereLightHelper 的 Lua 绑定|
 |[installHemisphereLight(LuaVM)](./函数.md#func-installhemispherelightluavm)|安装 HemisphereLight 的 Lua 绑定|
+|[installHex(LuaVM)](./函数.md#func-installhexluavm)|安装 Hex 的 Lua 绑定（纯静态类，不安装 new）|
 |[installHttpClient(LuaVM)](./函数.md#func-installhttpclientluavm)|安装 HttpClient 的 Lua 绑定|
 |[installHttpRequest(LuaVM)](./函数.md#func-installhttprequestluavm)|安装 HttpRequest 的 Lua 绑定|
 |[installHttpResponse(LuaVM)](./函数.md#func-installhttpresponseluavm)|安装 HttpResponse 的 Lua 绑定|
@@ -221,6 +224,7 @@
 |[installIdAllocator(LuaVM)](./函数.md#func-installidallocatorluavm)|安装 IdAllocator 的 Lua 绑定|
 |[installImageLoader(LuaVM)](./函数.md#func-installimageloaderluavm)|安装 ImageLoader 的 Lua 绑定|
 |[installImageUtils(LuaVM)](./函数.md#func-installimageutilsluavm)|安装 ImageUtils 的 Lua 绑定（纯静态类，无构造器，不安装 new）|
+|[installIndirectBuffer(LuaVM)](./函数.md#func-installindirectbufferluavm)|安装 IndirectBuffer 的 Lua 绑定|
 |[installInfo(LuaVM)](./函数.md#func-installinfoluavm)|安装 Info 的 Lua 绑定|
 |[installInputEngine(LuaVM)](./函数.md#func-installinputengineluavm)|安装 InputEngine 的 Lua 绑定|
 |[installInputProvider(LuaVM)](./函数.md#func-installinputproviderluavm)|安装 InputProvider 的 Lua 绑定（无构造，仅基类能力）|
@@ -235,13 +239,13 @@
 |[installJointTrack(LuaVM)](./函数.md#func-installjointtrackluavm)|安装 JointTrack 的 Lua 绑定|
 |[installJoltBackend(LuaVM)](./函数.md#func-installjoltbackendluavm)|安装 JoltBackend 的 Lua 绑定|
 |[installJsonSerializer(LuaVM)](./函数.md#func-installjsonserializerluavm)|安装 JsonSerializer 的 Lua 绑定（纯静态类，无构造器）|
+|[installJsonUtil(LuaVM)](./函数.md#func-installjsonutilluavm)|安装 JsonUtil 的 Lua 绑定（纯静态类，不安装 new）|
 |[installKTXLoader(LuaVM)](./函数.md#func-installktxloaderluavm)|安装 KTXLoader 的 Lua 绑定|
 |[installKeyCode(LuaVM)](./函数.md#func-installkeycodeluavm)|安装 KeyCode 键盘扫描码常量的 Lua 绑定|
 |[installKeyEvent(LuaVM)](./函数.md#func-installkeyeventluavm)|安装 KeyEvent 的 Lua 绑定|
 |[installKeyboardProvider(LuaVM)](./函数.md#func-installkeyboardproviderluavm)|安装 KeyboardProvider 的 Lua 绑定|
 |[installKeyframeTrack(LuaVM)](./函数.md#func-installkeyframetrackluavm)|安装 KeyframeTrack 的 Lua 绑定|
 |[installLOD(LuaVM)](./函数.md#func-installlodluavm)|安装 LOD 的 Lua 绑定|
-|[installLUTPass(LuaVM)](./函数.md#func-installlutpassluavm)|安装 LUTPass 的 Lua 绑定|
 |[installLatheGeometry(LuaVM)](./函数.md#func-installlathegeometryluavm)|安装 LatheGeometry 的 Lua 绑定|
 |[installLayers(LuaVM)](./函数.md#func-installlayersluavm)|安装 Layers 的 Lua 绑定|
 |[installLightDirMaterial(LuaVM)](./函数.md#func-installlightdirmaterialluavm)|安装 LightDirMaterial 的 Lua 绑定|
@@ -268,6 +272,7 @@
 |[installLogLevel(LuaVM)](./函数.md#func-installloglevelluavm)|安装 LogLevel 枚举的 Lua 绑定（无 ctor/new，变体返回整数值）|
 |[installLogger(LuaVM)](./函数.md#func-installloggerluavm)|安装 Logger 的 Lua 绑定（纯静态类，无构造器，不安装 new）|
 |[installLruCache(LuaVM)](./函数.md#func-installlrucacheluavm)|安装 LruCache 的 Lua 绑定|
+|[installMD5(LuaVM)](./函数.md#func-installmd5luavm)|安装 MD5 的 Lua 绑定（纯静态类，不安装 new）|
 |[installMTLLoader(LuaVM)](./函数.md#func-installmtlloaderluavm)|安装 MTLLoader 的 Lua 绑定|
 |[installMaskPass(LuaVM)](./函数.md#func-installmaskpassluavm)|安装 MaskPass 的 Lua 绑定|
 |[installMaterialCreator(LuaVM)](./函数.md#func-installmaterialcreatorluavm)|安装 MaterialCreator 的 Lua 绑定|
@@ -301,13 +306,13 @@
 |[installObject3D(LuaVM)](./函数.md#func-installobject3dluavm)|安装 Object3D 的 Lua 绑定|
 |[installOctahedronGeometry(LuaVM)](./函数.md#func-installoctahedrongeometryluavm)|安装 OctahedronGeometry 的 Lua 绑定|
 |[installOrthographicCamera(LuaVM)](./函数.md#func-installorthographiccameraluavm)|安装 OrthographicCamera 的 Lua 绑定|
-|[installOutlinePass(LuaVM)](./函数.md#func-installoutlinepassluavm)|安装 OutlinePass 的 Lua 绑定|
 |[installOutputPass(LuaVM)](./函数.md#func-installoutputpassluavm)|安装 OutputPass 的 Lua 绑定|
 |[installPLYLoader(LuaVM)](./函数.md#func-installplyloaderluavm)|安装 PLYLoader 的 Lua 绑定|
 |[installPMREMGenerator(LuaVM)](./函数.md#func-installpmremgeneratorluavm)|安装 PMREMGenerator 的 Lua 绑定|
 |[installPVRLoader(LuaVM)](./函数.md#func-installpvrloaderluavm)|安装 PVRLoader 的 Lua 绑定|
 |[installPacketReader(LuaVM)](./函数.md#func-installpacketreaderluavm)|安装 PacketReader 的 Lua 绑定|
 |[installPacketWriter(LuaVM)](./函数.md#func-installpacketwriterluavm)|安装 PacketWriter 的 Lua 绑定|
+|[installPassUtils(LuaVM)](./函数.md#func-installpassutilsluavm)|安装 PassUtils 的 Lua 绑定|
 |[installPass(LuaVM)](./函数.md#func-installpassluavm)|安装 Pass 的 Lua 绑定|
 |[installPath(LuaVM)](./函数.md#func-installpathluavm)|安装 Path 的 Lua 绑定|
 |[installPcfVizMaterial(LuaVM)](./函数.md#func-installpcfvizmaterialluavm)|安装 PcfVizMaterial 的 Lua 绑定|
@@ -369,6 +374,9 @@
 |[installPositionalAudio(LuaVM)](./函数.md#func-installpositionalaudioluavm)|安装 PositionalAudio 的 Lua 绑定|
 |[installPostProcessingShaders(LuaVM)](./函数.md#func-installpostprocessingshadersluavm)|安装 PostProcessingShaders 的 Lua 绑定|
 |[installPowerState(LuaVM)](./函数.md#func-installpowerstateluavm)|安装 PowerState 枚举的 Lua 绑定（常量命名空间，无构造器）|
+|[installPreProcessingPass(LuaVM)](./函数.md#func-installpreprocessingpassluavm)|安装 PreProcessingPass 的 Lua 绑定|
+|[installPreProcessingPipeline(LuaVM)](./函数.md#func-installpreprocessingpipelineluavm)|安装 PreProcessingPipeline 的 Lua 绑定|
+|[installPreProcessingShaders(LuaVM)](./函数.md#func-installpreprocessingshadersluavm)|安装 PreProcessingShaders 的 Lua 绑定|
 |[installProfFiber(LuaVM)](./函数.md#func-installproffiberluavm)|安装 ProfFiber 的 Lua 绑定|
 |[installProfFrame(LuaVM)](./函数.md#func-installprofframeluavm)|安装 ProfFrame 的 Lua 绑定|
 |[installProfGpuZone(LuaVM)](./函数.md#func-installprofgpuzoneluavm)|安装 ProfGpuZone 的 Lua 绑定|
@@ -413,25 +421,25 @@
 |[installReliableChannel(LuaVM)](./函数.md#func-installreliablechannelluavm)|安装 ReliableChannel 的 Lua 绑定|
 |[installRenderInfo(LuaVM)](./函数.md#func-installrenderinfoluavm)|安装 RenderInfo 的 Lua 绑定|
 |[installRenderPass(LuaVM)](./函数.md#func-installrenderpassluavm)|安装 RenderPass 的 Lua 绑定|
-|[installRenderPixelatedPass(LuaVM)](./函数.md#func-installrenderpixelatedpassluavm)|安装 RenderPixelatedPass 的 Lua 绑定|
 |[installRenderTarget3D(LuaVM)](./函数.md#func-installrendertarget3dluavm)|安装 RenderTarget3D 的 Lua 绑定|
 |[installRenderTargetOptions(LuaVM)](./函数.md#func-installrendertargetoptionsluavm)|安装 RenderTargetOptions 的 Lua 绑定|
 |[installRenderTarget(LuaVM)](./函数.md#func-installrendertargetluavm)|安装 RenderTarget 的 Lua 绑定|
-|[installRenderTransitionPass(LuaVM)](./函数.md#func-installrendertransitionpassluavm)|安装 RenderTransitionPass 的 Lua 绑定|
 |[installRigidBodyHelper(LuaVM)](./函数.md#func-installrigidbodyhelperluavm)|安装 RigidBodyHelper 的 Lua 绑定|
 |[installRigidBody(LuaVM)](./函数.md#func-installrigidbodyluavm)|安装 RigidBody 的 Lua 绑定|
 |[installRingBuffer(LuaVM)](./函数.md#func-installringbufferluavm)|安装 RingBuffer 的 Lua 绑定|
 |[installRingGeometry(LuaVM)](./函数.md#func-installringgeometryluavm)|安装 RingGeometry 的 Lua 绑定|
-|[installSAOPass(LuaVM)](./函数.md#func-installsaopassluavm)|安装 SAOPass 的 Lua 绑定|
-|[installSMAAPass(LuaVM)](./函数.md#func-installsmaapassluavm)|安装 SMAAPass 的 Lua 绑定|
+|[installSHA(LuaVM)](./函数.md#func-installshaluavm)|安装 SHA 的 Lua 绑定（纯静态类，不安装 new）|
 |[installSSAARenderPass(LuaVM)](./函数.md#func-installssaarenderpassluavm)|安装 SSAARenderPass 的 Lua 绑定|
-|[installSSAOPass(LuaVM)](./函数.md#func-installssaopassluavm)|安装 SSAOPass 的 Lua 绑定|
-|[installSSRPass(LuaVM)](./函数.md#func-installssrpassluavm)|安装 SSRPass 的 Lua 绑定|
 |[installSTLLoader(LuaVM)](./函数.md#func-installstlloaderluavm)|安装 STLLoader 的 Lua 绑定|
 |[installSafe(LuaVM)](./函数.md#func-installsafeluavm)|安装 Safe 的 Lua 绑定|
+|[installSamplerBinding(LuaVM)](./函数.md#func-installsamplerbindingluavm)|安装 SamplerBinding 的 Lua 绑定|
 |[installSamplerStages(LuaVM)](./函数.md#func-installsamplerstagesluavm)|安装 SamplerStages 的 Lua 绑定（纯静态，无构造器）|
 |[installSampling(LuaVM)](./函数.md#func-installsamplingluavm)|安装 Sampling 的 Lua 绑定|
 |[installSavePass(LuaVM)](./函数.md#func-installsavepassluavm)|安装 SavePass 的 Lua 绑定|
+|[installSceneColorCapture(LuaVM)](./函数.md#func-installscenecolorcaptureluavm)|安装 SceneColorCapture 的 Lua 绑定|
+|[installSceneDepthPrePass(LuaVM)](./函数.md#func-installscenedepthprepassluavm)|安装 SceneDepthPrePass 的 Lua 绑定|
+|[installSceneNormalsPrePass(LuaVM)](./函数.md#func-installscenenormalsprepassluavm)|安装 SceneNormalsPrePass 的 Lua 绑定|
+|[installScenePass(LuaVM)](./函数.md#func-installscenepassluavm)|安装 ScenePass 的 Lua 绑定|
 |[installScene(LuaVM)](./函数.md#func-installsceneluavm)|安装 Scene 的 Lua 绑定|
 |[installSdlTimer(LuaVM)](./函数.md#func-installsdltimerluavm)|安装 SdlTimer 的 Lua 绑定（纯静态类，无构造器，不安装 new）|
 |[installSemaphore(LuaVM)](./函数.md#func-installsemaphoreluavm)|安装 Semaphore 的 Lua 绑定|
@@ -476,6 +484,10 @@
 |[installStack(LuaVM)](./函数.md#func-installstackluavm)|安装 Stack 的 Lua 绑定|
 |[installStaticBatch(LuaVM)](./函数.md#func-installstaticbatchluavm)|安装 StaticBatch 的 Lua 绑定|
 |[installStereoCamera(LuaVM)](./函数.md#func-installstereocameraluavm)|安装 StereoCamera 的 Lua 绑定|
+|[installStorage3DTexture(LuaVM)](./函数.md#func-installstorage3dtextureluavm)|安装 Storage3DTexture 的 Lua 绑定|
+|[installStorageBufferAttribute(LuaVM)](./函数.md#func-installstoragebufferattributeluavm)|安装 StorageBufferAttribute 的 Lua 绑定|
+|[installStorageBuffer(LuaVM)](./函数.md#func-installstoragebufferluavm)|安装 StorageBuffer 的 Lua 绑定|
+|[installStorageTexture(LuaVM)](./函数.md#func-installstoragetextureluavm)|安装 StorageTexture 的 Lua 绑定|
 |[installStreamingAudio(LuaVM)](./函数.md#func-installstreamingaudioluavm)|安装 StreamingAudio 的 Lua 绑定|
 |[installStringKeyframeTrack(LuaVM)](./函数.md#func-installstringkeyframetrackluavm)|安装 StringKeyframeTrack 的 Lua 绑定|
 |[installStringLoadResult(LuaVM)](./函数.md#func-installstringloadresultluavm)|安装 StringLoadResult 的 Lua 绑定|
@@ -483,7 +495,6 @@
 |[installSystemInfo(LuaVM)](./函数.md#func-installsysteminfoluavm)|安装 SystemInfo 的 Lua 绑定（纯静态类，无构造器，不安装 new）|
 |[installSystemManager(LuaVM)](./函数.md#func-installsystemmanagerluavm)|安装 SystemManager 的 Lua 绑定|
 |[installSystem(LuaVM)](./函数.md#func-installsystemluavm)|安装 System 的 Lua 绑定|
-|[installTAARenderPass(LuaVM)](./函数.md#func-installtaarenderpassluavm)|安装 TAARenderPass 的 Lua 绑定|
 |[installTGALoader(LuaVM)](./函数.md#func-installtgaloaderluavm)|安装 TGALoader 的 Lua 绑定|
 |[installTetrahedronGeometry(LuaVM)](./函数.md#func-installtetrahedrongeometryluavm)|安装 TetrahedronGeometry 的 Lua 绑定|
 |[installTextureLoader(LuaVM)](./函数.md#func-installtextureloaderluavm)|安装 TextureLoader 的 Lua 绑定|
@@ -654,15 +665,14 @@
 |[installUint32BufferAttribute(LuaVM)](./函数.md#func-installuint32bufferattributeluavm)|安装 Uint32BufferAttribute 的 Lua 绑定|
 |[installUniformsLib(LuaVM)](./函数.md#func-installuniformslibluavm)|安装 UniformsLib 的 Lua 绑定（纯静态，无构造器）|
 |[installUnionFind(LuaVM)](./函数.md#func-installunionfindluavm)|安装 UnionFind 的 Lua 绑定|
-|[installUnrealBloomPass(LuaVM)](./函数.md#func-installunrealbloompassluavm)|安装 UnrealBloomPass 的 Lua 绑定|
 |[installUpdateRange(LuaVM)](./函数.md#func-installupdaterangeluavm)|安装 UpdateRange 的 Lua 绑定|
+|[installUrlEncode(LuaVM)](./函数.md#func-installurlencodeluavm)|安装 UrlEncode 的 Lua 绑定（纯静态类，不安装 new）|
 |[installVector3F(LuaVM)](./函数.md#func-installvector3fluavm)|安装 Vector3F 的 Lua 绑定|
 |[installVector4F(LuaVM)](./函数.md#func-installvector4fluavm)|安装 Vector4F 的 Lua 绑定|
 |[installVector4(LuaVM)](./函数.md#func-installvector4luavm)|安装 Vector4 的 Lua 绑定|
 |[installVectorKeyframeTrack(LuaVM)](./函数.md#func-installvectorkeyframetrackluavm)|安装 VectorKeyframeTrack 的 Lua 绑定|
 |[installVideoFrameTexture(LuaVM)](./函数.md#func-installvideoframetextureluavm)|安装 VideoFrameTexture 的 Lua 绑定|
 |[installVideoTexture(LuaVM)](./函数.md#func-installvideotextureluavm)|安装 VideoTexture 的 Lua 绑定|
-|[installVolumeCloudPass(LuaVM)](./函数.md#func-installvolumecloudpassluavm)|安装 VolumeCloudPass 的 Lua 绑定|
 |[installWindowConfig(LuaVM)](./函数.md#func-installwindowconfigluavm)|安装 WindowConfig 的 Lua 绑定|
 |[installWindowEngine(LuaVM)](./函数.md#func-installwindowengineluavm)|安装 WindowEngine 的 Lua 绑定|
 |[installWindowEvent(LuaVM)](./函数.md#func-installwindoweventluavm)|安装 WindowEvent 的 Lua 绑定|

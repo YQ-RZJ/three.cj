@@ -17,6 +17,16 @@ public func dispatchEvent(event: HashMap < String, Any >): Unit
 |---|---|---|
 |event|HashMap<String,Any>|事件数据|
 
+### func getLastEvent\(\)
+```cj
+public func getLastEvent(): Option < HashMap < String, Any >>
+```
+读取最近一次事件
+
+返回: 
+
+- 最近事件（无则 None）
+
 ### func init\(\)
 ```cj
 public init()
@@ -76,6 +86,12 @@ public var inputState: HashMap < String, Any >
 public var joints: HashMap < String, XRControllerSpace >
 ```
 手部关节映射（对应 hand.joints）
+
+### var lastEvent
+```cj
+public var lastEvent: Option < HashMap < String, Any >>= None
+```
+最近一次分发到本空间的事件（缓存，供上层读取）
 
 ### var linearVelocityX
 ```cj

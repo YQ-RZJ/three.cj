@@ -32,6 +32,7 @@
 package three.renderers.textures
 
 import std.math.*
+import std.collection.*
 import three.utils.constants.*
 import three.core.math.*
 
@@ -281,5 +282,95 @@ public class TextureUtils {
             return ((width + 3) / 4) * ((height + 3) / 4) * 16
         }
         throw Exception("Unable to determine texture byte length for ${format} format.")
+    }
+
+    /**
+     * @brief[zh-cn] 收集纹理的 mip 层级字节（基级 + 手工 mip 链）
+     * @explain[zh-cn] 基级优先取 `texture.image`（非空时），随后按顺序追加 `texture.mipmaps` 中各层数据。
+     * 压缩纹理（CompressedTexture）的像素全部存放在 mipmaps 中、image 为空，因此 levels[0] 即基级。
+     * 支持 mip 层为 HashMap（含 "data" 键）或直接为 Array<UInt8> 两种表示。
+     * @param[zh-cn] texture 目标纹理
+     * @return[zh-cn] 按基级到最小层顺序排列的各层字节
+     *
+     * @brief[en] Collect the mip-level bytes of a texture (base level + manual mip chain)
+     * @explain[en] The base level is taken from `texture.image` when non-empty, then each entry of
+     * `texture.mipmaps` is appended in order. CompressedTexture keeps all pixels in mipmaps with an
+     * empty image, so levels[0] is the base level. Mip entries may be a HashMap (with a "data" key)
+     * or a plain Array<UInt8>.
+     * @param[en] texture Target texture
+     * @return[en] Level bytes ordered from base to smallest level
+     */
+    public static func collectMipLevelBytes(texture: Texture): ArrayList<Array<UInt8>> {
+        let levels = ArrayList<Array<UInt8>>()
+        if (texture.image.size > 0) { levels.add(texture.image) }
+        for (item in texture.mipmaps) {
+            match (item) {
+                case hm: HashMap<String, Any> =>
+                    if (let Some(dv) <- hm.get("data")) {
+                        match (dv) {
+                            case bytes: Array<UInt8> => levels.add(bytes)
+                            case _ => ()
+                        }
+                    }
+                case bytes: Array<UInt8> => levels.add(bytes)
+                case _ => ()
+            }
+        }
+        return levels
+    }
+
+    /**
+     * @brief[zh-cn] 计算完整 mip 链的层数
+     * @explain[zh-cn] 以宽高较大者为起点不断减半直至 1，基级计为 1 层。
+     * 例如 4x4 → 3 层（4/2/1），8x4 → 4 层（8/4/2/1）。
+     * @param[zh-cn] width 纹理宽度
+     * height 纹理高度
+     * @return[zh-cn] 完整 mip 链层数（尺寸非法时返回 1）
+     *
+     * @brief[en] Compute the level count of a full mip chain
+     * @explain[en] Starts from the larger dimension and halves until 1; the base level counts as one.
+     * e.g. 4x4 → 3 levels (4/2/1), 8x4 → 4 levels (8/4/2/1).
+     * @param[en] width Texture width
+     * height Texture height
+     * @return[en] Full mip chain level count (1 when dimensions are invalid)
+     */
+    public static func fullMipChainLength(width: Int64, height: Int64): Int64 {
+        var size = if (width > height) { width } else { height }
+        if (size < 1) { return 1 }
+        var count: Int64 = 1
+        while (size > 1) {
+            size = size / 2
+            count += 1
+        }
+        return count
+    }
+
+    /**
+     * @brief[zh-cn] 按顺序拼接前 count 层 mip 字节
+     * @explain[zh-cn] bgfx 创建带 mip 的纹理时要求各层数据在内存中连续存放，本函数负责拼接。
+     * count 超过实际层数时按实际层数处理。
+     * @param[zh-cn] levels 各层字节（基级在前）
+     * count 拼接层数
+     * @return[zh-cn] 拼接后的连续字节
+     *
+     * @brief[en] Concatenate the first count mip levels in order
+     * @explain[en] bgfx requires mip levels to be contiguous in memory when creating a mipped texture;
+     * this function performs the concatenation. count is clamped to the actual level count.
+     * @param[en] levels Level bytes (base level first)
+     * count Number of levels to concatenate
+     * @return[en] Concatenated contiguous bytes
+     */
+    public static func concatMipLevelBytes(levels: ArrayList<Array<UInt8>>, count: Int64): Array<UInt8> {
+        let n = if (count < levels.size) { count } else { levels.size }
+        var total: Int64 = 0
+        for (i in 0..n) { total += levels[i].size }
+        let merged = Array<UInt8>(total, { _ => 0u8 })
+        var offset: Int64 = 0
+        for (i in 0..n) {
+            let level = levels[i]
+            for (j in 0..level.size) { merged[offset + j] = level[j] }
+            offset += level.size
+        }
+        return merged
     }
 }

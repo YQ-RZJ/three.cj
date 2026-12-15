@@ -31,7 +31,7 @@ public func get(key: String): HashMap < String, Any >
 
 返回: 
 
-- 键对应的值映射
+- 键对应的值映射（不存在时创建空映射）
 
 ### func has\(String\)
 ```cj

@@ -5,6 +5,16 @@ public open class Mesh <: Object3D & IMesh
 ```
 Mesh renderers object, the most commonly used triangle face renderers entity in 3D scenes
 
+### func clone\(\)
+```cj
+public open override func clone(): Object3D
+```
+Return a new mesh instance with the same values as this instance
+
+Return: 
+
+- New mesh instance
+
 ### func copy\(Mesh,Bool\)
 ```cj
 public func copy(source: Mesh, recursive!: Bool = true): Mesh

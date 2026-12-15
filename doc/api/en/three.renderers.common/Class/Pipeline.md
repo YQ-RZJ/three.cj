@@ -3,29 +3,13 @@
 ```cj
 public open class Pipeline
 ```
-Render pipeline base class
-
-### func getBindGroup\(\)
-```cj
-public func getBindGroup(): BindGroup
-```
-Gets the associated bind group
-
-Return: 
-
-- Bind group
+Pipeline base class
 
 ### func init\(\)
 ```cj
 public init()
 ```
 Constructs a default pipeline
-
-### var bindGroup
-```cj
-public var bindGroup: BindGroup
-```
-Associated bind group
 
 ### var id
 ```cj

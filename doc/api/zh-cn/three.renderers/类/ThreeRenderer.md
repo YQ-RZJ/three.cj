@@ -68,6 +68,23 @@ public func dbgTextPrintf(x: UInt16, y: UInt16, attr: UInt8, format: String): Un
 |attr|UInt8|文本属性（前景/背景色，同 bgfx 约定，如 0x0f 白底黑字风格）|
 |format|String|文本内容（无 C 格式化语义，按字面输出）|
 
+### func drawOpaqueCapture\(Scene,Camera,ArrayList<RenderItem>,RenderContext,UInt16,\(Int32,Int32,Int32,Int32\)\)
+```cj
+public func drawOpaqueCapture(scene: Scene, camera: Camera, renderItems: ArrayList < RenderItem >, renderContext: RenderContext, viewId: UInt16, viewport:(Int32, Int32, Int32, Int32)): Unit
+```
+把本帧不透明项绘制到捕获 view（供 SceneColorCapture 调用，转发 Renderer 受保护实现）
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|scene|Scene|场景|
+|camera|Camera|相机|
+|renderItems|ArrayList<RenderItem>|本帧渲染项|
+|renderContext|RenderContext|渲染上下文|
+|viewId|UInt16|捕获 view id|
+|viewport|(Int32,Int32,Int32,Int32)|捕获视口|
+
 ### func getCapabilities\(\)
 ```cj
 public func getCapabilities(): GfxCapsSummary
@@ -189,9 +206,9 @@ public func renderAsync(scene: Scene, camera: Camera): Unit
 |scene|Scene||
 |camera|Camera||
 
-### func renderToView\(Scene,Camera,Option<UInt16>,Option<\(Int32,Int32,Int32,Int32\)>,Option<UInt32>\)
+### func renderToView\(Scene,Camera,Option<UInt16>,Option<\(Int32,Int32,Int32,Int32\)>,Option<UInt32>,Bool\)
 ```cj
-public func renderToView(scene: Scene, camera: Camera, viewId!: Option < UInt16 >= None, viewport!: Option <(Int32, Int32, Int32, Int32) >= None, clearColor!: Option < UInt32 >= None): Unit
+public func renderToView(scene: Scene, camera: Camera, viewId!: Option < UInt16 >= None, viewport!: Option <(Int32, Int32, Int32, Int32) >= None, clearColor!: Option < UInt32 >= None, opaqueOnly!: Bool = false): Unit
 ```
 离屏渲染场景到指定 view（不触发 bgfx_frame 上屏）
 
@@ -204,6 +221,7 @@ public func renderToView(scene: Scene, camera: Camera, viewId!: Option < UInt16 
 |viewId|Option<UInt16>||
 |viewport|Option<(Int32,Int32,Int32,Int32)>||
 |clearColor|Option<UInt32>||
+|opaqueOnly|Bool||
 
 ### func render\(Scene,Camera\)
 ```cj
@@ -267,6 +285,18 @@ public func setDebug(debug: UInt32): Unit
 |---|---|---|
 |debug|UInt32|调试标志位组合|
 
+### func setPreProcessingHook\(Option<\(Scene,Camera,UInt16,Int64,Int64\)\->Unit>\)
+```cj
+public func setPreProcessingHook(hook: Option <(Scene, Camera, UInt16, Int64, Int64) -> Unit >): Unit
+```
+设置/清除预处理 pass 执行钩子
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|hook|Option<(Scene,Camera,UInt16,Int64,Int64)->Unit>|执行闭包（None 表示不启用预处理）|
+
 ### func setRenderTarget\(IRenderTarget,Int64,Int64\)
 ```cj
 public func setRenderTarget(renderTarget: IRenderTarget, cubeFace: Int64, mipLevel: Int64): Unit
@@ -280,6 +310,18 @@ public func setRenderTarget(renderTarget: IRenderTarget, cubeFace: Int64, mipLev
 |renderTarget|IRenderTarget|渲染目标cubeFace 立方体面索引（0~5）mipLevel mipmap 层级|
 |cubeFace|Int64||
 |mipLevel|Int64||
+
+### func setSceneColorCaptureHook\(Option<\(Scene,Camera,ArrayList<RenderItem>,RenderContext,UInt16,\(Int32,Int32,Int32,Int32\)\)\->Unit>\)
+```cj
+public func setSceneColorCaptureHook(hook: Option <(Scene, Camera, ArrayList < RenderItem >, RenderContext, UInt16,(Int32, Int32, Int32, Int32)) -> Unit >): Unit
+```
+设置/清除场景颜色捕获钩子
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|hook|Option<(Scene,Camera,ArrayList<RenderItem>,RenderContext,UInt16,(Int32,Int32,Int32,Int32))->Unit>|捕获调度闭包（None 表示不捕获）|
 
 ### func setShadowType\(Int64\)
 ```cj

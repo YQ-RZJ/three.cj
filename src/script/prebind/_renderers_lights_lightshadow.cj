@@ -192,6 +192,9 @@ internal func _prebindLgtLightShadowMembers(b: LuaClassBinder, vm: LuaVM): Unit 
     b.method("getViewportCount") {
         ref, _ => [LuaValue.of(ref.cast<LightShadow>().getViewportCount())]
     }
+    b.method("getEffectiveBias") {
+        ref, _ => [LuaValue.of(ref.cast<LightShadow>().getEffectiveBias())]
+    }
     b.method("getFrustum") {
         ref, _ => [prebindRegister(ref.cast<LightShadow>().getFrustum(), "three.core.math.Frustum")]
     }

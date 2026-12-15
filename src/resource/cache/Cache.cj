@@ -44,8 +44,10 @@ import three.core._interfaces.ILoadResult
 public class Cache {
     /**
      * @brief[zh-cn] 是否启用缓存
+     * @explain[zh-cn] 默认 false（与 three.js Cache 默认关闭一致）；关闭时 add 不写入、get 直接返回 None。
      *
      * @brief[en] Whether caching is enabled
+     * @explain[en] Defaults to false (same as three.js Cache); when disabled, add does not write and get returns None.
      */
     public static var enabled: Bool = false
     /**
@@ -70,14 +72,17 @@ public class Cache {
 
     /**
      * @brief[zh-cn] 从缓存中获取资源
+     * @explain[zh-cn] 与 add 保持一致：enabled=false 时直接返回 None，不读取 files 字典。
      * @param[zh-cn] key 缓存键
-     * @return[zh-cn] 缓存的加载结果，不存在时返回 None
+     * @return[zh-cn] 缓存的加载结果，不存在或未启用时返回 None
      *
      * @brief[en] Get a resource from the cache
+     * @explain[en] Consistent with add: when enabled=false returns None without reading the files map.
      * @param[en] key Cache key
-     * @return[en] Cached load result, or None if not found
+     * @return[en] Cached load result, or None if not found or caching is disabled
      */
     public static func get(key: String): Option<ILoadResult> {
+        if (!Cache.enabled) { return None }
         return Cache.files.get(key)
     }
 

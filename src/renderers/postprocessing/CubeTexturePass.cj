@@ -60,6 +60,7 @@
 package three.renderers.postprocessing
 
 import three.renderers._gfx.*
+import three.renderers.preprocessing.PassUtils
 import three.utils.safe.IReleasable
 import three.renderers.cameras.*
 import three.renderers.textures.*
@@ -193,7 +194,7 @@ public class CubeTexturePass <: Pass & IReleasable {
             -50.0,  50.0, -50.0    // 7: 左上后
         ]
         let mem = PtrArray<UInt8>(Int64(vertsF64.size * 4))
-        _writeFloatsToBytes(mem, vertsF64, Int64(vertsF64.size))
+        PassUtils.writeFloatsToBytes(mem, vertsF64, Int64(vertsF64.size))
 
         // layout：position only，经 renderer.createVertexLayout 高阶 API 创建句柄
         let layout = renderer.backend.createVertexLayout(this._getLayoutAttrs())
@@ -224,7 +225,7 @@ public class CubeTexturePass <: Pass & IReleasable {
             0u16, 1u16, 5u16
         ]
         let idxBuf = PtrArray<UInt8>(Int64(indices.size * 2))
-        _writeUInt16Bytes(idxBuf, indices, Int64(indices.size))
+        PassUtils.writeUInt16Bytes(idxBuf, indices, Int64(indices.size))
         this._cubeIB = Some(renderer.backend.createIndexBuffer(idxBuf, 0u16))
     }
 
@@ -323,13 +324,13 @@ public class CubeTexturePass <: Pass & IReleasable {
             // setViewTransform，共用一块会让后写覆盖先写的数据。
             let viewMem = this._uploadMem(0, 64u32)
             let projMem = this._uploadMem(1, 64u32)
-            _writeFloats(viewMem, viewMtx, 16)
-            _writeFloats(projMem, projMtx, 16)
+            PassUtils.writeFloats(viewMem, viewMtx, 16)
+            PassUtils.writeFloats(projMem, projMtx, 16)
             renderer.backend.setViewTransform(viewId, viewMem, projMem)
 
             // 绑 model matrix（identity）—— 几何提交 API，保留直接后端调用
             let modelMem = this._uploadMem(2, 64u32)
-            _writeFloats(modelMem, modelMtx, 16)
+            PassUtils.writeFloats(modelMem, modelMtx, 16)
             renderer.backend.setTransform(modelMem, num: 1u16)
 
             // 绑 cube texture 到 tCube sampler（stage 0）—— Pass 基类高阶 API

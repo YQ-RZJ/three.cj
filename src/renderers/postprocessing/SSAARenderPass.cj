@@ -441,7 +441,7 @@ public open class SSAARenderPass <: Pass & IReleasable {
 
             // 加性混合：BGFX_STATE_BLEND_FUNC(ONE, ONE) = src*1 + dst*1
             let blendState = GfxState.WRITE_RGB | GfxState.WRITE_A |
-                gfxBlendFunc(GfxState.BLEND_ONE, GfxState.BLEND_ONE)
+                GfxUtils.blendFunc(GfxState.BLEND_ONE, GfxState.BLEND_ONE)
 
             // submit 全屏 quad（★必须用 submitWithState：submit() 内部会覆盖 state 为覆盖写）
             this.submitQuadWithState(accumView, copyProg, blendState)

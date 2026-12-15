@@ -50,6 +50,8 @@ import three.renderers._interfaces.IRenderBackend
 import three.renderers.common.IRenderPipeline
 import three.utils.memory.AutoFreePtr
 import three.utils.memory.PtrArray
+import three.utils.log.*
+import three.utils.log.macros.*
 
 // ============================================================================
 // ===== 域 7：主线程提交（encoder0 语义路径） =====
@@ -293,11 +295,24 @@ extend BgfxBackend {
                 =>
                     let capsPtr = bgfx.bgfx_get_caps_cj()
                     let caps = unsafe { capsPtr.read() }
-                    resultBox.value = GfxCapsSummary(toGfx(bgfx.RendererType.fromValue(caps.rendererType)),
+                    let rendererType = toGfx(bgfx.RendererType.fromValue(caps.rendererType))
+                    let compute = (caps.supported & bgfx.CAPS_COMPUTE) != 0u64
+                    // bgfx 无 atomics / 3D 纹理能力位：按后端能力族推导（见 GfxCapsSummary 字段注释）
+                    let atomics = compute && match (rendererType) {
+                        case GfxRendererType.Direct3D11 | GfxRendererType.Direct3D12 | GfxRendererType.Metal | GfxRendererType.Vulkan | GfxRendererType.WebGPU => true
+                        case _ => false
+                    }
+                    let has3D = match (rendererType) {
+                        case GfxRendererType.Noop => false
+                        case _ => true
+                    }
+                    @LogDebug(["caps", "maxComputeBindings=${caps.limits.maxComputeBindings} renderer=${caps.rendererType}"])
+                    resultBox.value = GfxCapsSummary(rendererType,
                         vendorId: caps.vendorId, deviceId: caps.deviceId, supported: caps.supported,
                         originBottomLeft: caps.originBottomLeft, maxTextureSize: caps.limits.maxTextureSize,
-                        maxViews: caps.limits.maxViews,
-                        computeSupported: (caps.supported & bgfx.CAPS_COMPUTE) != 0u64)
+                        maxViews: caps.limits.maxViews, computeSupported: compute,
+                        atomicSupported: atomics, texture3DSupported: has3D,
+                        maxComputeBindings: caps.limits.maxComputeBindings)
             }
         )
         return resultBox.value

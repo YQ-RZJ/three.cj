@@ -38,7 +38,7 @@ Parameter:
 
 Return: 
 
-- Cached load result, or None if not found
+- Cached load result, or None if not found or caching is disabled
 
 ### func remove\(String\)
 ```cj

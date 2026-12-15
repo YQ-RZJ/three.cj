@@ -93,6 +93,12 @@ public static let STAGE_AO_MAP: UInt8 = 12u8
 ```
 aoMap 纹理 stage
 
+### let STAGE\_CUSTOM\_MATERIAL\_BASE
+```cj
+public static let STAGE_CUSTOM_MATERIAL_BASE: UInt8 = 8u8
+```
+自定义着色器材质的起始 sampler stage
+
 ### let STAGE\_DFGLUT
 ```cj
 public static let STAGE_DFGLUT: UInt8 = 15u8

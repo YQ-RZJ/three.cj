@@ -123,7 +123,7 @@ Return:
 
 ### func requestSession\(String\)
 ```cj
-public func requestSession(mode: String): Unit
+public func requestSession(mode: String): Bool
 ```
 Request XR session
 
@@ -132,6 +132,10 @@ Parameter:
 |Name|Type|Describe|
 |---|---|---|
 |mode|String|Session mode (e.g. "immersive-vr")|
+
+Return: 
+
+- Whether a session was created (always false on the current backend)
 
 ### func setEnabled\(Bool\)
 ```cj

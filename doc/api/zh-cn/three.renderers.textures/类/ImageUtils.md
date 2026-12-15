@@ -20,7 +20,7 @@ public static func getDataURL(image: Array < UInt8 >, `type`: String): String
 
 返回: 
 
-- data URI 字符串（仓颉侧返回空字符串占位）
+- data URI 字符串（空输入返回空串）
 
 ### func getDataURL\(Array<UInt8>\)
 ```cj

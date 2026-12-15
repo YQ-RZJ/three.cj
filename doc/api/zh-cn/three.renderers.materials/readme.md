@@ -25,6 +25,7 @@
 |[PointsMaterial](./类/PointsMaterial.md#class-pointsmaterial)|点材质，用于点云渲染，支持点大小和距离衰减|
 |[RawShaderMaterial](./类/RawShaderMaterial.md#class-rawshadermaterial)|原始着色器材质，继承ShaderMaterial但不注入内置uniform|
 |[ReflectorMaterial](./类/ReflectorMaterial.md#class-reflectormaterial)|反射面材质，GroundReflector专用|
+|[SamplerBinding](./类/SamplerBinding.md#class-samplerbinding)|自定义着色器纹理绑定|
 |[ShaderMaterial](./类/ShaderMaterial.md#class-shadermaterial)|自定义着色器材质，允许传入自定义vertex/fragment shader源码|
 |[ShadowBlitMaterial](./类/ShadowBlitMaterial.md#class-shadowblitmaterial)|阴影贴图全屏blit材质，用全屏四边形采样shadowMap铺满屏幕|
 |[ShadowFrustumMaterial](./类/ShadowFrustumMaterial.md#class-shadowfrustummaterial)|阴影相机视锥可视化材质|

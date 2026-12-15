@@ -31,9 +31,9 @@ public func header(name: String): Option < String >
 
 - 返回匹配的头部值；不存在返回 None
 
-### func init\(Int64,String,Array<\(String,String\)>,Option<String>\)
+### func init\(Int64,String,Array<\(String,String\)>,Option<String>,Option<Array<UInt8>>\)
 ```cj
-public init(code: Int64, message: String, headers!: Array <(String, String) >=[], body!: Option < String >= None)
+public init(code: Int64, message: String, headers!: Array <(String, String) >=[], body!: Option < String >= None, bodyBytes!: Option < Array < UInt8 >>= None)
 ```
 构造响应
 
@@ -41,10 +41,11 @@ public init(code: Int64, message: String, headers!: Array <(String, String) >=[]
 
 |名称|类型|描述|
 |---|---|---|
-|code|Int64|状态码message 状态消息headers 响应头部（可选）body 正文（可选）|
+|code|Int64|状态码message 状态消息headers 响应头部（可选）body 正文（可选）bodyBytes 正文原始字节（可选）|
 |message|String||
 |headers|Array<(String,String)>||
 |body|Option<String>||
+|bodyBytes|Option<Array<UInt8>>||
 
 ### prop contentType: String
 ```cj
@@ -63,6 +64,12 @@ public prop isRedirect: Bool
 public prop isSuccess: Bool
 ```
 是否成功（2xx）
+
+### let bodyBytes
+```cj
+public let bodyBytes: Option < Array < UInt8 >>
+```
+正文原始字节（zip / 图片等二进制响应使用；与 body 同时提供）
 
 ### let body
 ```cj

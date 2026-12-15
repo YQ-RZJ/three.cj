@@ -25,7 +25,12 @@
  * （three.script.prebind）
  * @brief[zh-cn] 将 three.renderers.postprocessing.RenderPass 绑定为 Lua 类型
  * @explain[zh-cn] 构造 new(scene, camera)，绑定 scene / camera / overrideMaterial /
- * clearColor / clearAlpha / clearDepth 属性，并复用 _prebindPpPassMembers 安装 Pass 基类成员。
+ * clearColor / clearAlpha / clearDepth 属性，并复用 _prebindPpPassMembers 安装 Pass 基类成员
+ * （含 setSize / release 等）。
+ * setSize(width, height)：公共 API，已随 Pass 基类成员绑定为 Lua 方法（`rp:setSize(w, h)`）。
+ * 本类 override 后其语义为「记录离屏渲染视口」——EffectComposer 以半分辨率 setSize 本 pass 时，
+ * 场景经 renderToView(viewport:) 真正降采样渲染到 composer 的对应尺寸 readBuffer；满分辨率时
+ * 视口等于 renderer 尺寸，与改造前一致。等价于 Lua 侧手动设置 pass 尺寸。
  * 使用前提：Pass.render 由 EffectComposer.render 在渲染线程内调用，本身不经脚本触发；
  * 但 EffectComposer.addPass / setSize 会因本 pass 的 setSize 调用而触达 bgfx，必须在引擎完成
  * bgfx 初始化后执行。构造与属性读写可安全调用。
@@ -38,7 +43,13 @@
  * @brief[en] Binds three.renderers.postprocessing.RenderPass as a Lua type
  * @explain[en] Constructor new(scene, camera); binds the scene / camera / overrideMaterial /
  * clearColor / clearAlpha / clearDepth properties and reuses _prebindPpPassMembers for the Pass base
- * members.
+ * members (including setSize / release).
+ * setSize(width, height): a public API already bound with the Pass base members as a Lua method
+ * (`rp:setSize(w, h)`). This class overrides it to record the offscreen viewport - when
+ * EffectComposer setSizes this pass to half resolution, the scene is genuinely downsampled via
+ * renderToView(viewport:) into the composer's match-sized readBuffer; at full resolution the
+ * viewport equals the renderer size (unchanged behaviour). Equivalent to setting the pass size from
+ * Lua.
  * Precondition: Pass.render is invoked by EffectComposer.render on the render thread and is not
  * triggered from scripts; however EffectComposer.addPass / setSize reach bgfx through this pass's
  * setSize and may only run after bgfx initialization. Construction and property access are safe.

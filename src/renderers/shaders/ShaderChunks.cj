@@ -235,14 +235,10 @@ public class ShaderChunks {
         ShaderChunks.define("colorspace_fragment", colorspace_fragment)
         // premultiplied_alpha_fragment
         ShaderChunks.define("premultiplied_alpha_fragment", premultiplied_alpha_fragment)
-        // encodings_pars_fragment
-        ShaderChunks.define("encodings_pars_fragment", encodings_pars_fragment)
         // normal_pars_fragment
         ShaderChunks.define("normal_pars_fragment", normal_pars_fragment)
         // normal_fragment
         ShaderChunks.define("normal_fragment", normal_fragment)
-        // lights_fragment
-        ShaderChunks.define("lights_fragment", lights_fragment)
         // lights_pars_begin
         ShaderChunks.define("lights_pars_begin", lights_pars_begin)
         // shadowmap_pars_fragment

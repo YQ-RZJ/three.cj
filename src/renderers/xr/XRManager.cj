@@ -45,6 +45,8 @@ import three.scene.scenegraph.*
 import three.renderers.*
 import three.renderers.common.*
 import three.renderers.textures.*
+import three.utils.log.*
+import three.utils.log.macros.*
 import std.collection.*
 
 /**
@@ -180,20 +182,30 @@ public class XRManager <: EventDispatcher {
 
     /**
      * @brief[zh-cn] 请求 XR 会话
+     * @explain[zh-cn]
+     * 本引擎未绑定任何真实 XR 运行时（无 OpenXR/WebXR 后端），无法创建会话。
+     * 该方法明确返回是否成功：成功返回 true，不可用返回 false 并保持 sessionState=None，
+     * 不再把状态字段伪装为 Active 造成后续 XR 渲染静默失败。
      * @param[zh-cn] mode 会话模式（如 "immersive-vr"）
+     * @return[zh-cn] 是否成功创建会话（当前后端恒为 false）
      *
      * @brief[en] Request XR session
+     * @explain[en]
+     * This engine binds no real XR runtime (no OpenXR/WebXR backend), so a session cannot be created.
+     * Returns whether it succeeded: true on success, false when unavailable (sessionState stays None),
+     * instead of faking Active and silently failing later XR rendering.
      * @param[en] mode Session mode (e.g. "immersive-vr")
+     * @return[en] Whether a session was created (always false on the current backend)
      */
-    public func requestSession(mode: String): Unit {
+    public func requestSession(mode: String): Bool {
         match (this.sessionState) {
-            case XRSessionState.Active => return
+            case XRSessionState.Active => return true
             case _ => ()
         }
-        this.sessionState = XRSessionState.Creating
-        this.sessionState = XRSessionState.Active
-        this.presenting = true
-        this.dispatchEvent(Event("sessionstart"))
+        @LogWarn(["xr", "requestSession('${mode}') unavailable: no XR runtime backend bound"])
+        this.sessionState = XRSessionState.None
+        this.presenting = false
+        return false
     }
 
     /**
