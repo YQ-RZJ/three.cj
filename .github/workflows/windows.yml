@@ -23,12 +23,24 @@ on:
         description: "架构，逗号分隔：x86_64（留空=x86_64；arm64-v8a 无官方 SDK，暂不可用）"
         required: false
         default: "x86_64"
+  push:
+    tags: ["v*"]
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+# push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
+env:
+  CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-windows-x64-1.2.0.zip&objectKey=6ab1eafae4bd101f57762f5e"
+  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-windows-x86_64-release-static.zip"
+  NATIVE_LIBS_URL_ARM64_V8A: ""
 
 permissions:
   contents: read
 
 jobs:
   config:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     outputs:
       arches: ${{ steps.set.outputs.arches }}
@@ -41,6 +53,7 @@ jobs:
 
   build:
     needs: config
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     name: ${{ matrix.arch }}
     runs-on: windows-latest
     timeout-minutes: 120
@@ -57,18 +70,22 @@ jobs:
       - name: Resolve native libs URL
         run: |
           case "${{ matrix.arch }}" in
-            x86_64)    URL="${{ inputs.native-libs-url-x86_64 }}" ;;
-            arm64-v8a) URL="${{ inputs.native-libs-url-arm64-v8a }}" ;;
+            x86_64)    URL="${{ inputs.native-libs-url-x86_64 || env.NATIVE_LIBS_URL_X86_64 }}" ;;
+            arm64-v8a) URL="${{ inputs.native-libs-url-arm64-v8a || env.NATIVE_LIBS_URL_ARM64_V8A }}" ;;
           esac
           if [ -z "$URL" ]; then echo "[ERROR] 架构 ${{ matrix.arch }} 未提供 native-libs-url"; exit 1; fi
           echo "NATIVE_URL=$URL" >> "$GITHUB_ENV"
           # 宏包在宿主（windows x64）平台编译链接，需要宿主平台静态库
-          echo "HOST_URL=${{ inputs.native-libs-url-x86_64 }}" >> "$GITHUB_ENV"
+          echo "HOST_URL=${{ inputs.native-libs-url-x86_64 || env.NATIVE_LIBS_URL_X86_64 }}" >> "$GITHUB_ENV"
 
       - name: Install Cangjie SDK
         run: |
-          curl -fsSL --retry 3 --retry-delay 5 -o /tmp/cangjie-sdk.zip "${{ inputs.cangjie-url }}"
-          mkdir -p /c/cangjie-sdk && unzip -q /tmp/cangjie-sdk.zip -d /c/cangjie-sdk
+          # Windows 自带 tar.exe（bsdtar）可直接解 zip，runner 上无 unzip；
+          # Git Bash 的 tar 是 GNU tar（不能解 zip，且把 D: 当远程主机），
+          # 必须显式调用 System32 的 bsdtar，参数保持 Windows 风格路径
+          curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/cangjie-sdk.zip" "${{ inputs.cangjie-url || env.CANGJIE_URL }}"
+          mkdir -p /c/cangjie-sdk
+          /c/Windows/System32/tar.exe -xf "$RUNNER_TEMP/cangjie-sdk.zip" -C "C:/cangjie-sdk"
           CJ_DIR=$(dirname "$(find /c/cangjie-sdk -maxdepth 3 -name envsetup.sh | head -1)")
           test -n "$CJ_DIR" || { echo "[ERROR] 未找到 envsetup.sh"; exit 1; }
           echo "CANGJIE_HOME=$CJ_DIR" >> "$GITHUB_ENV"
@@ -84,9 +101,40 @@ jobs:
             --native-url "$NATIVE_URL" \
             --host-url "$HOST_URL" --host-tag WIN_X64
 
-      - name: Upload dist
+      - name: Upload shared zip
         uses: actions/upload-artifact@v4
         with:
-          name: three-windows-${{ matrix.arch }}
-          path: dist/*
+          name: three-windows-${{ matrix.arch }}-shared
+          path: dist/*-shared.zip
+          if-no-files-found: ignore
           retention-days: 30
+
+      - name: Upload static zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-windows-${{ matrix.arch }}-static
+          path: dist/*-static.zip
+          if-no-files-found: ignore
+          retention-days: 30
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: release-assets
+
+      - name: Publish release (直接上传各静态/动态库 zip，不再套总包)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: three.cj ${{ github.ref_name }}
+          files: release-assets/*.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true

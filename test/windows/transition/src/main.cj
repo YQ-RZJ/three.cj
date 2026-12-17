@@ -25,11 +25,8 @@ import std.io.*
 import std.time.*
 import std.math.*
 import three.renderers.ThreeRenderer
-import three.window.WindowEngine
-import three.window.MouseButton
-import three.window.KeyCode
-import three.window.KeyboardProvider
-import three.window.MouseProvider
+import three.renderers.common.*
+import three.window.*
 import three.core.math.*
 import three.scene.scenegraph.*
 import three.renderers.cameras.*
@@ -37,8 +34,7 @@ import three.scene.entity.*
 import three.scene.scenegraph.*
 import three.scene.objects.*
 import three.renderers.lights.*
-import three.renderers.postprocessing.EffectComposer
-import three.renderers.postprocessing.OutputPass
+import three.renderers.postprocessing.*
 import three.renderers.textures.EngineDataTexture
 import three.utils.constants.*
 import three.utils.log.*
@@ -86,7 +82,7 @@ public class TestWindow <: WindowEngine {
         println("[2/5] 初始化 BgfxRenderer（绑定窗口 ${hwnd}, ${w}x${h}）...")
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let ok = this.renderer.initBgfx(hwnd, w, h)
+        let ok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!ok) {
             println("  ThreeRenderer.initBgfx 失败!")
             this.requestClose()

@@ -173,6 +173,18 @@ Parameter:
 |---|---|---|
 |factor|Float64|Scale factor|
 
+### func setPresenting\(Bool\)
+```cj
+public func setPresenting(value: Bool): Unit
+```
+Simulate XR presenting state (for tests/demos only)
+
+Parameter: 
+
+|Name|Type|Describe|
+|---|---|---|
+|value|Bool|true=enter presenting (sessionState=Active), false=leave (None)|
+
 ### func setReferenceSpaceType\(XRReferenceSpaceType\)
 ```cj
 public func setReferenceSpaceType(`type`: XRReferenceSpaceType): Unit

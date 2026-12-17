@@ -23,12 +23,9 @@ import std.io.*
 import std.time.*
 import std.collection.*
 import std.math.*
-import three.renderers.ThreeRenderer
-import three.window.WindowEngine
-import three.window.MouseButton
-import three.window.KeyCode
-import three.window.KeyboardProvider
-import three.window.MouseProvider
+import three.renderers.*
+import three.renderers.common.*
+import three.window.*
 import three.core.math.*
 import three.scene.scenegraph.*
 import three.renderers.cameras.*
@@ -36,9 +33,7 @@ import three.scene.entity.*
 import three.scene.scenegraph.*
 import three.scene.objects.*
 import three.renderers.lights.*
-import three.renderers.postprocessing.EffectComposer
-import three.renderers.postprocessing.RenderPass
-import three.renderers.postprocessing.OutputPass
+import three.renderers.postprocessing.*
 import three.utils.constants.*
 import three.utils.log.*
 import three.utils.log.macros.*
@@ -80,7 +75,7 @@ public class TestWindow <: WindowEngine {
         println("[2/5] 初始化 BgfxRenderer（绑定窗口 ${hwnd}, ${w}x${h}）...")
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let ok = this.renderer.initBgfx(hwnd, w, h)
+        let ok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!ok) {
             println("  ThreeRenderer.initBgfx 失败!")
             this.requestClose()
@@ -182,9 +177,9 @@ public class TestWindow <: WindowEngine {
         this.camera.aspect = Float64(w) / Float64(if (h > 1i32) { h } else { 1i32 })
         this.camera.updateProjectionMatrix()
 
-        // 立方体自转 + 公转（空格暂停）
+        // 立方体自转 + 公转（空格暂停）—— 乘以 dt 保证帧率无关的匀速旋转
         if (!g_pauseRotation) {
-            this.rotationAngle += 0.02
+            this.rotationAngle += 2.0 * dt
         }
         let orbitRadius: Float64 = 3.0
         for (i in 0..this.cubes.size) {

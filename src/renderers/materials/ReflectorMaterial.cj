@@ -46,6 +46,9 @@ package three.renderers.materials
 import three.core.math.Color
 import three.core.math.Matrix4
 import three.renderers._gfx.*
+import three._vendor.fastjson.*
+import three._vendor.fastjson.macros.*
+import three._vendor.fastjson.stream.*
 /**
  * @brief[zh-cn] 反射面材质，GroundReflector专用
  * @explain[zh-cn] 
@@ -57,12 +60,15 @@ import three.renderers._gfx.*
  * Follows the ReflectorShader embedded in the GroundReflector example.
  * Holds reflection RT texture handles and all uniform parameters, updated each frame by doRender().
  */
+@JsonAdapter[polymorphic = true ; ignorePrivate = true ; withSuperClass = Material]
 public class ReflectorMaterial <: Material {
+    // kind 由 @JsonAdapter 宏按类名生成；运行期 GPU 句柄字段用 @JsonIgnore 跳过 JSON 序列化
     /**
      * @brief[zh-cn] 反射RT的color纹理句柄（tDiffuse）
      *
      * @brief[en] Reflection RT color texture handle (tDiffuse)
      */
+    @JsonIgnore
     public var tDiffuse: GfxTextureHandle = GfxTextureHandle.INVALID
 
     /**
@@ -70,6 +76,7 @@ public class ReflectorMaterial <: Material {
      *
      * @brief[en] Reflection RT depth texture handle (tDepth, RGBA32F stores NDC depth, effective when useDepthTexture=true)
      */
+    @JsonIgnore
     public var tDepth: GfxTextureHandle = GfxTextureHandle.INVALID
 
     /**

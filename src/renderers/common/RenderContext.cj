@@ -168,6 +168,17 @@ public open class RenderContext <: IRenderContext {
     public var clearColor: UInt32 = 0x00000000u32
 
     /**
+     * @brief[zh-cn] 本次渲染是否直接输出到屏幕（true=交换链 UNORM，false=离屏线性 RT）
+     * @explain[zh-cn] 决定材质着色器是否需要做 linear→sRGB OETF 编码（直出屏幕时启用 SRGB_OUTPUT 变体，
+     *                写入 RGBA16F 等线性 RT 时保持线性，交由后处理 OutputPass 统一做色调映射+编码）。
+     *
+     * @brief[en] Whether this render pass writes directly to the screen (true=UNORM swapchain, false=offscreen linear RT)
+     * @explain[en] Controls whether material shaders apply linear→sRGB OETF encoding (SRGB_OUTPUT variant for direct
+     *              screen output; linear output when writing to linear RTs for post-processing OutputPass).
+     */
+    public var directToScreen: Bool = true
+
+    /**
      * @brief[zh-cn] 是否清除颜色缓冲
      *
      * @brief[en] Whether to clear the color buffer

@@ -186,14 +186,9 @@ extend BgfxBackend {
             this.blitQuad.ensureBlitVB()
             if (let Some(vb) <- this.blitQuad._blitVB && let Some(ib) <- this.blitQuad._blitIB &&
                 let Some(layout) <- this.blitQuad._blitLayout) {
-                // 逆 view-proj（proj * view 的逆），供 VS 从远平面反投影求方向
-                let viewM = Matrix4().fromArray(view)
-                let projM = Matrix4().fromArray(proj)
-                let invArr = projM.multiply(viewM).invert().elements
-                let uInv = this.uniforms.createUniform("u_invViewProj", GfxUniformType.Mat4)
-                this._uMem64.writeFloats(invArr, 16)
-                bgfx_set_uniform_cj(toBgfx(uInv), unsafe { CPointer<Unit>(this._uMem64.data()) }, 1u16)
-
+                // u_invViewProj 是 bgfx 预定义 uniform：beginRender → _setViewTransform 已按
+                // 当前视图写入 inverse(proj*view)，着色器可直接使用。此处不可再 createUniform
+                // 手动设置同名 uniform，否则与预定义项冲突，导致 rendererUpdateUniforms 越界写崩溃。
                 let uCube = this.uniforms.createUniform("tCube", GfxUniformType.Sampler)
                 bgfx_set_texture_cj(0u8, toBgfx(uCube), toBgfx(cubeHandle), 0u32)
 

@@ -27,12 +27,25 @@ on:
         description: "架构，逗号分隔：x86_64,arm64-v8a（留空=全部）"
         required: false
         default: ""
+  push:
+    tags: ["v*"]
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+# push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
+env:
+  CANGJIE_URL_X86_64: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-linux-x64-1.2.0.tar.gz&objectKey=6ab1e26eece1f87ff5befa73"
+  CANGJIE_URL_ARM64: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-linux-aarch64-1.2.0.tar.gz&objectKey=6ab1e26eece1f87ff5befa72"
+  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-x86_64-release-static.tar.gz"
+  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-arm64-v8a-release-static.tar.gz"
 
 permissions:
   contents: read
 
 jobs:
   config:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     outputs:
       arches: ${{ steps.set.outputs.arches }}
@@ -45,6 +58,7 @@ jobs:
 
   build:
     needs: config
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     name: ${{ matrix.arch }}
     # x86_64 与 arm64 均为 native 构建：官方交叉编译支持表不含
     # linux-x64 → linux-arm64，且 linux-x64 SDK 不带 linux_aarch64_cjnative
@@ -59,10 +73,8 @@ jobs:
         include:
           - arch: x86_64
             runner: ubuntu-latest
-            sdk-input: cangjie-url
           - arch: arm64-v8a
             runner: ubuntu-24.04-arm
-            sdk-input: cangjie-url-arm64
     steps:
       - uses: actions/checkout@v4
 
@@ -77,15 +89,18 @@ jobs:
       - name: Resolve native libs URL
         run: |
           case "${{ matrix.arch }}" in
-            x86_64)    URL="${{ inputs.native-libs-url-x86_64 }}" ;;
-            arm64-v8a) URL="${{ inputs.native-libs-url-arm64-v8a }}" ;;
+            x86_64)    URL="${{ inputs.native-libs-url-x86_64 || env.NATIVE_LIBS_URL_X86_64 }}" ;;
+            arm64-v8a) URL="${{ inputs.native-libs-url-arm64-v8a || env.NATIVE_LIBS_URL_ARM64_V8A }}" ;;
           esac
           if [ -z "$URL" ]; then echo "[ERROR] 架构 ${{ matrix.arch }} 未提供 native-libs-url"; exit 1; fi
           echo "NATIVE_URL=$URL" >> "$GITHUB_ENV"
 
       - name: Install Cangjie SDK
         run: |
-          SDK_URL="${{ inputs[matrix.sdk-input] }}"
+          case "${{ matrix.arch }}" in
+            x86_64)    SDK_URL="${{ inputs.cangjie-url || env.CANGJIE_URL_X86_64 }}" ;;
+            arm64-v8a) SDK_URL="${{ inputs.cangjie-url-arm64 || env.CANGJIE_URL_ARM64 }}" ;;
+          esac
           curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/cangjie-sdk.tar.gz" "$SDK_URL"
           CJ_ROOT="$RUNNER_TEMP/cangjie-sdk"
           mkdir -p "$CJ_ROOT" && tar -xzf "$RUNNER_TEMP/cangjie-sdk.tar.gz" -C "$CJ_ROOT"
@@ -109,9 +124,40 @@ jobs:
             --platform linux --arch ${{ matrix.arch }} \
             --native-url "$NATIVE_URL"
 
-      - name: Upload dist
+      - name: Upload shared zip
         uses: actions/upload-artifact@v4
         with:
-          name: three-linux-${{ matrix.arch }}
-          path: dist/*
+          name: three-linux-${{ matrix.arch }}-shared
+          path: dist/*-shared.zip
+          if-no-files-found: ignore
           retention-days: 30
+
+      - name: Upload static zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-linux-${{ matrix.arch }}-static
+          path: dist/*-static.zip
+          if-no-files-found: ignore
+          retention-days: 30
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: release-assets
+
+      - name: Publish release (直接上传各静态/动态库 zip，不再套总包)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: three.cj ${{ github.ref_name }}
+          files: release-assets/*.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true

@@ -47,6 +47,7 @@
 |[RenderLists](./Class/RenderLists.md#class-renderlists)|Render list cache manager|
 |[RenderObject](./Class/RenderObject.md#class-renderobject)|Render object|
 |[RenderObjects](./Class/RenderObjects.md#class-renderobjects)|Render object cache manager|
+|[RendererInitOptions](./Class/RendererInitOptions.md#class-rendererinitoptions)|Renderer startup configuration|
 |[Renderer](./Class/Renderer.md#class-renderer)|Abstract base class for the renderer|
 |[SampledTexture](./Class/SampledTexture.md#class-sampledtexture)|Sampled texture class, associating a texture with sampler parameters|
 |[Sampler](./Class/Sampler.md#class-sampler)|Texture sampler class|

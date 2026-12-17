@@ -679,11 +679,14 @@ public class BgfxConstants {
         var state: UInt64 = 0u64
         state = state | convertBlendFactor(srcFactor)
         state = state | (convertBlendFactor(dstFactor) << 4u64)
-        if (srcAlphaFactor != srcFactor || dstAlphaFactor != dstFactor) {
-            state = state | bgfx.STATE_BLEND_INDEPENDENT
-            state = state | (convertBlendFactor(srcAlphaFactor) << 8u64)
-            state = state | (convertBlendFactor(dstAlphaFactor) << 12u64)
-        }
+        // BGFX_STATE_BLEND_FUNC_SEPARATE 的布局固定包含 4 个混合因子槽位：
+        // bits12..15=srcRGB、bits16..19=dstRGB、bits20..23=srcAlpha、bits24..27=dstAlpha。
+        // 即使 RGB 与 Alpha 因子相同，也必须写满 Alpha 两个槽位（旧实现仅在两者不同时才写，
+        // 导致生成 0x65000 而非完整 0x6565000；alpha 槽位为 0 时 D3D11 混合状态异常，
+        // 透明材质被渲染为完全不透明）。且 STATE_BLEND_INDEPENDENT 表示 MRT 独立混合，
+        // 不能用于表达 RGB/Alpha 分离，此处移除。
+        state = state | (convertBlendFactor(srcAlphaFactor) << 8u64)
+        state = state | (convertBlendFactor(dstAlphaFactor) << 12u64)
         return state
     }
 

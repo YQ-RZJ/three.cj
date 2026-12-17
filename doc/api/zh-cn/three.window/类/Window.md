@@ -112,9 +112,9 @@ public func release(): Bool
 ```
 IReleasable：请求关闭并等待泵线程结束（幂等）
 
-### func renderWith\(ThreeRenderer\)
+### func renderWith\(ThreeRenderer,RendererInitOptions\)
 ```cj
-public func renderWith(renderer: ThreeRenderer): Window
+public func renderWith(renderer: ThreeRenderer, options!: RendererInitOptions = RendererInitOptions()): Window
 ```
 绑定渲染器（可选）
 
@@ -122,7 +122,8 @@ public func renderWith(renderer: ThreeRenderer): Window
 
 |名称|类型|描述|
 |---|---|---|
-|renderer|ThreeRenderer||
+|renderer|ThreeRenderer|渲染器实例options 渲染器启动配置（默认 RendererInitOptions()）|
+|options|RendererInitOptions||
 
 ### func run\(\)
 ```cj

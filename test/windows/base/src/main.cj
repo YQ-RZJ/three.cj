@@ -13,6 +13,7 @@ package threeTest
 import std.io.*
 import std.time.*
 import three.renderers.ThreeRenderer
+import three.renderers.common.*
 import three.window.WindowEngine
 import three.core.math.*
 import three.scene.scenegraph.*
@@ -44,7 +45,7 @@ public class TestWindow <: WindowEngine {
         let dpr = this.getPixelRatio()
         println("[2/5] 初始化 BgfxRenderer（绑定窗口 ${hwnd}, ${w}x${h}, DPR=${dpr}）...")
         this.renderer.setPixelRatio(Float64(dpr))
-        let rok = this.renderer.initBgfx(hwnd, w, h)
+        let rok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!rok) {
             println("  ThreeRenderer.initBgfx 失败!")
             this.requestClose()
@@ -70,7 +71,7 @@ public class TestWindow <: WindowEngine {
         this.frame++
 
         // 更新旋转
-        let angle = this.elapsedTime * 0.02
+        let angle = this.elapsedTime * 4.0
         this.mesh.rotation.x = angle * 0.5
         this.mesh.rotation.y = angle * 0.7
 

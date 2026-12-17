@@ -72,12 +72,12 @@ public interface IRenderBackend <: IReleasable {
 
     /**
      * 初始化后端设备并绑定平台窗口。
-     * hwnd 平台窗口句柄；width/height 逻辑尺寸；vsync 垂直同步；
-     * msaa/maxAnisotropy 呈现质量标志；numBackBuffers/maxFrameLatency 交换链配置。
+     * hwnd 平台窗口句柄；width/height 逻辑尺寸；options 渲染器启动配置（vsync/msaa/
+     * maxAnisotropy/numBackBuffers/maxFrameLatency/debug/profile 等，统一由
+     * RendererInitOptions 收拢）。
      * 返回 false 表示失败（含自动降级重试后仍失败），不抛异常。
      */
-    func initialize(hwnd: UIntNative, width: Int32, height: Int32, vsync!: Bool, msaa!: UInt32, maxAnisotropy!: UInt32,
-        numBackBuffers!: UInt8, maxFrameLatency!: UInt8): Bool
+    func initialize(hwnd: UIntNative, width: Int32, height: Int32, options!: RendererInitOptions): Bool
 
     /** 关闭后端并释放全部设备资源。 */
     func shutdown(): Unit

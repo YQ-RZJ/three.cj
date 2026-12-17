@@ -23,12 +23,24 @@ on:
         description: "Android NDK 固定版本（runner 上安装该版本）"
         required: false
         default: "r23c"
+  push:
+    tags: ["v*"]
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+# push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
+env:
+  CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-linux-x64-android-1.2.0.tar.gz&objectKey=6ab1e336ece1f87ff5befa74"
+  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-android-arm64-v8a-release-static.tar.gz"
+  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-x86_64-release-static.tar.gz"
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     name: arm64-v8a
     # 仅 arm64：SDK 无 linux_android_x86_64_cjnative 模块，不支持 android x86_64
     runs-on: ubuntu-latest
@@ -46,16 +58,17 @@ jobs:
             libxss-dev libxtst-dev libgl1-mesa-dev libasound2-dev
 
       # cjpm.toml [target.*-linux-android] 的 compile-option 引用 ANDROID_NDK_HOME
-      - name: Install pinned NDK (${{ inputs.ndk-version }})
+      - name: Install pinned NDK (${{ inputs.ndk-version || 'r23c' }})
         run: |
+          NDK_VER="${{ inputs.ndk-version || 'r23c' }}"
           cd $RUNNER_TEMP
-          wget -q https://dl.google.com/android/repository/android-ndk-${{ inputs.ndk-version }}-linux.zip
-          unzip -q android-ndk-${{ inputs.ndk-version }}-linux.zip
-          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/android-ndk-${{ inputs.ndk-version }}" >> "$GITHUB_ENV"
+          wget -q https://dl.google.com/android/repository/android-ndk-${NDK_VER}-linux.zip
+          unzip -q android-ndk-${NDK_VER}-linux.zip
+          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/android-ndk-${NDK_VER}" >> "$GITHUB_ENV"
 
       - name: Install Cangjie SDK
         run: |
-          curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/cangjie-sdk.tar.gz" "${{ inputs.cangjie-url }}"
+          curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/cangjie-sdk.tar.gz" "${{ inputs.cangjie-url || env.CANGJIE_URL }}"
           CJ_ROOT="$RUNNER_TEMP/cangjie-sdk"
           mkdir -p "$CJ_ROOT" && tar -xzf "$RUNNER_TEMP/cangjie-sdk.tar.gz" -C "$CJ_ROOT"
           # CI-PATCH: android 变体 SDK 内二进制权限为 root:root 740（如
@@ -101,12 +114,43 @@ jobs:
           python3 .github/scripts/build_three.py \
             --product-type "${{ inputs.product-type }}" \
             --platform android --arch arm64-v8a \
-            --native-url "${{ inputs.native-libs-url-arm64-v8a }}" \
-            --host-url "${{ inputs.native-libs-url-host }}" --host-tag LINUX_X64
+            --native-url "${{ inputs.native-libs-url-arm64-v8a || env.NATIVE_LIBS_URL_ARM64_V8A }}" \
+            --host-url "${{ inputs.native-libs-url-host || env.NATIVE_LIBS_URL_HOST }}" --host-tag LINUX_X64
 
-      - name: Upload dist
+      - name: Upload shared zip
         uses: actions/upload-artifact@v4
         with:
-          name: three-android-arm64-v8a
-          path: dist/*
+          name: three-android-arm64-v8a-shared
+          path: dist/*-shared.zip
+          if-no-files-found: ignore
           retention-days: 30
+
+      - name: Upload static zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-android-arm64-v8a-static
+          path: dist/*-static.zip
+          if-no-files-found: ignore
+          retention-days: 30
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: release-assets
+
+      - name: Publish release (直接上传各静态/动态库 zip，不再套总包)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: three.cj ${{ github.ref_name }}
+          files: release-assets/*.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true

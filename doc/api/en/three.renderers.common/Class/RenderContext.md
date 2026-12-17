@@ -129,6 +129,12 @@ public var depthClearValue: Float64 = 1.0
 ```
 Depth clear value
 
+### var directToScreen
+```cj
+public var directToScreen: Bool = true
+```
+Whether this render pass writes directly to the screen (true=UNORM swapchain, false=offscreen linear RT)
+
 ### var height
 ```cj
 public var height: Int64 = 0

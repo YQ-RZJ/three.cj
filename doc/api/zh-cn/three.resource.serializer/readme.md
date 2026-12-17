@@ -31,7 +31,7 @@
 ### 异常
 |  名称   | 描述  |
 |  ----  | ----  |
-|[JsonGetValueException](./异常/JsonGetValueException.md#class-jsongetvalueexception)||
 |[JsonFieldNotExist](./异常/JsonFieldNotExist.md#class-jsonfieldnotexist)||
 |[JsonTypeMismatch](./异常/JsonTypeMismatch.md#class-jsontypemismatch)||
+|[JsonGetValueException](./异常/JsonGetValueException.md#class-jsongetvalueexception)||
 

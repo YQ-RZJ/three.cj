@@ -31,8 +31,8 @@
 |[color_pars_fragment](./变量与常量.md#const-color_pars_fragment)|color_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[color_pars_vertex](./变量与常量.md#const-color_pars_vertex)|color_pars_vertex GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[color_vertex](./变量与常量.md#const-color_vertex)|color_vertex GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
-|[colorspace_fragment](./变量与常量.md#const-colorspace_fragment)|colorspace_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
-|[colorspace_pars_fragment](./变量与常量.md#const-colorspace_pars_fragment)|colorspace_pars_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。  边界说明：本引擎的 sRGB 输出编码统一由 OutputPass 完成（其 OUTPUT_FS 在 SRGB_TRANSFER 宏下执行 pow(color, 1/2.2) 的 sRGB OETF），主渲染管线的材质着色器不在此处做 sRGB 编解码， 故 linearToOutputTexel 保持恒等（空宏）。若后续需要在材质着色器内直接输出 sRGB， 需恢复 sRGBTransferOETF 并验证 bgfx GLSL→HLSL 翻译器对 mix/pow 嵌套的兼容性 （此前 HLSL 编译报 X3014 参数数量错误）。|
+|[colorspace_fragment](./变量与常量.md#const-colorspace_fragment)|colorspace_fragment GLSL 片段字符串：当 SRGB_OUTPUT 宏开启时， 对片元输出颜色应用 sRGB 传递 OETF（线性 → sRGB 编码）|
+|[colorspace_pars_fragment](./变量与常量.md#const-colorspace_pars_fragment)|colorspace_pars_fragment GLSL 片段字符串：提供 LinearTransferOETF（恒等） 与精确 sRGB OETF（sRGBTransferOETF）函数定义|
 |[common](./变量与常量.md#const-common)|common GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[cube_uv_reflection_fragment](./变量与常量.md#const-cube_uv_reflection_fragment)|cube_uv_reflection_fragment GLSL 片段字符串  ★CubeUV 图集布局（与 PMREMGenerator 的常量一一对应，改动必须两边同步）： - 共 5 个 mip 层级，面尺寸 faceSize = 256 / 128 / 64 / 32 / 16（level 0 最清晰）； - 每层平面为 3 列 × 2 行 的 faceSize 方块（face 0,1,2 → 第 0 行；face 3,4,5 → 第 1 行）； - 各层自上而下堆叠，y 偏移依次为 0 / 512 / 768 / 896 / 960； - 图集总尺寸 768 × 992； - 单像素采样点为 texel 中心（uv * (faceSize - 1) + 0.5），配合 ClampToEdge + LinearFilter。 使用仓颉三引号多行字符串语法 `"""..."""`。|
 |[default_fragment](./变量与常量.md#const-default_fragment)|default_fragment GLSL 片段字符串  使用仓颉三引号多行字符串语法 `"""..."""`。|

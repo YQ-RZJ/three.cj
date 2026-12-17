@@ -1,13 +1,13 @@
 # Class
 ## class JsonUtil
 ```cj
-public class JsonUtil
+class JsonUtil
 ```
 
 
 ### func checkRefEq\(Any,?Any\)
 ```cj
-public static func checkRefEq(thisAny: Any, thatAny:?Any): Bool
+func checkRefEq(thisAny: Any, thatAny:?Any): Bool
 ```
 
 
@@ -20,7 +20,7 @@ Parameter:
 
 ### func streamFromJsonForAny\(JsonStreamReader\)
 ```cj
-public static func streamFromJsonForAny(reader: JsonStreamReader): Any
+func streamFromJsonForAny(reader: JsonStreamReader): Any
 ```
 
 
@@ -32,7 +32,7 @@ Parameter:
 
 ### func streamFromJsonForArray\(JsonStreamReader\)where T <: JsonStreamDeserializable < T >
 ```cj
-public static func streamFromJsonForArray < T >(reader: JsonStreamReader): Array < T > where T <: JsonStreamDeserializable < T >
+func streamFromJsonForArray < T >(reader: JsonStreamReader): Array < T > where T <: JsonStreamDeserializable < T >
 ```
 
 
@@ -44,7 +44,7 @@ Parameter:
 
 ### func streamFromJsonForArryAny\(JsonStreamReader\)
 ```cj
-public static func streamFromJsonForArryAny(reader: JsonStreamReader): Array < Any >
+func streamFromJsonForArryAny(reader: JsonStreamReader): Array < Any >
 ```
 
 
@@ -56,7 +56,7 @@ Parameter:
 
 ### func streamFromJsonForHashMapAny\(JsonStreamReader\)
 ```cj
-public static func streamFromJsonForHashMapAny(reader: JsonStreamReader): HashMap < String, Any >
+func streamFromJsonForHashMapAny(reader: JsonStreamReader): HashMap < String, Any >
 ```
 
 
@@ -68,7 +68,7 @@ Parameter:
 
 ### func streamFromJsonForListAny\(JsonStreamReader\)
 ```cj
-public static func streamFromJsonForListAny(reader: JsonStreamReader): ArrayList < Any >
+func streamFromJsonForListAny(reader: JsonStreamReader): ArrayList < Any >
 ```
 
 
@@ -80,7 +80,7 @@ Parameter:
 
 ### func streamFromJsonForList\(JsonStreamReader\)where T <: JsonStreamDeserializable < T >
 ```cj
-public static func streamFromJsonForList < T >(reader: JsonStreamReader): ArrayList < T > where T <: JsonStreamDeserializable < T >
+func streamFromJsonForList < T >(reader: JsonStreamReader): ArrayList < T > where T <: JsonStreamDeserializable < T >
 ```
 
 
@@ -92,7 +92,7 @@ Parameter:
 
 ### func streamFromJsonForOptionAny\(JsonStreamReader\)
 ```cj
-public static func streamFromJsonForOptionAny(reader: JsonStreamReader):?Any
+func streamFromJsonForOptionAny(reader: JsonStreamReader):?Any
 ```
 
 
@@ -104,7 +104,7 @@ Parameter:
 
 ### func toAnyStream\(ArrayList<Any>,JsonStreamWriter,?Any\)
 ```cj
-public static func toAnyStream(obj: ArrayList < Any >, w: JsonStreamWriter, parent!:?Any = None): Unit
+func toAnyStream(obj: ArrayList < Any >, w: JsonStreamWriter, parent!:?Any = None): Unit
 ```
 
 
@@ -118,7 +118,7 @@ Parameter:
 
 ### func toModelStream\(Any,JsonStreamWriter,?Any\)
 ```cj
-public static func toModelStream(obj: Any, w: JsonStreamWriter, parent!:?Any = None): Unit
+func toModelStream(obj: Any, w: JsonStreamWriter, parent!:?Any = None): Unit
 ```
 
 

@@ -13,13 +13,9 @@ package test_window
 
 import std.io.*
 import std.time.*
-import three.window.WindowEngine
-import three.window.InputEngine
-import three.window.KeyboardProvider
-import three.window.MouseProvider
-import three.window.KeyCode
-import three.window.MouseButton
 import three.renderers.ThreeRenderer
+import three.renderers.common.*
+import three.window.*
 import three.core.math.*
 import three.scene.scenegraph.*
 import three.scene.entity.*
@@ -67,7 +63,7 @@ public class TestWindow <: WindowEngine {
         let dpr = this.getPixelRatio()
         println("[2/6] 初始化 BgfxRenderer（绑定窗口 ${hwnd}, ${w}x${h}, DPR=${dpr}）...")
         this.renderer.setPixelRatio(Float64(dpr))
-        let rok = this.renderer.initBgfx(hwnd, w, h)
+        let rok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!rok) {
             println("  ThreeRenderer.initBgfx 失败!")
             this.requestClose()

@@ -47,6 +47,7 @@
 |[RenderLists](./类/RenderLists.md#class-renderlists)|渲染列表缓存管理器|
 |[RenderObject](./类/RenderObject.md#class-renderobject)|渲染对象|
 |[RenderObjects](./类/RenderObjects.md#class-renderobjects)|渲染对象缓存管理器|
+|[RendererInitOptions](./类/RendererInitOptions.md#class-rendererinitoptions)|渲染器启动配置|
 |[Renderer](./类/Renderer.md#class-renderer)|渲染器抽象基类|
 |[SampledTexture](./类/SampledTexture.md#class-sampledtexture)|采样纹理类，关联纹理与采样器参数|
 |[Sampler](./类/Sampler.md#class-sampler)|纹理采样器类|

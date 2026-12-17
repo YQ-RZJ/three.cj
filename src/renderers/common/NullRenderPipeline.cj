@@ -102,8 +102,7 @@ internal class NullRenderPipeline <: IRenderPipeline {
 
     // ===== 生命周期与设备 =====
 
-    public func initialize(hwnd: UIntNative, width: Int32, height: Int32, vsync!: Bool, msaa!: UInt32,
-        maxAnisotropy!: UInt32, numBackBuffers!: UInt8, maxFrameLatency!: UInt8): Bool {
+    public func initialize(hwnd: UIntNative, width: Int32, height: Int32, options!: RendererInitOptions): Bool {
         false
     }
 

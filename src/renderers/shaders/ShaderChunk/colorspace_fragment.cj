@@ -21,22 +21,31 @@
  * you may redistribute such product without providing attribution as would
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  *
- * @file[zh-cn] colorspace_fragment  ShaderChunk GLSL 片段
- * @brief[zh-cn] ShaderChunk GLSL 片段: colorspace_fragment
+ * @file[zh-cn] colorspace_fragment.cj ShaderChunk GLSL 片段
+ * @brief[zh-cn] colorspace_fragment：输出颜色空间编码（sRGB OETF）的应用入口
+ * @explain[zh-cn] 该 GLSL 片段由 ShaderLib 在构建完整着色器程序时按需拼接；
+ *               在 bgfx4cj 渲染后端中，由 BgfxShader/BgfxShaderCache 在运行时
+ *               拼接为完整 GLSL 源码后交给 bgfx4j 封装的 shaderc API 编译。
  *
- * @file[en] colorspace_fragment  ShaderChunk GLSL fragment
- * @brief[en] ShaderChunk GLSL fragment: colorspace_fragment
- * 该 GLSL 片段由 ShaderLib 在构建完整着色器程序时按需拼接。
- * 在 bgfx4cj 渲染后端中,由 BgfxShader/BgfxShaderCache 在运行时
- * 拼接为完整 GLSL 源码后交给 bgfx4j 封装的 shaderc API 编译。
+ * @file[en] colorspace_fragment.cj ShaderChunk GLSL fragment
+ * @brief[en] colorspace_fragment: output color space encoding (sRGB OETF) entry point
+ * @explain[en] This GLSL chunk is spliced into the full shader program by ShaderLib
+ *              on demand; in the bgfx4cj render backend, BgfxShader/BgfxShaderCache
+ *              assemble the complete GLSL source at runtime and hand it to the
+ *              shaderc API wrapped by bgfx4j for compilation.
  */
 package three.renderers.shaders.ShaderChunk
 
 /**
- * colorspace_fragment GLSL 片段字符串
+ * @brief[zh-cn] colorspace_fragment GLSL 片段字符串：当 SRGB_OUTPUT 宏开启时，
+ *               对片元输出颜色应用 sRGB 传递 OETF（线性 → sRGB 编码）
  *
- * 使用仓颉三引号多行字符串语法 `"""..."""`。
+ * @brief[en] colorspace_fragment GLSL chunk string: applies the sRGB transfer OETF
+ *            (linear → sRGB encoding) to the fragment output color when the
+ *            SRGB_OUTPUT macro is defined
  */
 public const colorspace_fragment: String = #"
-gl_FragColor = gl_FragColor;
+#ifdef SRGB_OUTPUT
+	gl_FragColor.rgb = sRGBTransferOETF( gl_FragColor.rgb );
+#endif
 "#

@@ -37,6 +37,12 @@
  */
 package three.renderers.materials
 
+import three._vendor.fastjson.*
+import three._vendor.fastjson.macros.*
+import three._vendor.fastjson.stream.*
+
+// kind 由 @JsonAdapter 宏按类名生成；Material 的多态 kind 生成仅在显式标注 polymorphic 的类上启用，
+// 缺少该注解时 kind 继承根类返回 "Material"，BgfxBackend 按 kind 选着色器会落入 basic（全白）。
 /**
  * @brief[zh-cn] 深度图灰度可视化材质，将线性深度归一化映射为灰度
  * @explain[zh-cn]
@@ -48,6 +54,7 @@ package three.renderers.materials
  * No mainstream engine counterpart (bgfx4cj extension). Maps linear depth to normalized grayscale: near=white, far=black.
  * Used in debug mode 1 to visually verify scene depth distribution correctness.
  */
+@JsonAdapter[polymorphic = true ; ignorePrivate = true ; withSuperClass = Material]
 public class DepthVizMaterial <: Material {
     /**
      * @brief[zh-cn] 构造一个新的深度图灰度可视化材质

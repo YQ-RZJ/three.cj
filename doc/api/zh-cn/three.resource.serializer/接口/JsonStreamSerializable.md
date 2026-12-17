@@ -1,7 +1,7 @@
 # 接口
 ## interface JsonStreamSerializable
 ```cj
-interface JsonStreamSerializable
+public interface JsonStreamSerializable
 ```
 
 

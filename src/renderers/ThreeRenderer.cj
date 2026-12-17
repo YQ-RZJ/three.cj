@@ -197,6 +197,19 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
      * @explain[en] Read-write within the module; set externally via setClearColor.
      */
     protected var clearColor: UInt32 = 0x00000000u32
+    /**
+     * @brief[zh-cn] 清除色的 sRGB 编码打包值（直出屏幕时使用）
+     * @explain[zh-cn] 写入线性 RT 用 clearColor（线性量化）；直出 UNORM 交换链需用经
+     *                linear→sRGB OETF 编码后的本值，否则深色背景会明显偏暗。
+     *
+     * @brief[en] sRGB-encoded packed clear color (used when rendering directly to screen)
+     */
+    private var _clearColorSRGB: UInt32 = 0x000000FFu32
+    /**
+     * 诊断日志节流计数（fillRenderContext 逐帧调用）。
+     */
+    @LogAssist[debug]
+    private var _debugFillCount: Int64 = 0
 
     /**
      * @brief[zh-cn] 创建着色器程序（抽象层工厂）
@@ -252,7 +265,16 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
         let b = UInt8(color.b * 255.0)
         let a = UInt8(alpha * 255.0)
         let newColor = (UInt32(r) << 24) | (UInt32(g) << 16) | (UInt32(b) << 8) | UInt32(a)
+        // 诊断日志（常驻）：记录 Color 经 sRGB→linear 后的线性分量与量化结果，
+        // 用于排查线性工作空间下清屏色偏暗/偏色问题（如 0x101018 → 字节 1,1,2）。
+        // 同时给出按 sRGB OETF 编码后的字节（直出屏幕清屏应使用该值）。
+        let sr = UInt8(ColorManagement.linearToSRGB(color.r) * 255.0)
+        let sg = UInt8(ColorManagement.linearToSRGB(color.g) * 255.0)
+        let sb = UInt8(ColorManagement.linearToSRGB(color.b) * 255.0)
+        let newColorSRGB = (UInt32(sr) << 24) | (UInt32(sg) << 16) | (UInt32(sb) << 8) | UInt32(a)
+        @LogDebug(["clear", "setClearColor linear=(${color.r},${color.g},${color.b}) alpha=${alpha} linearBytes=(${r},${g},${b},${a}) srgbBytes=(${sr},${sg},${sb}) newColor=${newColor} newColorSRGB=${newColorSRGB}"])
         this.clearColor = newColor
+        this._clearColorSRGB = newColorSRGB
         // 同步到后端实现持有的清除色（供 beginRender 读取）
         if (let Some(bb) <- (this.backend as BgfxBackend)) {
             bb.clearColor = newColor
@@ -286,42 +308,33 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
      * @param[zh-cn] hwnd 原生窗口句柄
      * width 窗口逻辑宽度
      * height 窗口逻辑高度
-     * vsync 是否开启垂直同步（默认 false，即不锁定刷新率）。开启后帧率被显示器刷新率
-     *   锁死（60Hz 显示器即 60FPS 上限）；关闭则按 CPU/GPU 实际耗时出帧，
-     *   简单场景可达数百 FPS，但可能出现画面撕裂、帧间隔不均。
-     * msaa 多重采样档位，取 GfxResetFlag.MSAA_* 常量组合（0 表示关闭）。
-     * maxAnisotropy 最大各向异性过滤（0 = 不启用）。
-     * numBackBuffers 后备缓冲数量（1~MAX_BACK_BUFFERS，越大越能掩盖 GPU 抖动，延迟也越高）。
-     * maxFrameLatency 允许的最大帧排队数。
+     * options 渲染器启动配置（默认 RendererInitOptions()）。统一收拢 vsync、msaa、
+     *   maxAnisotropy、numBackBuffers、maxFrameLatency、debug、profile 等启动参数；
+     *   vsync 默认 false，开启后帧率被显示器刷新率锁死（60Hz 即 60FPS 上限），
+     *   关闭则按 CPU/GPU 实际耗时出帧，可能出现画面撕裂、帧间隔不均。
      * @return[zh-cn] 初始化是否成功
      * @explain[zh-cn] width/height 为逻辑尺寸，内部会按 pixelRatio 换算为物理后备缓冲尺寸后
-     *   传给后端。
+     *   传给后端。后续新增启动参数统一追加到 RendererInitOptions，无需改动本签名。
      *
      * @brief[en] Initialize the render backend
      * @param[en] hwnd Native window handle
      * width Window logical width
      * height Window logical height
-     * vsync Enable vertical sync (default false, i.e. refresh rate not capped). When on, the frame
-     *   rate is capped by the display refresh rate (60Hz display → 60FPS ceiling); when off, frames
-     *   are produced as fast as CPU/GPU allow (hundreds of FPS on simple scenes) but
-     *   tearing/uneven pacing may occur.
-     * msaa Multisample level, combine GfxResetFlag.MSAA_* constants (0 = disabled).
-     * maxAnisotropy Maximum anisotropy filtering (0 = disabled).
-     * numBackBuffers Number of back buffers (1..MAX_BACK_BUFFERS; more hides GPU jitter, adds latency).
-     * maxFrameLatency Maximum queued frames allowed.
+     * options Renderer startup configuration (default RendererInitOptions()). Collects
+     *   vsync, msaa, maxAnisotropy, numBackBuffers, maxFrameLatency, debug, profile, etc.
+     *   vsync defaults to false; when on, the frame rate is capped by the display refresh
+     *   rate (60Hz display → 60FPS ceiling); when off, frames are produced as fast as
+     *   CPU/GPU allow (hundreds of FPS on simple scenes) but tearing/uneven pacing may occur.
      * @return[en] Whether initialization succeeded
      * @explain[en] width/height are logical dimensions; internally converted to physical backbuffer
-     * dimensions using pixelRatio before passing to the backend.
+     * dimensions using pixelRatio before passing to the backend. Future startup parameters are
+     * added to RendererInitOptions without changing this signature.
      */
     public func initBgfx(
         hwnd: UIntNative,
         width: Int32,
         height: Int32,
-        vsync!: Bool = false,
-        msaa!: UInt32 = GfxResetFlag.NONE,
-        maxAnisotropy!: UInt32 = GfxResetFlag.NONE,
-        numBackBuffers!: UInt8 = 2u8,
-        maxFrameLatency!: UInt8 = 2u8
+        options!: RendererInitOptions = RendererInitOptions()
     ): Bool {
         this._initBgfxResult = false
         gfxBackendExec.execSync(
@@ -334,20 +347,10 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
                     let physicalH = Int32(this.height)
                     this._width = physicalW
                     this._height = physicalH
-                    // reset 标志位按位组合：MSAA | (VSYNC 可选) | MAXANISOTROPY(可选)，
-                    // 缓存供 setSize 的后端 reset 复用，保证 reset 前后呈现设置一致。
-                    var resetFlags = msaa
-                    if (vsync) {
-                        resetFlags |= GfxResetFlag.VSYNC
-                    }
-                    if (maxAnisotropy != GfxResetFlag.NONE) {
-                        resetFlags |= GfxResetFlag.MAXANISOTROPY
-                    }
-                    this._resetFlags = resetFlags
-                    this._initBgfxResult = this
-                        .backend
-                        .initialize(hwnd, physicalW, physicalH, vsync: vsync, msaa: msaa, maxAnisotropy: maxAnisotropy,
-                            numBackBuffers: numBackBuffers, maxFrameLatency: maxFrameLatency)
+                    // reset 标志位由启动配置统一计算，缓存供 setSize 的后端 reset 复用，
+                    // 保证 reset 前后呈现设置一致。
+                    this._resetFlags = options.toResetFlags()
+                    this._initBgfxResult = this.backend.initialize(hwnd, physicalW, physicalH, options: options)
                     if (this._initBgfxResult) {
                         this
                             .backend
@@ -432,7 +435,14 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
      * @brief[zh-cn] 填充渲染上下文中的默认清屏色
      */
     public override func _fillRenderContext(renderContext: RenderContext): Unit {
-        renderContext.clearColor = this.clearColor
+        // 直出屏幕用 sRGB 编码字节；离屏线性 RT 保留线性量化字节（由后处理 OutputPass 统一编码）。
+        renderContext.clearColor = if (renderContext.directToScreen) { this._clearColorSRGB } else { this.clearColor }
+        @LogAssist[debug](
+        this._debugFillCount += 1
+        if (this._debugFillCount <= 3 || this._debugFillCount % 300 == 0) {
+            @LogDebug(["clear", "fillRenderContext #${this._debugFillCount} viewId=${renderContext.viewId} directToScreen=${renderContext.directToScreen} clearColor=${renderContext.clearColor} linear=${this.clearColor} srgb=${this._clearColorSRGB}"])
+        }
+        )
     }
 
     /**

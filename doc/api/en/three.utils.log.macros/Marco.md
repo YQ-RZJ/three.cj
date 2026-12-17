@@ -1,4 +1,10 @@
 # Marco
+## macro LogAssist\(Tokens, Tokens\)
+```cj
+public macro LogAssist(attrTokens: Tokens, inputTokens: Tokens): Tokens
+```
+Conditional-compilation attribute macro for log-assist code
+
 ## macro LogDebug\(Tokens\)
 ```cj
 public macro LogDebug(inputTokens: Tokens): Tokens

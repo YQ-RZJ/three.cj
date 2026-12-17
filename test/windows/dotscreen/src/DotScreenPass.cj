@@ -39,7 +39,7 @@
  *         uniforms.center/angle/scale 可运行时修改；u_tSize 每帧设为 readBuffer 尺寸。
  *         渲染差异：复用 PostProcessingShaders.get("dot_screen") shader program + 共享 FullScreenQuad submit；
  *         bgfx uniform 最小单位 vec4，故用 u_center/u_tSize(vec4: xy=值)、u_angle/u_scale(vec4: x=值)；
- *         view id 用 DOTSCREEN_VIEW_ID_BASE=226（避开既有硬编码段）。
+ *         view id 用 DOTSCREEN_VIEW_ID_BASE=251（排在 OutputPass=250 之后执行）。
  *
  * @file[en] BgfxDotScreenPass dot screen post-processing pass
  * @brief[en] Dot screen post-processing pass - converts the image into a rotated dot-screen halftone effect
@@ -61,7 +61,7 @@
  *         renderers differences: reuses the PostProcessingShaders.get("dot_screen") shader program with the
  *         shared FullScreenQuad submit; bgfx uniforms have a minimum unit of vec4, so u_center/u_tSize
  *         (vec4: xy=value), u_angle/u_scale (vec4: x=value) are used; the view id uses
- *         DOTSCREEN_VIEW_ID_BASE=226 (avoids existing hardcoded ranges).
+ *         DOTSCREEN_VIEW_ID_BASE=251 (executes after OutputPass viewId=250).
  *
  * @package dotscreen
  */
@@ -112,11 +112,11 @@ public class DotScreenPass <: Pass & IReleasable {
     /**
      * 分配给本 pass 的 bgfx view ID 段。
      *   +0: dot_screen pass（点阵网点处理）
-     * 取 226 起避开 SSAO 160 / Bloom 200~212 / ShaderPass 200~209 / SavePass 210 /
-     * TexturePass 211 / OutputPass 212 / FXAA 213 / SMAA 214~216 / SSAA 217 /
-     * TAA 219~220 / Afterimage 221~223 / FilmPass 224 / GlitchPass 225。
+     * bgfx 按 viewId 升序执行（与 pass 链 addPass 顺序无关）：点阵算法属于显示空间后处理，
+     * 必须在 OutputPass（viewId=250，完成色调映射+sRGB 编码）之后执行，故取 251
+     * （紧邻 OutputPass 的 250，且避让 226 等既有硬编码段）。
      */
-    public static let DOTSCREEN_VIEW_ID_BASE: UInt16 = 226u16
+    public static let DOTSCREEN_VIEW_ID_BASE: UInt16 = 251u16
 
     /**
      * dot_screen shader 是否已编译。
@@ -132,6 +132,11 @@ public class DotScreenPass <: Pass & IReleasable {
      * uniform 注册表缓存（避免每帧创建新注册表泄漏后端句柄）。
      */
     private var _uniforms: Option<IUniformRegistry> = None
+
+    /**
+     * 诊断日志节流计数（render 调用次数）。
+     */
+    private var _debugPassCount: Int64 = 0
 
     /**
      * @brief[zh-cn] 构造 DotScreenPass
@@ -270,13 +275,21 @@ public class DotScreenPass <: Pass & IReleasable {
             // 全屏 quad submit（覆盖写 state）
             this.submitQuad(viewId, prog)
 
-            @LogTrace(["dotscreen", "pass: view=" + viewId.toString() +
-                          " center=(" + this.center.x.toString() + "," +
-                          this.center.y.toString() + ")" +
-                          " angle=" + this.angle.toString() +
-                          " scale=" + this.scale.toString() +
-                          " tSize=" + renderer.width.toString() + "x" +
-                          renderer.height.toString()])
+            // 诊断日志（常驻）：点阵 pass 的输入/输出 RT 句柄与参数；该 pass 的着色器
+            // 输出 average*10-5+pattern ∈ [-9,9]，在 RGBA16F 中保留负值，需下游正确钳制。节流避免刷屏。
+            this._debugPassCount += 1
+            if (this._debugPassCount <= 3 || this._debugPassCount % 300 == 0) {
+                @LogDebug(["dotscreen", "pass #${this._debugPassCount}: view=" + viewId.toString() +
+                              " renderToScreen=" + this.renderToScreen.toString() +
+                              " writeBuffer.idx=" + writeBuffer.idx.toString() +
+                              " readBuffer.idx=" + readBuffer.idx.toString() +
+                              " center=(" + this.center.x.toString() + "," +
+                              this.center.y.toString() + ")" +
+                              " angle=" + this.angle.toString() +
+                              " scale=" + this.scale.toString() +
+                              " tSize=" + renderer.width.toString() + "x" +
+                              renderer.height.toString()])
+            }
         } else {
             @LogTrace(["dotscreen", "dot_screen shader compile failed, skip pass"])
         }

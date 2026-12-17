@@ -48,6 +48,8 @@ import three.scene.scenegraph.*
 import three.renderers.textures.*
 import three.renderers._gfx.*
 import three.renderers._interfaces.IRenderBackend
+import three.utils.log.*
+import three.utils.log.macros.*
 /**
  * @brief[zh-cn] 场景背景渲染类
  * @explain[zh-cn]
@@ -64,6 +66,12 @@ import three.renderers._interfaces.IRenderBackend
  * - scene.background = Texture/CubeTexture → not yet supported, preserves renderer.clearColor
  */
 public open class Background <: DataMap {
+    /**
+     * 诊断日志节流计数（render 逐帧调用）。
+     */
+    @LogAssist[debug]
+    private var _debugLogCount: Int64 = 0
+
     /**
      * @brief[zh-cn] 背景颜色
      *
@@ -112,15 +120,29 @@ public open class Background <: DataMap {
      * @param[en] scene Scene object
      * backend Render backend (issues the clear command via setViewClear)
      */
-    internal func render(scene: Scene, backend: IRenderBackend, viewId!: UInt16 = 0u16): Unit {
+    internal func render(scene: Scene, backend: IRenderBackend, viewId!: UInt16 = 0u16, outputSRGB!: Bool = false): Unit {
         if (let Some(bg) <- scene.background) {
             match (bg) {
                 case c: Color =>
+                    // Color 分量处于线性工作空间：写入线性 RT（离屏后处理链）时按线性量化，
+                    // 直出屏幕（UNORM 交换链）时必须先做 linear→sRGB OETF 编码，否则背景明显偏暗。
                     let r = UInt8(c.r * 255.0)
                     let g = UInt8(c.g * 255.0)
                     let b = UInt8(c.b * 255.0)
                     let a = UInt8(255)
-                    let newColor = (UInt32(r) << 24) | (UInt32(g) << 16) | (UInt32(b) << 8) | UInt32(a)
+                    let sr = UInt8(ColorManagement.linearToSRGB(c.r) * 255.0)
+                    let sg = UInt8(ColorManagement.linearToSRGB(c.g) * 255.0)
+                    let sb = UInt8(ColorManagement.linearToSRGB(c.b) * 255.0)
+                    let outR = if (outputSRGB) { sr } else { r }
+                    let outG = if (outputSRGB) { sg } else { g }
+                    let outB = if (outputSRGB) { sb } else { b }
+                    let newColor = (UInt32(outR) << 24) | (UInt32(outG) << 16) | (UInt32(outB) << 8) | UInt32(a)
+                    @LogAssist[debug](
+                    this._debugLogCount += 1
+                    if (this._debugLogCount <= 3 || this._debugLogCount % 300 == 0) {
+                        @LogDebug(["clear", "background.render #${this._debugLogCount} viewId=${viewId} outputSRGB=${outputSRGB} linear=(${c.r},${c.g},${c.b}) linearBytes=(${r},${g},${b}) srgbBytes=(${sr},${sg},${sb}) packedBytes=(${outR},${outG},${outB}) newColor=${newColor}"])
+                    }
+                    )
                     backend.setViewClear(viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, newColor, depth: 1.0f32,
                         stencil: 0u8)
                 case _ => ()

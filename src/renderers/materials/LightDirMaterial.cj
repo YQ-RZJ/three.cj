@@ -37,6 +37,11 @@
  */
 package three.renderers.materials
 
+import three._vendor.fastjson.*
+import three._vendor.fastjson.macros.*
+import three._vendor.fastjson.stream.*
+
+// kind 由 @JsonAdapter 宏按类名生成；缺少该注解时 kind 继承根类返回 "Material"，着色器选择会落入 basic（全白）。
 /**
  * @brief[zh-cn] 光源方向N·L可视化材质，将N·L映射为灰度
  * @explain[zh-cn]
@@ -48,6 +53,7 @@ package three.renderers.materials
  * No mainstream engine counterpart (bgfx4cj extension). Maps N·L directly to grayscale: lit face=white, shadow face=black, half angle=gray, no ambient.
  * Used in debug mode 4 to verify that directional light u_lightDir0 is correctly passed.
  */
+@JsonAdapter[polymorphic = true ; ignorePrivate = true ; withSuperClass = Material]
 public class LightDirMaterial <: Material {
     /**
      * @brief[zh-cn] 构造一个新的光源方向可视化材质

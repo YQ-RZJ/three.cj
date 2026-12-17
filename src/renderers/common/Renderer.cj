@@ -623,6 +623,8 @@ public open class Renderer {
         renderContext.scissor = activeViewport
         renderContext.width = Int64(activeViewport[2])
         renderContext.height = Int64(activeViewport[3])
+        // 输出目标语义：直出屏幕(present=true)需 sRGB OETF 编码；离屏 RT(present=false)保持线性。
+        renderContext.directToScreen = present
         // 填充相机矩阵：view = matrixWorldInverse，proj = projectionMatrix
         let viewArr = camera.matrixWorldInverse.elements
         let projArr = camera.projectionMatrix.elements
@@ -634,6 +636,14 @@ public open class Renderer {
         if (let Some(c) <- clearColor) {
             renderContext.clearColor = c
         }
+        // 诊断日志（常驻）：直出屏幕(present=true)与离屏 RT(present=false) 清屏色/目标差异，
+        // 以及最终生效的 clearColor，用于排查背景偏暗与输出编码缺失。节流避免逐帧刷屏。
+        @LogAssist[debug](
+        if (this.frameIndex <= 3 || this.frameIndex % 300 == 0) {
+            let explicitClearStr = if (let Some(_) <- clearColor) { "Some" } else { "None" }
+            @LogDebug(["render", "renderPass present=${present} frame=${this.frameIndex} viewId=${activeViewId} viewport=(${activeViewport[0]},${activeViewport[1]},${activeViewport[2]},${activeViewport[3]}) clearColor=${renderContext.clearColor} explicitClear=${explicitClearStr} directToScreen=${renderContext.directToScreen}"])
+        }
+        )
 
         // 构建视锥（渲染器每帧遍历场景图时的通用做法：projScreenMatrix = proj * view → frustum.setFromProjectionMatrix）
         // ArrayCamera 多眼走 FrustumArray（逐眼平面）；单眼走 Frustum（6 平面）。
@@ -705,7 +715,7 @@ public open class Renderer {
                     Int64(halfW), Int64(vpH))
                 // 开始渲染 pass（每眼一次：各自 clear + view transform）
                 this.backend.beginRender(renderContext)
-                this.background.render(scene, this.backend, viewId: renderContext.viewId)
+                this.background.render(scene, this.backend, viewId: renderContext.viewId, outputSRGB: present)
                 // 背景纹理/天空盒（scene.background = Texture/CubeTexture）：物体绘制前先铺背景
                 this.backend.renderBackground(scene.background, renderContext.viewId, renderContext.viewMatrix,
                     renderContext.projMatrix, UInt16(halfW), UInt16(vpH))
@@ -739,7 +749,7 @@ public open class Renderer {
             this._prepareViewPrePasses(scene, camera, renderContext.viewId,
                 Int64(activeViewport[2]), Int64(activeViewport[3]))
             this.backend.beginRender(renderContext)
-            this.background.render(scene, this.backend, viewId: renderContext.viewId)
+            this.background.render(scene, this.backend, viewId: renderContext.viewId, outputSRGB: present)
             // 背景纹理/天空盒（scene.background = Texture/CubeTexture）：物体绘制前先铺背景
             this.backend.renderBackground(scene.background, renderContext.viewId, renderContext.viewMatrix,
                 renderContext.projMatrix, UInt16(activeViewport[2]), UInt16(activeViewport[3]))
@@ -1086,11 +1096,14 @@ public open class Renderer {
         let savedScissor = renderContext.scissor
         let savedWidth = renderContext.width
         let savedHeight = renderContext.height
+        let savedDirectToScreen = renderContext.directToScreen
         renderContext.viewId = viewId
         renderContext.viewport = viewport
         renderContext.scissor = viewport
         renderContext.width = Int64(viewport[2])
         renderContext.height = Int64(viewport[3])
+        // 场景颜色捕获写入离屏线性 RT，不做 sRGB 输出编码
+        renderContext.directToScreen = false
         // 捕获与主 pass 使用同一相机，renderContext.viewMatrix/projMatrix 无需改动。
         this.backend.beginRender(renderContext)
         this._drawRenderItems(renderItems, renderContext, camera, scene, opaqueOnly: true)
@@ -1099,6 +1112,7 @@ public open class Renderer {
         renderContext.scissor = savedScissor
         renderContext.width = savedWidth
         renderContext.height = savedHeight
+        renderContext.directToScreen = savedDirectToScreen
     }
 
     /**

@@ -61,6 +61,8 @@ import three.renderers.rendertarget.EngineRenderTarget
 import three.renderers._gfx.*
 import three.profiler.*
 import three.profiler.macros.*
+import three.utils.log.*
+import three.utils.log.macros.*
 import std.collection.*
 
 /**
@@ -161,6 +163,12 @@ public class EffectComposer <: IReleasable {
      * RT 是否已创建（避免重复创建）。
      */
     private var _rtsCreated: Bool = false
+
+    /**
+     * 诊断日志节流计数（EffectComposer.render 调用次数）。
+     */
+    @LogAssist[debug]
+    private var _debugRenderCount: Int64 = 0
 
     /**
      * @brief[zh-cn] 内部双 RT 是否已创建且未被释放
@@ -412,6 +420,8 @@ public class EffectComposer <: IReleasable {
         this._writeBuffer = this._rt1.getOrThrow().frameBuffer
         this._readBuffer = this._rt2.getOrThrow().frameBuffer
         this._rtsCreated = true
+        // 诊断日志（常驻）：内部双 RT 的物理尺寸/格式与 ping-pong 初始 buffer 句柄。
+        @LogDebug(["composer", "createRTs physical=${physicalW}x${physicalH} format=${EffectComposer.RT_FORMAT} writeBuffer.idx=${this._writeBuffer.idx} readBuffer.idx=${this._readBuffer.idx}"])
     }
 
     /**
@@ -441,6 +451,19 @@ public class EffectComposer <: IReleasable {
         //   附带的正确性收益：runOnRenderThread 不再"不可重入"，链内可安全嵌套 renderer.render
         //   （RenderPass 的场景渲染即为此种嵌套）。
         this.renderer.runOnRenderThread({ =>
+            @LogAssist[debug](
+            this._debugRenderCount += 1
+            if (this._debugRenderCount <= 2 || this._debugRenderCount % 300 == 0) {
+                var passNames = ""
+                for (i in 0..this.passes.size) {
+                    let p = this.passes[i]
+                    if (i > 0) { passNames += " -> " }
+                    let st = if (p.enabled) { "on" } else { "off" }
+                    passNames += "${i}:${st}"
+                }
+                @LogDebug(["composer", "render #${this._debugRenderCount} passes=[${passNames}] write.idx=${this._writeBuffer.idx} read.idx=${this._readBuffer.idx} renderToScreen=${this.renderToScreen}"])
+            }
+            )
             // 执行所有 enabled pass
             for (i in 0..this.passes.size) {
                 let pass = this.passes[i]

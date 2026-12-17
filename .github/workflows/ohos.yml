@@ -39,12 +39,28 @@ on:
         description: "架构，逗号分隔：arm64-v8a,x86_64（留空=全部）"
         required: false
         default: ""
+  push:
+    tags: ["v*"]
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+# push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
+env:
+  CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-linux-x64-ohos-1.2.0.tar.gz&objectKey=6ab1e9f0e4bd101f57762f58"
+  OHOS_SDK_URL: "https://repo.huaweicloud.com/harmonyos/os/6.1-LTS/ohos-sdk-windows_linux-public.tar.gz"
+  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-x86_64-release-static.tar.gz"
+  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-arm64-v8a-release-static.tar.gz"
+  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-x86_64-release-static.tar.gz"
+  NATIVE_LIBS_SHARED_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-x86_64-release-shared.tar.gz"
+  NATIVE_LIBS_SHARED_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-arm64-v8a-release-shared.tar.gz"
 
 permissions:
   contents: read
 
 jobs:
   config:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     outputs:
       arches: ${{ steps.set.outputs.arches }}
@@ -57,6 +73,7 @@ jobs:
 
   build:
     needs: config
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     name: ${{ matrix.arch }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -82,7 +99,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           curl -fsSL -C - --retry 3 --retry-delay 5 \
-            "${{ inputs.ohos-sdk-url }}" -o ohos-sdk.tar.gz
+            "${{ inputs.ohos-sdk-url || env.OHOS_SDK_URL }}" -o ohos-sdk.tar.gz
           tar -xzf ohos-sdk.tar.gz
           NATIVE_ZIP=$(find . -type f -name "native*linux*.zip" | head -1)
           if [ -z "$NATIVE_ZIP" ]; then
@@ -97,7 +114,7 @@ jobs:
 
       - name: Install Cangjie SDK (ohos variant)
         run: |
-          curl -fsSL --retry 3 --retry-delay 5 -o /tmp/cangjie-sdk.tar.gz "${{ inputs.cangjie-url }}"
+          curl -fsSL --retry 3 --retry-delay 5 -o /tmp/cangjie-sdk.tar.gz "${{ inputs.cangjie-url || env.CANGJIE_URL }}"
           mkdir -p /opt/cangjie-sdk && tar -xzf /tmp/cangjie-sdk.tar.gz -C /opt/cangjie-sdk
           CJ_DIR=$(dirname "$(find /opt/cangjie-sdk -maxdepth 3 -name envsetup.sh | head -1)")
           test -n "$CJ_DIR" || { echo "[ERROR] 未找到 envsetup.sh"; exit 1; }
@@ -108,17 +125,17 @@ jobs:
       - name: Resolve native libs URL
         run: |
           case "${{ matrix.arch }}" in
-            x86_64)    URL="${{ inputs.native-libs-url-x86_64 }}" ;;
-            arm64-v8a) URL="${{ inputs.native-libs-url-arm64-v8a }}" ;;
+            x86_64)    URL="${{ inputs.native-libs-url-x86_64 || env.NATIVE_LIBS_URL_X86_64 }}" ;;
+            arm64-v8a) URL="${{ inputs.native-libs-url-arm64-v8a || env.NATIVE_LIBS_URL_ARM64_V8A }}" ;;
           esac
           if [ -z "$URL" ]; then echo "[ERROR] 架构 ${{ matrix.arch }} 未提供 native-libs-url"; exit 1; fi
           echo "NATIVE_URL=$URL" >> "$GITHUB_ENV"
           # 宏包在宿主（linux x64）平台编译链接，需要宿主平台静态库
-          echo "HOST_URL=${{ inputs.native-libs-url-host }}" >> "$GITHUB_ENV"
+          echo "HOST_URL=${{ inputs.native-libs-url-host || env.NATIVE_LIBS_URL_HOST }}" >> "$GITHUB_ENV"
           # ohos SDL3 走动态库，从按架构提供的 shared 库包中提取 libSDL3.so
           case "${{ matrix.arch }}" in
-            x86_64)    SDL3_URL="${{ inputs.native-libs-shared-url-x86_64 }}" ;;
-            arm64-v8a) SDL3_URL="${{ inputs.native-libs-shared-url-arm64-v8a }}" ;;
+            x86_64)    SDL3_URL="${{ inputs.native-libs-shared-url-x86_64 || env.NATIVE_LIBS_SHARED_URL_X86_64 }}" ;;
+            arm64-v8a) SDL3_URL="${{ inputs.native-libs-shared-url-arm64-v8a || env.NATIVE_LIBS_SHARED_URL_ARM64_V8A }}" ;;
           esac
           echo "SDL3_URL=$SDL3_URL" >> "$GITHUB_ENV"
 
@@ -133,9 +150,40 @@ jobs:
             --sdl3-url "$SDL3_URL" \
             --host-url "$HOST_URL" --host-tag LINUX_X64
 
-      - name: Upload dist
+      - name: Upload shared zip
         uses: actions/upload-artifact@v4
         with:
-          name: three-ohos-${{ matrix.arch }}
-          path: dist/*
+          name: three-ohos-${{ matrix.arch }}-shared
+          path: dist/*-shared.zip
+          if-no-files-found: ignore
           retention-days: 30
+
+      - name: Upload static zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-ohos-${{ matrix.arch }}-static
+          path: dist/*-static.zip
+          if-no-files-found: ignore
+          retention-days: 30
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: release-assets
+
+      - name: Publish release (直接上传各静态/动态库 zip，不再套总包)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: three.cj ${{ github.ref_name }}
+          files: release-assets/*.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true

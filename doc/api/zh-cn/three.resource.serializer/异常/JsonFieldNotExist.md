@@ -1,13 +1,13 @@
 # 类
 ## class JsonFieldNotExist
 ```cj
-public class JsonFieldNotExist <: Exception
+class JsonFieldNotExist
 ```
 
 
 ### func init\(String,String\)
 ```cj
-public init(className: String, fieldName: String)
+init(className: String, fieldName: String)
 ```
 
 

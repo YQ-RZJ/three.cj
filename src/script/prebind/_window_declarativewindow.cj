@@ -63,6 +63,7 @@ package three.script.prebind
 import std.collection.*
 import three.window.{Window, WindowConfig}
 import three.renderers.ThreeRenderer
+import three.renderers.common.RendererInitOptions
 import three.script.vm.*
 import three.script.binding.*
 
@@ -134,7 +135,12 @@ public func installDeclarativeWindow(vm: LuaVM): Unit {
     // ===== 声明式构建（链式，返回自身） =====
     b.method("renderWith") {
         ref, args =>
-            ref.cast<Window>().renderWith(prebindAs<ThreeRenderer>(args, 0))
+            let opts = if (args.size >= 2 && args[1].isObject) {
+                prebindAsValue<RendererInitOptions>(args[1])
+            } else {
+                RendererInitOptions()
+            }
+            ref.cast<Window>().renderWith(prebindAs<ThreeRenderer>(args, 0), options: opts)
             [LuaValue.Object(ref.id)]
     }
     b.method("ui") {

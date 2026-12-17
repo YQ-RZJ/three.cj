@@ -473,6 +473,28 @@ public class XRManager <: EventDispatcher {
     }
 
     /**
+     * @brief[zh-cn] 模拟设置 XR presenting 状态（仅测试/演示用）
+     * @explain[zh-cn] 本引擎未绑定真实 XR 运行时，requestSession 会明确返回 false；
+     *                 无真实设备时用本接口显式进入/退出 presenting，用于验证双眼
+     *                 ArrayCamera 渲染路径（左右眼视口、IPD 偏移、联合投影等）。
+     * @param[zh-cn] value true=进入 presenting（sessionState=Active），false=退出（None）
+     *
+     * @brief[en] Simulate XR presenting state (for tests/demos only)
+     * @explain[en] No real XR runtime is bound in this engine, so requestSession returns false;
+     *                 use this explicit hook to enter/leave presenting for verifying the stereo
+     *                 ArrayCamera render path (per-eye viewport, IPD offset, union projection).
+     * @param[en] value true=enter presenting (sessionState=Active), false=leave (None)
+     */
+    public func setPresenting(value: Bool): Unit {
+        this.presenting = value
+        this.sessionState = if (value) {
+            XRSessionState.Active
+        } else {
+            XRSessionState.None
+        }
+    }
+
+    /**
      * @brief[zh-cn] 获取环境混合模式
      * @return[zh-cn] 环境混合模式
      *

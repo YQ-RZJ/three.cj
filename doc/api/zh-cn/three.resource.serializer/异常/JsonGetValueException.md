@@ -1,13 +1,13 @@
 # 类
 ## class JsonGetValueException
 ```cj
-public class JsonGetValueException <: Exception
+class JsonGetValueException
 ```
 
 
 ### func init\(String\)
 ```cj
-public init(message: String)
+init(message: String)
 ```
 
 

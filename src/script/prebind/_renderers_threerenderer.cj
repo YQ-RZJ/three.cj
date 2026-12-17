@@ -111,7 +111,7 @@ import three.renderers.{ThreeRenderer, DEFAULT_RENDERER_TYPE, CLEAR_COLOR, CLEAR
     BGFX_UNIFORM_VEC4, BGFX_UNIFORM_MAT4}
 import three.renderers.cameras.Camera
 import three.renderers.common.{GfxRendererType, ComputePipeline, ComputeBinding, ComputeTextureBinding,
-    ComputeTexture3DBinding, StorageBuffer, IndirectBuffer}
+    ComputeTexture3DBinding, StorageBuffer, IndirectBuffer, RendererInitOptions}
 import three.renderers.rendertarget.RenderTarget
 import three.scene.scenegraph.Scene
 import three.core.math.Color
@@ -133,14 +133,20 @@ public func installThreeRenderer(vm: LuaVM): Unit {
     b.constructor {_ => ThreeRenderer()}
     // ===== 初始化（hwnd 为整数原生窗口句柄） =====
     b.method("initBgfx") {
-        ref, args => [LuaValue.of(
-            ref
-                .cast<ThreeRenderer>()
-                .initBgfx(UIntNative(UInt64(prebindInt(args, 0))), Int32(prebindInt(args, 1)), Int32(prebindInt(args, 2)),
-                    vsync: prebindBool(args, 3), msaa: UInt32(prebindInt(args, 4) & 0xFFFFFFFF),
-                    maxAnisotropy: UInt32(prebindInt(args, 5) & 0xFFFFFFFF),
-                    numBackBuffers: UInt8(prebindInt(args, 6, default: 2) & 0xFF),
-                    maxFrameLatency: UInt8(prebindInt(args, 7, default: 2) & 0xFF)))]
+        ref, args =>
+            let options = RendererInitOptions()
+            options.vsync = prebindBool(args, 3)
+            options.msaa = UInt32(prebindInt(args, 4) & 0xFFFFFFFF)
+            options.maxAnisotropy = UInt32(prebindInt(args, 5) & 0xFFFFFFFF)
+            options.numBackBuffers = UInt8(prebindInt(args, 6, default: 2) & 0xFF)
+            options.maxFrameLatency = UInt8(prebindInt(args, 7, default: 2) & 0xFF)
+            options.debug = prebindBool(args, 8)
+            options.profile = prebindBool(args, 9)
+            [LuaValue.of(
+                ref
+                    .cast<ThreeRenderer>()
+                    .initBgfx(UIntNative(UInt64(prebindInt(args, 0))), Int32(prebindInt(args, 1)),
+                        Int32(prebindInt(args, 2)), options: options))]
     }
     // ===== 抽象层工厂 =====
     b.staticMethod("makeShaderProgram") {

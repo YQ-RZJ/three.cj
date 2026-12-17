@@ -2780,12 +2780,14 @@ void main()
 """
         let pointsFS = """
 #include <bgfx_shader.sh>
+#include <colorspace_pars_fragment>
 uniform vec4 u_color;
 uniform vec4 u_opacity;
 void main()
 {
     // gl_FragColor = vec4( diffuseColor.rgb, diffuseColor.a )
     gl_FragColor = vec4(u_color.rgb, u_opacity.x);
+    #include <colorspace_fragment>
 }
 """
         programs.add("points", ShaderProgram("points", pointsVS, pointsFS, varyingDef: depthVaryingDef))
@@ -2850,6 +2852,7 @@ $input v_isPerspective
 $input v_clipPosition
 #endif
 #include <bgfx_shader.sh>
+#include <colorspace_pars_fragment>
 uniform vec4 u_color;
 uniform vec4 u_opacity;
 #ifdef USE_MAP
@@ -2864,6 +2867,7 @@ void main()
     diffuseColor *= texture2D(map, v_uv);
     #endif
     gl_FragColor = vec4(diffuseColor.rgb, diffuseColor.a);
+    #include <colorspace_fragment>
 }
 """
         programs.add("sprite", ShaderProgram("sprite", spriteVS, spriteFS, varyingDef: basicVaryingDef))
@@ -2912,6 +2916,7 @@ void main()
 $input v_lineDistance
 
 #include <bgfx_shader.sh>
+#include <colorspace_pars_fragment>
 
 uniform vec4 u_color;
 uniform vec4 u_opacity;
@@ -2922,6 +2927,7 @@ void main()
     float d = mod(v_lineDistance, u_dashParams.y);
     if (d > u_dashParams.x) { discard; }
     gl_FragColor = vec4(u_color.rgb, u_opacity.x);
+    #include <colorspace_fragment>
 }
 """
         programs.add("linedashed",
@@ -3256,7 +3262,7 @@ $output v_bgDir
 
 #include <bgfx_shader.sh>
 
-uniform mat4 u_invViewProj;
+// u_invViewProj 已在公共 uniform 头（BgfxShaderSource）声明，重复声明会报 X3003
 
 void main()
 {

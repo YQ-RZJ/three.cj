@@ -757,12 +757,14 @@ color_vertex GLSL 片段字符串
 ## const colorspace\_fragment
 ```cj
 public const colorspace_fragment: String = #"
-gl_FragColor = gl_FragColor;
+#ifdef SRGB_OUTPUT
+	gl_FragColor.rgb = sRGBTransferOETF( gl_FragColor.rgb );
+#endif
 "#
 ```
-colorspace_fragment GLSL 片段字符串
-
-使用仓颉三引号多行字符串语法 `"""..."""`。
+colorspace_fragment GLSL chunk string: applies the sRGB transfer OETF
+(linear → sRGB encoding) to the fragment output color when the
+SRGB_OUTPUT macro is defined
 
 ## const colorspace\_pars\_fragment
 ```cj
@@ -772,20 +774,22 @@ vec4 LinearTransferOETF( in vec4 value ) {
 	return value;
 }
 
-// sRGB 输出编码由 OutputPass 统一处理（见文件头“边界说明”），此处 linearToOutputTexel 为空定义。
+// 精确 sRGB OETF（线性 → sRGB，piecewise 标准曲线；逐分量三元避免 HLSL 对 mix/pow 嵌套的兼容问题）
+vec3 sRGBTransferOETF( in vec3 value ) {
+	vec3 lo = value * 12.92;
+	vec3 hi = 1.055 * pow( max( value, vec3( 0.0, 0.0, 0.0 ) ), vec3( 1.0 / 2.4, 1.0 / 2.4, 1.0 / 2.4 ) ) - vec3( 0.055, 0.055, 0.055 );
+	return vec3(
+		value.r <= 0.0031308 ? lo.r : hi.r,
+		value.g <= 0.0031308 ? lo.g : hi.g,
+		value.b <= 0.0031308 ? lo.b : hi.b
+	);
+}
 
 #define linearToOutputTexel
 "#
 ```
-colorspace_pars_fragment GLSL 片段字符串
-
-使用仓颉三引号多行字符串语法 `"""..."""`。
-
-边界说明：本引擎的 sRGB 输出编码统一由 OutputPass 完成（其 OUTPUT_FS 在 SRGB_TRANSFER
-宏下执行 pow(color, 1/2.2) 的 sRGB OETF），主渲染管线的材质着色器不在此处做 sRGB 编解码，
-故 linearToOutputTexel 保持恒等（空宏）。若后续需要在材质着色器内直接输出 sRGB，
-需恢复 sRGBTransferOETF 并验证 bgfx GLSL→HLSL 翻译器对 mix/pow 嵌套的兼容性
-（此前 HLSL 编译报 X3014 参数数量错误）。
+colorspace_pars_fragment GLSL chunk string: provides LinearTransferOETF
+(identity) and the exact sRGB OETF (sRGBTransferOETF) function definitions
 
 ## const common
 ```cj

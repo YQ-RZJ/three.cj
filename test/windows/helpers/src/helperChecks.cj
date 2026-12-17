@@ -124,10 +124,11 @@ func checkGridHelper(): Unit {
     check("GridHelper: vertexColors == true", grid.material.vertexColors)
     // 中心线（i == center == 2）用 color1：第 i 条线 4 顶点 × 3 分量，起始索引 = 2*4*3 = 24
     let colors = attrArray(grid.geometry, "color")
-    let c1r = Float64(0x44) / 255.0
+    // 期望值直接取自 Color 对象（hex 构造会做 sRGB→工作空间转换，不能按 0x44/255 算）
+    let c1r = Color(0x444444).r
     check("GridHelper: 中心线用 color1", abs(colors[24] - c1r) < 0.001)
-    // 边缘线（i=0）用 color2 0x888888 → (136/255≈0.5333)
-    let c2r = Float64(0x88) / 255.0
+    // 边缘线（i=0）用 color2
+    let c2r = Color(0x888888).r
     check("GridHelper: 边缘线用 color2", abs(colors[0] - c2r) < 0.001)
 }
 
@@ -140,8 +141,9 @@ func checkPolarGridHelper(): Unit {
     check("PolarGridHelper: vertexColors == true", polar.material.vertexColors)
     // 颜色交替：径向线 i=0 用 color2（偶）、i=1 用 color1（奇）——对照 JS (i&1)?color1:color2
     let colors = attrArray(polar.geometry, "color")
-    let c1r = Float64(0x44) / 255.0
-    let c2r = Float64(0x88) / 255.0
+    // 期望值直接取自 Color 对象（hex 构造会做 sRGB→工作空间转换，不能按 0x44/255 算）
+    let c1r = Color(0x444444).r
+    let c2r = Color(0x888888).r
     // 顶点 2,3（第 2 条径向线 i=1 → color1）
     check("PolarGridHelper: 径向线奇偶交替", abs(colors[6] - c1r) < 0.001)
     // 顶点 0,1（第 1 条径向线 i=0 → color2）

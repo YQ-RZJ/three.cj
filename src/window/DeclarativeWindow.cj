@@ -59,6 +59,7 @@ package three.window
 import std.core.*
 import std.collection.ArrayList
 import three.renderers.ThreeRenderer
+import three.renderers.common.RendererInitOptions
 import three.utils.log.*
 import three.utils.log.macros.*
 import three.utils.safe.IReleasable
@@ -84,6 +85,8 @@ public class Window <: IReleasable {
 
     // ===== 声明收集（builder 期间填充，show() 时组合进引擎） =====
     private var _renderer: Option<ThreeRenderer> = None
+    /// 渲染器启动配置（renderWith 时透传给 initBgfx）
+    private var _rendererInitOptions: RendererInitOptions = RendererInitOptions()
     private var _uiBody: Option<() -> Unit> = None
     private var _onInit: ArrayList<() -> Unit> = ArrayList<() -> Unit>()
     private var _onCtxtInit: ArrayList<() -> Unit> = ArrayList<() -> Unit>()
@@ -137,16 +140,23 @@ public class Window <: IReleasable {
     /**
      * @brief[zh-cn] 绑定渲染器（可选）
      * @explain[zh-cn] 声明后自动完成：show 时 bindRenderer(execBgfx)；onInit 时 initBgfx
-     * （原生句柄 + 当前尺寸）；onResize 时 setSize；onClose 时 release。
+     * （原生句柄 + 当前尺寸 + options）；onResize 时 setSize；onClose 时 release。
+     * options 为渲染器启动配置（vsync/debug 等统一收拢在 RendererInitOptions）。
      * 声明了 ui{} 而未绑定渲染器时，ui 声明体无法渲染（告警并跳过）。
+     * @param[zh-cn] renderer 渲染器实例
+     * options 渲染器启动配置（默认 RendererInitOptions()）
      *
      * @brief[en] Binds the renderer (optional)
      * @explain[en] Declaring this automates: bindRenderer(execBgfx) at show; initBgfx
-     * (native handle + current size) in onInit; setSize in onResize; release in onClose.
+     * (native handle + current size + options) in onInit; setSize in onResize; release in onClose.
+     * options is the renderer startup configuration (vsync/debug etc. collected in RendererInitOptions).
      * If ui{} is declared without a renderer, the ui body cannot render (warned and skipped).
+     * @param[en] renderer The renderer instance
+     * options Renderer startup configuration (default RendererInitOptions())
      */
-    public func renderWith(renderer: ThreeRenderer): Window {
+    public func renderWith(renderer: ThreeRenderer, options!: RendererInitOptions = RendererInitOptions()): Window {
         this._renderer = Some(renderer)
+        this._rendererInitOptions = options
         return this
     }
 
@@ -276,7 +286,8 @@ public class Window <: IReleasable {
             if (let Some(r) <- this._renderer) {
                 // pixelRatio 须在 initBgfx 之前设置（initBgfx 按它把逻辑尺寸换算为物理后备缓冲尺寸）
                 r.setPixelRatio(Float64(engine.getPixelRatio()))
-                if (!r.initBgfx(engine.getNativeWindowHandle(), engine.getWidth(), engine.getHeight())) {
+                if (!r.initBgfx(engine.getNativeWindowHandle(), engine.getWidth(), engine.getHeight(),
+                    options: this._rendererInitOptions)) {
                     @LogError(["Window: renderer.initBgfx FAILED"])
                 }
                 r.setSize(engine.getWidth(), engine.getHeight())

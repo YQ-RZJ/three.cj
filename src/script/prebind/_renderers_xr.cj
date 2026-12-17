@@ -199,6 +199,12 @@ public func installXRManager(vm: LuaVM): Unit {
             ref.cast<XRManager>().endSession()
             Array<LuaValue>()
     }
+    // ===== 模拟 presenting（仅测试/演示用） =====
+    b.method("setPresenting") {
+        ref, args =>
+            ref.cast<XRManager>().setPresenting(prebindBool(args, 0))
+            Array<LuaValue>()
+    }
     // ===== 参考空间 / 缩放 / 注视点 =====
     b.method("setReferenceSpaceType") {
         ref, args =>

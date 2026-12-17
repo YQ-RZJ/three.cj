@@ -111,6 +111,12 @@ public class OutputPass <: Pass & IReleasable {
     private var _lastSRGB: Bool = false
 
     /**
+     * 诊断日志节流计数（render 调用次数）。
+     */
+    @LogAssist[debug]
+    private var _debugRenderCount: Int64 = 0
+
+    /**
      * @brief[zh-cn] 构造 OutputPass
      * @param[zh-cn] toneMapping 色调映射模式（默认 ACESFilmicToneMapping=4）
      * @param[zh-cn] exposure 曝光（默认 1.0）
@@ -166,10 +172,10 @@ public class OutputPass <: Pass & IReleasable {
             // 收集 #define 列表
             let defineStrs = ArrayList<String>()
             if (toneDefine.size > 0) {
-                defineStrs.add(toneDefine)
+                defineStrs.add(toneDefine + "=1")
             }
             if (this.sRGB) {
-                defineStrs.add("SRGB_TRANSFER")
+                defineStrs.add("SRGB_TRANSFER=1")
             }
             if (defineStrs.size == 0) {
                 // 无 #define：直接编译（NoToneMapping + 非 sRGB）
@@ -182,7 +188,7 @@ public class OutputPass <: Pass & IReleasable {
                 @LogWarn(["output", "tone mapping variant '${toneDefine}' compile failed, fallback to NoToneMapping"])
                 let fallbackDefs = ArrayList<String>()
                 if (this.sRGB) {
-                    fallbackDefs.add("SRGB_TRANSFER")
+                    fallbackDefs.add("SRGB_TRANSFER=1")
                 }
                 if (fallbackDefs.size == 0) {
                     sp.compile()
@@ -193,6 +199,15 @@ public class OutputPass <: Pass & IReleasable {
             // 记录本次已尝试的变体（即使回退成功也不再逐帧重试失败变体）
             this._lastToneMapping = this.toneMapping
             this._lastSRGB = this.sRGB
+            // 诊断日志（常驻）：记录 OutputPass 编译参数/defines 与最终 program 句柄。
+            @LogAssist[debug](
+            var defLog = ""
+            for (i in 0..defineStrs.size) {
+                if (i > 0) { defLog += ";" }
+                defLog += defineStrs[i]
+            }
+            @LogDebug(["output", "compile toneMapping=${this.toneMapping} toneDefine=${toneDefine} sRGB=${this.sRGB} defs=[${defLog}] progValid=${sp.gfxProgramHandle.isValid} progIdx=${sp.gfxProgramHandle.idx}"])
+            )
             return Some(sp.gfxProgramHandle)
         } else {
             return None
@@ -250,6 +265,12 @@ public class OutputPass <: Pass & IReleasable {
                 this._setVec4Uniform(renderer, uCustom, 0, cp.x, cp.y, cp.z, cp.w)
             }
 
+            @LogAssist[debug](
+            this._debugRenderCount += 1
+            if (this._debugRenderCount <= 2 || this._debugRenderCount % 300 == 0) {
+                @LogDebug(["output", "render #${this._debugRenderCount} toneMapping=${this.toneMapping} exposure=${exp} sRGB=${this.sRGB} renderToScreen=${rt} readBuffer.idx=${readBuffer.idx} writeBuffer.idx=${writeBuffer.idx} targetFB.idx=${targetFB.idx} readTex.idx=${readTex.idx} prog.idx=${prog.idx} size=${w}x${h} viewId=${viewId}"])
+            }
+            )
             this.submitQuad(viewId, prog)
             // 不在此调 present：frame 统一由 EffectComposer.render 末尾触发
         }

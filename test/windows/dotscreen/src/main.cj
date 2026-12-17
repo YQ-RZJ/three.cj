@@ -25,11 +25,8 @@ import std.time.*
 import std.collection.*
 import std.math.*
 import three.renderers.ThreeRenderer
-import three.window.WindowEngine
-import three.window.MouseButton
-import three.window.KeyCode
-import three.window.KeyboardProvider
-import three.window.MouseProvider
+import three.renderers.common.*
+import three.window.*
 import three.core.math.*
 import three.scene.scenegraph.*
 import three.renderers.cameras.*
@@ -37,9 +34,7 @@ import three.scene.entity.*
 import three.scene.scenegraph.*
 import three.scene.objects.*
 import three.renderers.lights.*
-import three.renderers.postprocessing.EffectComposer
-import three.renderers.postprocessing.RenderPass
-import three.renderers.postprocessing.OutputPass
+import three.renderers.postprocessing.*
 import three.utils.constants.*
 import three.utils.log.*
 import three.utils.log.macros.*
@@ -80,7 +75,7 @@ public class TestWindow <: WindowEngine {
         println("[2/5] 初始化 BgfxRenderer（绑定窗口 ${hwnd}, ${w}x${h}）...")
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let ok = this.renderer.initBgfx(hwnd, w, h)
+        let ok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!ok) {
             println("  ThreeRenderer.initBgfx 失败!")
             this.requestClose()
@@ -104,7 +99,9 @@ public class TestWindow <: WindowEngine {
         printHelp()
         println("  鼠标左键拖动：调整公转角度；滚轮：缩放；按窗口关闭按钮退出\n")
 
-        // EffectComposer 链：RenderPass → DotScreenPass → OutputPass → 上屏
+        // EffectComposer 链：RenderPass → OutputPass（线性→色调映射+sRGB，写回线性 RT）→ DotScreenPass → 上屏
+        // DotScreenPass 的 average*10-5+pattern 点阵算法按显示空间亮度设计（输出可为负值，依赖 LDR 钳制），
+        // 放在 OutputPass 之后处理已编码的显示参考图像，避免负值进入 ACES 色调映射导致整屏白反转。
         let dotScreenPass = DotScreenPass(
             center: Vector2(DEFAULT_CENTER_X, DEFAULT_CENTER_Y),
             angle: DEFAULT_ANGLE,
@@ -113,8 +110,8 @@ public class TestWindow <: WindowEngine {
         this.dotScreenPass = Some(dotScreenPass)
         let composer = EffectComposer(this.renderer)
         composer.addPass(RenderPass(this.scene, this.camera))
-        composer.addPass(dotScreenPass)
         composer.addPass(OutputPass(toneMapping: ACESFilmicToneMapping, exposure: 1.0, sRGB: true))
+        composer.addPass(dotScreenPass)
         composer.setSize(Int64(w), Int64(h))
         this.composer = Some(composer)
     }

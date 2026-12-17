@@ -13,9 +13,8 @@ import std.io.*
 import std.time.*
 import std.math.*
 import three.renderers.ThreeRenderer
-import three.window.WindowEngine
-import three.window.MouseButton
-import three.window.MouseProvider
+import three.renderers.common.*
+import three.window.*
 import three.core.math.*
 import three.scene.scenegraph.*
 import three.renderers.cameras.*
@@ -23,8 +22,7 @@ import three.scene.entity.*
 import three.scene.scenegraph.*
 import three.scene.objects.*
 import three.renderers.lights.*
-import three.renderers.postprocessing.EffectComposer
-import three.renderers.postprocessing.RenderPass
+import three.renderers.postprocessing.*
 import three.utils.log.*
 import three.utils.log.macros.*
 import std.collection.*
@@ -64,7 +62,7 @@ public class TestWindow <: WindowEngine {
         println("[2/5] 初始化 BgfxRenderer（绑定窗口 ${hwnd}, ${w}x${h}）...")
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let ok = this.renderer.initBgfx(hwnd, w, h)
+        let ok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!ok) {
             println("  ThreeRenderer.initBgfx 失败!")
             this.requestClose()
@@ -94,9 +92,10 @@ public class TestWindow <: WindowEngine {
         //   composer.render()
         let composer = EffectComposer(this.renderer)
         composer.addPass(RenderPass(this.scene, this.camera))
-        // threshold=0.5：球颜色 ×2 后亮度约 0.78~1.38（红 0.861/绿 1.329/蓝 0.782/橙 1.38/紫红 0.826），
-        // 原 threshold=1.0 只有绿/橙被提取，多数球无 bloom。0.5 让全部球参与光晕。
-        composer.addPass(UnrealBloomPass(strength: 1.0, threshold: 0.5))
+        // threshold=0.3：Color(hex) 在线性工作空间下已 sRGB→linear，×2 后线性亮度：
+        // 红 0.472 / 绿 1.447 / 蓝 0.324 / 橙 1.000 / 紫红 0.570。
+        // 原 threshold=0.5 时红球(0.472)与蓝球(0.324)低于阈值 → 无 bloom；0.3 让全部球参与光晕。
+        composer.addPass(UnrealBloomPass(strength: 1.0, threshold: 0.3))
         composer.setSize(Int64(this.getWidth()), Int64(this.getHeight()))
         this.composer = Some(composer)
     }

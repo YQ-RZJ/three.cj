@@ -37,6 +37,11 @@
  */
 package three.renderers.materials
 
+import three._vendor.fastjson.*
+import three._vendor.fastjson.macros.*
+import three._vendor.fastjson.stream.*
+
+// kind 由 @JsonAdapter 宏按类名生成；缺少该注解时 kind 继承根类返回 "Material"，着色器选择会落入 basic（全白）。
 /**
  * @brief[zh-cn] 阴影贴图全屏blit材质，用全屏四边形采样shadowMap铺满屏幕
  * @explain[zh-cn]
@@ -46,6 +51,7 @@ package three.renderers.materials
  * @explain[en]
  * No mainstream engine counterpart (bgfx4cj extension). Used in debug mode 6 to visually inspect shadow map content.
  */
+@JsonAdapter[polymorphic = true ; ignorePrivate = true ; withSuperClass = Material]
 public class ShadowBlitMaterial <: Material {
     /**
      * @brief[zh-cn] 构造一个新的阴影贴图全屏blit材质

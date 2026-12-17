@@ -1,13 +1,13 @@
 # Interface
 ## interface JsonStreamDeserializable < T >
 ```cj
-public interface JsonStreamDeserializable < T >
+interface JsonStreamDeserializable < T >
 ```
 
 
 ### func fromJson\(JsonStreamReader\)
 ```cj
-static func fromJson(r: JsonStreamReader): T
+func fromJson(r: JsonStreamReader): T
 ```
 
 
@@ -19,7 +19,7 @@ Parameter:
 
 ### func fromJson\(String\)
 ```cj
-static func fromJson(str: String): T
+func fromJson(str: String): T
 ```
 
 

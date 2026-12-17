@@ -39,6 +39,10 @@
  */
 package three.renderers.materials
 
+import three._vendor.fastjson.*
+import three._vendor.fastjson.macros.*
+import three._vendor.fastjson.stream.*
+
 /**
  * @brief[zh-cn] 阴影投影UV可视化材质，输出阴影UV覆盖范围
  * @explain[zh-cn]
@@ -49,6 +53,7 @@ package three.renderers.materials
  * No mainstream engine counterpart (bgfx4cj extension). Used in debug mode 7 to verify that the shadow matrix correctly
  * transforms world coordinates to [0,1]² shadow UV space.
  */
+@JsonAdapter[polymorphic = true ; ignorePrivate = true ; withSuperClass = Material]
 public class ShadowProjMaterial <: Material {
     /**
      * @brief[zh-cn] 构造一个新的阴影投影UV可视化材质

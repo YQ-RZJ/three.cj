@@ -255,8 +255,25 @@ vec3 CineonToneMapping(vec3 color) {
     return color / (color + vec3(0.08, 0.08, 0.08));
 }
 vec3 ACESFilmicToneMapping(vec3 color) {
-    color *= u_toneMappingExposure.x;
-    return clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14), vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
+    // 标准 ACES Filmic（对齐 tonemapping_pars_fragment / three.js 实现）：
+    // 曝光按 /0.6 缩放，经 ACESInputMat → RRTAndODTFit → ACESOutputMat，高亮区自然向白色去饱和。
+    // 注意：显式用逐分量 dot 展开矩阵乘法（不用 mat3/mul），避免 bgfx GLSL→HLSL 对 mat3
+    // 构造/乘法行列序的处理差异导致灰阶/彩色输入出现通道串色。
+    color *= u_toneMappingExposure.x / 0.6;
+    vec3 inputColor = vec3(
+        dot(color, vec3(0.59719, 0.35458, 0.04823)),
+        dot(color, vec3(0.07600, 0.90834, 0.01566)),
+        dot(color, vec3(0.02840, 0.13383, 0.83777))
+    );
+    vec3 a = inputColor * (inputColor + vec3(0.0245786, 0.0245786, 0.0245786)) - vec3(0.000090537, 0.000090537, 0.000090537);
+    vec3 b = inputColor * (0.983729 * inputColor + vec3(0.4329510, 0.4329510, 0.4329510)) + vec3(0.238081, 0.238081, 0.238081);
+    vec3 mapped = a / b;
+    color = vec3(
+        dot(mapped, vec3( 1.60475, -0.53108, -0.07367)),
+        dot(mapped, vec3(-0.10208,  1.10813, -0.00605)),
+        dot(mapped, vec3(-0.00327, -0.07276,  1.07602))
+    );
+    return clamp(color, vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
 }
 vec3 AgXToneMapping(vec3 color) {
     color *= u_toneMappingExposure.x;
@@ -291,7 +308,9 @@ vec3 CustomToneMapping(vec3 color) {
 void main()
 {
     vec4 texel = texture2D(tDiffuse, v_blitUV);
-    vec3 color = texel.rgb;
+    // 半浮点中间 RT 可能携带负值（如 DotScreenPass 的 average*10-5+pattern ∈ [-9,9]），
+    // 色调映射的物理输入不应为负：先钳制到 0，避免负值经 ACES 分式变成白色（画面反转为全白）。
+    vec3 color = max(texel.rgb, vec3(0.0, 0.0, 0.0));
 
     // Tone Mapping（OutputPass.compile 时按 renderer.toneMapping 选一个 #define）
     #ifdef TONE_LINEAR
@@ -310,9 +329,15 @@ void main()
         color = CustomToneMapping(color);
     #endif
 
-    // sRGB OETF（线性 → sRGB，sqrt 近似；OutputPass.compile 时按 renderer.outputColorSpace 决定）
+    // 精确 sRGB OETF（线性 → sRGB，标准 piecewise 曲线；OutputPass.compile 时按 renderer.outputColorSpace 决定）
     #ifdef SRGB_TRANSFER
-        color = pow(color, vec3(1.0/2.2, 1.0/2.2, 1.0/2.2));
+        vec3 srgbLo = color * 12.92;
+        vec3 srgbHi = 1.055 * pow(max(color, vec3(0.0, 0.0, 0.0)), vec3(1.0 / 2.4, 1.0 / 2.4, 1.0 / 2.4)) - vec3(0.055, 0.055, 0.055);
+        color = vec3(
+            color.r <= 0.0031308 ? srgbLo.r : srgbHi.r,
+            color.g <= 0.0031308 ? srgbLo.g : srgbHi.g,
+            color.b <= 0.0031308 ? srgbLo.b : srgbHi.b
+        );
     #endif
 
     gl_FragColor = vec4(color, texel.a);

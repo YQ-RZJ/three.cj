@@ -192,6 +192,7 @@ private class FastProg {
     var lightSuffix: String = ""
     var instSuffix: String = ""
     var envSuffix: String = ""
+    var srgbSuffix: String = ""
     var handle: ProgramHandle = ProgramHandle(65535u16)
 
     init() {}
@@ -210,6 +211,12 @@ protected class BgfxBackend <: IReleasable {
      * @brief[en] Clear color (UInt32 RGBA; synced by the renderer's setClearColor)
      */
     protected var clearColor: UInt32 = 0x00000000u32
+    /**
+     * @brief[zh-cn] 当前 pass 是否直出屏幕（true 时材质变体追加 SRGB_OUTPUT=1 做 linear→sRGB 编码）
+     *
+     * @brief[en] Whether the current pass writes directly to screen (true appends SRGB_OUTPUT=1 to material variants)
+     */
+    private var _outputEncodeSRGB: Bool = false
     /**
      * @brief[zh-cn] 渲染器引用（保留字段：光照绑定读 toneMappingExposure，默认 None 时取 1.0）
      *
@@ -571,11 +578,17 @@ protected class BgfxBackend <: IReleasable {
     public func beginRender(renderContext: RenderContext): Unit {
         let viewId = renderContext.viewId
         let (x, y, w, h) = renderContext.viewport
+        this._outputEncodeSRGB = renderContext.directToScreen
         bgfx_set_view_rect_cj(viewId, UInt16(x), UInt16(y), UInt16(UInt32(w)), UInt16(UInt32(h)))
 
         // 设置清除色（优先取 renderContext.clearColor，由 ThreeRenderer._fillRenderContext 填入默认 clearColor 或由离屏 pass 指定）
         let clearColor = renderContext.clearColor
         @LogTrace(["clear", "beginRender viewId=${viewId} clearColor=${clearColor} rect=(${x},${y},${w},${h})"])
+        @LogAssist[debug](
+        if (this._lightFrameIndex <= 4 || this._lightFrameIndex % 300 == 0) {
+            @LogDebug(["clear", "beginRender viewId=${viewId} clearColor=${clearColor} rect=(${x},${y},${w},${h}) viewport=(${renderContext.width}x${renderContext.height}) frameIdx=${this._lightFrameIndex}"])
+        }
+        )
         bgfx_set_view_clear_cj(viewId, CLEAR_COLOR | CLEAR_DEPTH, clearColor, 1.0f32, 0)
 
         // 设置 view transform（从 renderContext 读取，_render 中已填充相机矩阵）
@@ -957,6 +970,9 @@ protected class BgfxBackend <: IReleasable {
         st.isLineKind = (mat.kind == "LineBasicMaterial" || mat.kind == "LineDashedMaterial")
         st.isPointsKind = (mat.kind == "PointsMaterial")
         st.simpleKind = (mat.kind == "PointsMaterial" || mat.kind == "SpriteMaterial")
+        // 诊断日志（常驻）：仅在材质状态首次计算/变化时输出，记录透明/混合/线框关键属性，
+        // 用于排查透明材质被渲染为不透明（如 blendState 位缺失导致 alpha blend 失效）。
+        @LogDebug(["blend", "refreshMatState mat.id=${mat.id} kind=${mat.kind} transparent=${mat.transparent} opacity=${mat.opacity} blending=${mat.blending} blendSrc=${mat.blendSrc} blendDst=${mat.blendDst} premultiplied=${mat.premultipliedAlpha} blendState=${st.blendState} depthWrite=${mat.depthWrite} wireframe=${mat.wireframe} color=(${mat.color.r},${mat.color.g},${mat.color.b})"])
     }
 
     /**
@@ -1341,8 +1357,15 @@ protected class BgfxBackend <: IReleasable {
         let isLineObj = (mesh is Line) || matState.isLineKind
         let isPointsObj = (mesh is Points) || matState.isPointsKind
         let primState = if (isLineObj) { BgfxConstants.LINES } else if (isPointsObj) { BgfxConstants.POINTS } else { 0u64 }
-        bgfx_set_state_cj(this._baseRenderState | matState.colorWriteState | matState.depthState |
-            primState | cullMode | blendState, 0x00000000u32)
+        let fullState = this._baseRenderState | matState.colorWriteState | matState.depthState |
+            primState | cullMode | blendState
+        @LogAssist[debug](
+        if (mat.transparent && (this._lightFrameIndex <= 3 || this._lightFrameIndex % 300 == 0)) {
+            let primName = if (isLineObj) { "LINES" } else if (isPointsObj) { "POINTS" } else { "TRI" }
+            @LogDebug(["blend", "draw transparent obj=${meshName} mat.id=${mat.id} opacity=${mat.opacity} blending=${mat.blending} blendState=${blendState} fullState=${fullState} prim=${primName} depthState=${matState.depthState} colorWriteState=${matState.colorWriteState}"])
+        }
+        )
+        bgfx_set_state_cj(fullState, 0x00000000u32)
 
         // 7.5 绑定材质 uniform（u_color / u_opacity + 各材质特有 uniform）
         // 通用 chunk 系统的 meshbasic/meshphong/meshstandard FS 均声明：
@@ -2097,17 +2120,19 @@ protected class BgfxBackend <: IReleasable {
     private var _fastProgCache: HashMap<Int64, FastProg> = HashMap<Int64, FastProg>()
 
     private func _storeFastProg(matId: Int64, instSuffix: String, envSuffix: String,
-                               lightSuffix: String, handle: ProgramHandle): Unit {
+                               srgbSuffix: String, lightSuffix: String, handle: ProgramHandle): Unit {
         if (let Some(fp) <- this._fastProgCache.get(matId)) {
             fp.lightSuffix = lightSuffix
             fp.instSuffix = instSuffix
             fp.envSuffix = envSuffix
+            fp.srgbSuffix = srgbSuffix
             fp.handle = handle
         } else {
             let fp = FastProg()
             fp.lightSuffix = lightSuffix
             fp.instSuffix = instSuffix
             fp.envSuffix = envSuffix
+            fp.srgbSuffix = srgbSuffix
             fp.handle = handle
             this._fastProgCache[matId] = fp
         }
@@ -2221,12 +2246,15 @@ protected class BgfxBackend <: IReleasable {
         // IBL 变体：存在生效环境贴图时追加 "_env" 后缀，与无 envMap 的变体区分缓存
         // （否则同一材质在不同场景/不同环境贴图状态下会误用已编译变体）
         let envSuffix = if (let Some(_) <- this._effectiveEnvMap(mat)) { "_env" } else { "" }
+        // 输出编码变体：直出屏幕（UNORM 交换链）需把线性颜色 OETF 编码为 sRGB；
+        // 离屏线性 RT（后处理链 RenderPass）保持线性，由 OutputPass 统一做色调映射+编码。
+        let srgbSuffix = if (this._outputEncodeSRGB) { "_srgb" } else { "" }
         // 快路径：按 mat.id 记忆「上次命中的变体指纹」。命中时不重建 70+ 字符的 variantKey
         // （3 次字符串拼接）也不做长字符串哈希，只比对 3 个短分量。
-        // 指纹任一分量变化（光照数量/阴影类型/实例化/环境贴图）即回退到完整键路径。
+        // 指纹任一分量变化（光照数量/阴影类型/实例化/环境贴图/输出编码）即回退到完整键路径。
         if (let Some(fp) <- this._fastProgCache.get(mat.id)) {
             if (fp.instSuffix == instSuffix && fp.envSuffix == envSuffix &&
-                fp.lightSuffix == frameLightSuffix) {
+                fp.srgbSuffix == srgbSuffix && fp.lightSuffix == frameLightSuffix) {
                 return fp.handle
             }
         }
@@ -2260,9 +2288,9 @@ protected class BgfxBackend <: IReleasable {
             }
             this._matVariantPrefixCache.add(mat.id, matPrefix)
         }
-        let variantKey = matPrefix + frameLightSuffix + instSuffix + envSuffix
+        let variantKey = matPrefix + frameLightSuffix + instSuffix + envSuffix + srgbSuffix
         if (let Some(h) <- this._variantProgCache.get(variantKey)) {
-            this._storeFastProg(mat.id, instSuffix, envSuffix, frameLightSuffix, h)
+            this._storeFastProg(mat.id, instSuffix, envSuffix, srgbSuffix, frameLightSuffix, h)
             return h
         }
         @LogDebug(["program", "compiling variant key=" + variantKey + " shaderName=" + shaderName + " texFlags=" + texFlagsPart])
@@ -2284,12 +2312,26 @@ protected class BgfxBackend <: IReleasable {
                 arr.add("USE_INSTANCING=1")
                 defArray = arr.toArray()
             }
+            if (this._outputEncodeSRGB) {
+                let arr2 = ArrayList<String>()
+                for (d in defArray) { arr2.add(d) }
+                arr2.add("SRGB_OUTPUT=1")
+                defArray = arr2.toArray()
+            }
+            @LogAssist[debug](
+            var dstr = ""
+            for (i in 0..defArray.size) {
+                if (i > 0) { dstr += ";" }
+                dstr += defArray[i]
+            }
+            @LogDebug(["program", "variant compile key=${variantKey} shader=${shaderName} instanced=${instanced} srgbOutput=${this._outputEncodeSRGB} defines=[${dstr}]"])
+            )
             lightDefs.dispose()
             variantProg.compileBgfx(extraDefines: defArray)
             defines.dispose()
             if (variantProg.programHandle.idx != 65535u16) {
                 this._variantProgCache.add(variantKey, variantProg.programHandle)
-                this._storeFastProg(mat.id, instSuffix, envSuffix, frameLightSuffix, variantProg.programHandle)
+                this._storeFastProg(mat.id, instSuffix, envSuffix, srgbSuffix, frameLightSuffix, variantProg.programHandle)
                 @LogDebug(["program", "variant compiled OK key=" + variantKey + " idx=" + variantProg.programHandle.idx.toString()])
                 return variantProg.programHandle
             }
@@ -2298,7 +2340,7 @@ protected class BgfxBackend <: IReleasable {
             // 走完整编译流程（实测 800 对象场景每帧重试，单帧多花数百 ms）。
             // 调用方按 idx==65535 跳过 submit，语义与首次失败一致。
             this._variantProgCache.add(variantKey, ProgramHandle(65535u16))
-            this._storeFastProg(mat.id, instSuffix, envSuffix, frameLightSuffix, ProgramHandle(65535u16))
+            this._storeFastProg(mat.id, instSuffix, envSuffix, srgbSuffix, frameLightSuffix, ProgramHandle(65535u16))
             return ProgramHandle(65535u16)
         }
         @LogError(["program", "base shader not found: " + shaderName])

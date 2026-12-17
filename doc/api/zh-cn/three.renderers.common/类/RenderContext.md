@@ -129,6 +129,12 @@ public var depthClearValue: Float64 = 1.0
 ```
 深度清除值
 
+### var directToScreen
+```cj
+public var directToScreen: Bool = true
+```
+本次渲染是否直接输出到屏幕（true=交换链 UNORM，false=离屏线性 RT）
+
 ### var height
 ```cj
 public var height: Int64 = 0

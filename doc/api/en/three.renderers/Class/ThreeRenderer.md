@@ -126,9 +126,9 @@ Return:
 
 - The renderer backend type enum
 
-### func initBgfx\(UIntNative,Int32,Int32,Bool,UInt32,UInt32,UInt8,UInt8\)
+### func initBgfx\(UIntNative,Int32,Int32,RendererInitOptions\)
 ```cj
-public func initBgfx(hwnd: UIntNative, width: Int32, height: Int32, vsync!: Bool = false, msaa!: UInt32 = GfxResetFlag.NONE, maxAnisotropy!: UInt32 = GfxResetFlag.NONE, numBackBuffers!: UInt8 = 2u8, maxFrameLatency!: UInt8 = 2u8): Bool
+public func initBgfx(hwnd: UIntNative, width: Int32, height: Int32, options!: RendererInitOptions = RendererInitOptions()): Bool
 ```
 Initialize the render backend
 
@@ -136,14 +136,10 @@ Parameter:
 
 |Name|Type|Describe|
 |---|---|---|
-|hwnd|UIntNative|Native window handlewidth Window logical widthheight Window logical heightvsync Enable vertical sync (default false, i.e. refresh rate not capped). When on, the framerate is capped by the display refresh rate (60Hz display → 60FPS ceiling); when off, framesare produced as fast as CPU/GPU allow (hundreds of FPS on simple scenes) buttearing/uneven pacing may occur.msaa Multisample level, combine GfxResetFlag.MSAA_* constants (0 = disabled).maxAnisotropy Maximum anisotropy filtering (0 = disabled).numBackBuffers Number of back buffers (1..MAX_BACK_BUFFERS; more hides GPU jitter, adds latency).maxFrameLatency Maximum queued frames allowed.|
+|hwnd|UIntNative|Native window handlewidth Window logical widthheight Window logical heightoptions Renderer startup configuration (default RendererInitOptions()). Collectsvsync, msaa, maxAnisotropy, numBackBuffers, maxFrameLatency, debug, profile, etc.vsync defaults to false; when on, the frame rate is capped by the display refreshrate (60Hz display → 60FPS ceiling); when off, frames are produced as fast asCPU/GPU allow (hundreds of FPS on simple scenes) but tearing/uneven pacing may occur.|
 |width|Int32||
 |height|Int32||
-|vsync|Bool||
-|msaa|UInt32||
-|maxAnisotropy|UInt32||
-|numBackBuffers|UInt8||
-|maxFrameLatency|UInt8||
+|options|RendererInitOptions||
 
 Return: 
 

@@ -71,9 +71,15 @@ import std.env.*
 
 /// 编译期日志档位（由编译进程环境变量 THREE_LOG_LEVEL 决定，宏 DLL 加载时求值固化）：
 /// -1=off（默认），1=error，2=warn，3=info，4=debug，5=trace
+/// 无法识别的 THREE_LOG_LEVEL 原始值：包初始化（宏 DLL 加载）时记录，展开期在
+/// 首个宏调用点经 diagReport 补报（diagReport 仅在宏展开过程中调用有效）
+internal var unresolvedLevelRaw: Option<String> = None
+
+/// 编译期日志档位（由编译进程环境变量 THREE_LOG_LEVEL 决定，宏 DLL 加载时求值固化）：
+/// -1=off（默认），1=error，2=warn，3=info，4=debug，5=trace
 internal let COMPILE_LOG_LEVEL: Int64 = resolveLogLevel()
 
-/// 解析编译期环境变量 THREE_LOG_LEVEL → 档位数值；未设置按 off，无法识别按 off 并打印提示
+/// 解析编译期环境变量 THREE_LOG_LEVEL → 档位数值；未设置按 off，无法识别按 off 并延迟报告
 internal func resolveLogLevel(): Int64 {
     let rawOpt = getVariable("THREE_LOG_LEVEL")
     if (rawOpt.isNone()) {
@@ -88,8 +94,22 @@ internal func resolveLogLevel(): Int64 {
         case "trace" => return 5
         case "off" => return -1
         case _ =>
-            println("[LogMacros] unknown THREE_LOG_LEVEL '${raw}' (expect off/error/warn/info/debug/trace), fallback to off")
+            unresolvedLevelRaw = Some(raw)
             return -1
+    }
+}
+
+/// 宏展开期诊断：若编译档位无法识别，在调用点以编译期 WARNING 报告（仅报告一次）。
+/// diagReport 只能在宏展开过程中调用，包初始化阶段无法直接报告，故延迟到此处。
+internal func reportUnresolvedLevel(callSiteTokens: Tokens): Unit {
+    if (callSiteTokens.size == 0) {
+        return
+    }
+    if (let Some(raw) <- unresolvedLevelRaw) {
+        diagReport(DiagReportLevel.WARNING, callSiteTokens,
+            "unknown THREE_LOG_LEVEL '${raw}'",
+            "expect off/error/warn/info/debug/trace, fallback to off")
+        unresolvedLevelRaw = None
     }
 }
 
@@ -121,6 +141,7 @@ internal func levelEnabled(minLevel: Int64): Bool {
  *              at non-debug levels.
  */
 public macro LogLevelEnabled(levelTokens: Tokens): Tokens {
+    reportUnresolvedLevel(levelTokens)
     let raw = levelTokens.toString().trimAscii()
     let level: Int64 = match (raw) {
         case "1" => 1
@@ -328,6 +349,7 @@ internal func trimBytesRangeHelper(bytes: Array<UInt8>, start: Int64, end: Int64
  * @param[en] params Message parameters (the first is the tag/module name; a prefix is added automatically)
  */
 public macro LogError(inputTokens: Tokens): Tokens {
+    reportUnresolvedLevel(inputTokens)
     if (!levelEnabled(1)) {
         return cangjieLex("()")
     }
@@ -342,6 +364,7 @@ public macro LogError(inputTokens: Tokens): Tokens {
  * @param[en] params Message parameters (the first is the tag/module name; a prefix is added automatically)
  */
 public macro LogWarn(inputTokens: Tokens): Tokens {
+    reportUnresolvedLevel(inputTokens)
     if (!levelEnabled(2)) {
         return cangjieLex("()")
     }
@@ -359,6 +382,7 @@ public macro LogWarn(inputTokens: Tokens): Tokens {
  * @param[en] params Message parameters
  */
 public macro LogWarnOnce(inputTokens: Tokens): Tokens {
+    reportUnresolvedLevel(inputTokens)
     if (!levelEnabled(2)) {
         return cangjieLex("()")
     }
@@ -387,6 +411,7 @@ public macro LogWarnOnce(inputTokens: Tokens): Tokens {
  * @param[en] params Message parameters (the first is the tag/module name; a prefix is added automatically)
  */
 public macro LogInfo(inputTokens: Tokens): Tokens {
+    reportUnresolvedLevel(inputTokens)
     if (!levelEnabled(3)) {
         return cangjieLex("()")
     }
@@ -401,6 +426,7 @@ public macro LogInfo(inputTokens: Tokens): Tokens {
  * @param[en] params Message parameters (the first is the tag/module name; a prefix is added automatically)
  */
 public macro LogDebug(inputTokens: Tokens): Tokens {
+    reportUnresolvedLevel(inputTokens)
     if (!levelEnabled(4)) {
         return cangjieLex("()")
     }
@@ -415,9 +441,54 @@ public macro LogDebug(inputTokens: Tokens): Tokens {
  * @param[en] params Message parameters (the first is the tag/module name; a prefix is added automatically)
  */
 public macro LogTrace(inputTokens: Tokens): Tokens {
+    reportUnresolvedLevel(inputTokens)
     if (!levelEnabled(5)) {
         return cangjieLex("()")
     }
     let (body, handler) = parseArgs(inputTokens)
     return emitLog("trace", body, handler)
+}
+
+/**
+ * @brief[zh-cn] 日志辅助代码条件编译属性宏：标记/包裹的代码仅在编译期日志档位达标时生成
+ * @explain[zh-cn] 用于辅助 @Log* 宏的使用——明确标记一段代码是"日志相关辅助代码"
+ *               （如诊断上下文构造、调试用变量、耗时统计等）。属性 `[...]` 给出达标
+ *               所需的最低级别（error/warn/info/debug/trace）：
+ * ```
+ * \@LogAssist[debug](let diag = buildDiagnostics())   // 包裹表达式：达标时展开为该表达式
+ * \@LogAssist[trace]
+ * func dumpScene() { ... }                            // 标记声明：达标时原样保留该声明
+ * ```
+ *               档位达标（>= 属性级别）→ 输入 Tokens 原样返回（声明/表达式均保留）；
+ *               不达标 → 展开为空 Tokens，代码完全不生成，零开销。无法识别的属性
+ *               按 off 处理（编译期打印提示，与包级 THREE_LOG_LEVEL 约定一致）。
+ *
+ * @brief[en] Conditional-compilation attribute macro for log-assist code
+ * @explain[en] Marks code as log-related assist code (context building, debug variables,
+ *              timing, etc.) used alongside the @Log* macros. The attribute `[...]` gives
+ *              the minimum level (error/warn/info/debug/trace) required for the code to
+ *              be generated. When the compile-time level meets it, the input Tokens are
+ *              returned unchanged (declaration or expression); otherwise the macro
+ *              expands to empty Tokens. An unrecognized attribute falls back to off
+ *              (with a compile-time notice, matching the THREE_LOG_LEVEL convention).
+ */
+public macro LogAssist(attrTokens: Tokens, inputTokens: Tokens): Tokens {
+    reportUnresolvedLevel(attrTokens)
+    let raw = attrTokens.toString().trimAscii()
+    let minLevel: Int64 = match (raw) {
+        case "error" => 1
+        case "warn" => 2
+        case "info" => 3
+        case "debug" => 4
+        case "trace" => 5
+        case _ =>
+            diagReport(DiagReportLevel.WARNING, attrTokens,
+                "unknown @LogAssist level '${raw}'",
+                "expect error/warn/info/debug/trace, treated as off (no code generated)")
+            -1
+    }
+    if (!levelEnabled(minLevel)) {
+        return Tokens()
+    }
+    return inputTokens
 }

@@ -31,7 +31,7 @@
 ### Exception
 |  Name   | Describe  |
 |  ----  | ----  |
+|[JsonGetValueException](./Exception/JsonGetValueException.md#class-jsongetvalueexception)||
 |[JsonFieldNotExist](./Exception/JsonFieldNotExist.md#class-jsonfieldnotexist)||
 |[JsonTypeMismatch](./Exception/JsonTypeMismatch.md#class-jsontypemismatch)||
-|[JsonGetValueException](./Exception/JsonGetValueException.md#class-jsongetvalueexception)||
 

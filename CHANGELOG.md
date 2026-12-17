@@ -2,6 +2,8 @@
 
 ## Feature
 
+chore: 补充最近变更的 Lua 侧绑定；
+chore: 补齐 ReflectorMaterial 的 @JsonAdapter 宏，以统一使用开发方式；
 refactor: 全量移出渲染管道部分内置非常用后处理Pass；
 chore: 追加部分日志输出点；
 test: 调整compute为sc风格，而非平台宏模式；
@@ -20,6 +22,9 @@ feat：补充关于3D纹理的外部通路；
 
 ## fix
 
+fix: 修复 castShadow 过滤缺失导致的渲染异常问题（回归测试）；
+fix: 修复纹理缺失 @JsonAdapter 导致 kind 继承根类无法正确分发的问题（回归测试）；
+fix: 修复 unreal_bloom 低于阈值的问题（回归测试）；
 fix: 修复 Mesh clone 的缺失问题；
 fix: 修复 let 作为 match 成员恒定命中第一个 case 的问题；
 

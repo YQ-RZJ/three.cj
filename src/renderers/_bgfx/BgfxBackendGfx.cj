@@ -136,13 +136,11 @@ extend BgfxBackend {
     /**
      * 初始化后端设备并绑定平台窗口。
      * width/height 为物理像素尺寸（渲染器层完成逻辑尺寸到物理尺寸的换算）；
-     * msaa/maxAnisotropy 为呈现质量标志；numBackBuffers/maxFrameLatency 为
-     * 交换链配置。返回 false 表示失败（含自动降级到自动选择渲染器后仍失败），
-     * 不抛异常。渲染器层的初始化附属动作（shader 库初始化、主视图清屏等）
-     * 不属后端职责，由渲染器在 initialize 成功后自行执行。
+     * options 为渲染器启动配置（呈现质量/交换链/调试剖析）。返回 false 表示失败
+     * （含自动降级到自动选择渲染器后仍失败），不抛异常。渲染器层的初始化附属动作
+     * （shader 库初始化、主视图清屏等）不属后端职责，由渲染器在 initialize 成功后自行执行。
      */
-    public func initialize(hwnd: UIntNative, width: Int32, height: Int32, vsync!: Bool, msaa!: UInt32,
-        maxAnisotropy!: UInt32, numBackBuffers!: UInt8, maxFrameLatency!: UInt8): Bool {
+    public func initialize(hwnd: UIntNative, width: Int32, height: Int32, options!: RendererInitOptions): Bool {
         let resultBox: Box<Bool> = Box(false)
         gfxBackendExec.execSync(
             {
@@ -158,22 +156,17 @@ extend BgfxBackend {
                     // 主窗口交换链经 Init.swapChain 传入（nwh 从 platformData 移入 swapChain）
                     initParams.swapChain.width = UInt32(width)
                     initParams.swapChain.height = UInt32(height)
-                    // reset 标志位按位组合：MSAA | (VSYNC 可选) | MAXANISOTROPY(可选)
-                    var resetFlags = msaa
-                    if (vsync) {
-                        resetFlags |= bgfx.RESET_VSYNC
-                    }
-                    if (maxAnisotropy != bgfx.RESET_NONE) {
-                        resetFlags |= bgfx.RESET_MAXANISOTROPY
-                    }
+                    // reset 标志位按位组合：MSAA | (VSYNC 可选) | MAXANISOTROPY(可选)，
+                    // 统一由 RendererInitOptions.toResetFlags() 计算
+                    let resetFlags = options.toResetFlags()
                     initParams.reset = resetFlags
-                    initParams.swapChain.numBackBuffers = numBackBuffers
-                    initParams.swapChain.maxFrameLatency = maxFrameLatency
-                    initParams.debug = false
-                    initParams.profile = false
+                    initParams.swapChain.numBackBuffers = options.numBackBuffers
+                    initParams.swapChain.maxFrameLatency = options.maxFrameLatency
+                    initParams.debug = options.debug
+                    initParams.profile = options.profile
                     @LogDebug(["API", "setting nwh via intToCPointer, hwnd=" + hwnd.toString() +
-                " reset=" + resetFlags.toString() + " numBackBuffers=" + numBackBuffers.toString() +
-                " maxFrameLatency=" + maxFrameLatency.toString()])
+                " reset=" + resetFlags.toString() + " numBackBuffers=" + options.numBackBuffers.toString() +
+                " maxFrameLatency=" + options.maxFrameLatency.toString()])
                     initParams.swapChain.nwh = intToCPointer(hwnd)
                     unsafe { initPtr.write(initParams) }
                     var ok = bgfx.bgfx_init_cj(initPtr)

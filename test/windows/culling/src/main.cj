@@ -30,6 +30,7 @@ import std.random.*
 import std.time.*
 import std.collection.*
 import three.renderers.ThreeRenderer
+import three.renderers.common.*
 import three.window.WindowEngine
 import three.core.math.*
 import three.scene.scenegraph.*
@@ -110,7 +111,7 @@ public class CullingTestWindow <: WindowEngine {
         let h = this.getHeight()
         println("[1/3] 初始化 ThreeRenderer（绑定窗口 ${hwnd}, ${w}x${h}）...")
         this.renderer.setPixelRatio(Float64(this.getPixelRatio()))
-        let rok = this.renderer.initBgfx(hwnd, w, h)
+        let rok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!rok) {
             println("  ThreeRenderer.initBgfx 失败!")
             this.requestClose()

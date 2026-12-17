@@ -31,12 +31,26 @@ on:
         description: "产物类型，逗号分隔：arm64-v8a,simulator-arm64,simulator-x86_64（留空=全部）"
         required: false
         default: ""
+  push:
+    tags: ["v*"]
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+# push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
+env:
+  CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-mac-aarch64-ios-1.2.0.tar.gz&objectKey=6ab1ea52e4bd101f57762f5a"
+  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-arm64-v8a-release-static.tar.gz"
+  NATIVE_LIBS_URL_SIM_ARM64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-arm64-sim-release-static.tar.gz"
+  NATIVE_LIBS_URL_SIM_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-x86_64-sim-release-static.tar.gz"
+  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
 
 permissions:
   contents: read
 
 jobs:
   config:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     outputs:
       variants: ${{ steps.set.outputs.variants }}
@@ -49,6 +63,7 @@ jobs:
 
   build:
     needs: config
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     name: ${{ matrix.variant }}
     runs-on: macos-latest
     timeout-minutes: 120
@@ -58,16 +73,23 @@ jobs:
         variant: ${{ fromJSON(needs.config.outputs.variants) }}
         include:
           - variant: arm64-v8a
-            libs-input: native-libs-url-arm64-v8a
             sdk-platform: iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk
           - variant: simulator-arm64
-            libs-input: native-libs-url-simulator-arm64
             sdk-platform: iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk
           - variant: simulator-x86_64
-            libs-input: native-libs-url-simulator-x86_64
             sdk-platform: iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk
     steps:
       - uses: actions/checkout@v4
+
+      - name: Resolve native libs URL (${{ matrix.variant }})
+        run: |
+          case "${{ matrix.variant }}" in
+            arm64-v8a)        URL="${{ inputs.native-libs-url-arm64-v8a || env.NATIVE_LIBS_URL_ARM64_V8A }}" ;;
+            simulator-arm64)  URL="${{ inputs.native-libs-url-simulator-arm64 || env.NATIVE_LIBS_URL_SIM_ARM64 }}" ;;
+            simulator-x86_64) URL="${{ inputs.native-libs-url-simulator-x86_64 || env.NATIVE_LIBS_URL_SIM_X86_64 }}" ;;
+          esac
+          if [ -z "$URL" ]; then echo "[ERROR] 变体 ${{ matrix.variant }} 未提供 native-libs-url"; exit 1; fi
+          echo "NATIVE_URL=$URL" >> "$GITHUB_ENV"
 
       # cjpm.toml [target.*] ios 段的 compile-option 引用这两个变量；
       # 真机与模拟器分别指向各自的 Xcode SDK
@@ -79,7 +101,7 @@ jobs:
 
       - name: Install Cangjie SDK
         run: |
-          curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/cangjie-sdk.tar.gz" "${{ inputs.cangjie-url }}"
+          curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/cangjie-sdk.tar.gz" "${{ inputs.cangjie-url || env.CANGJIE_URL }}"
           CJ_ROOT="$RUNNER_TEMP/cangjie-sdk"
           mkdir -p "$CJ_ROOT" && tar -xzf "$RUNNER_TEMP/cangjie-sdk.tar.gz" -C "$CJ_ROOT"
           CJ_SH=$(find "$CJ_ROOT" -type f -name envsetup.sh 2>/dev/null | head -1)
@@ -110,12 +132,43 @@ jobs:
           python3 .github/scripts/build_three.py \
             --product-type "${{ inputs.product-type }}" \
             --platform ios --arch ${{ matrix.variant }} \
-            --native-url "${{ inputs[matrix.libs-input] }}" \
-            --host-url "${{ inputs.native-libs-url-host }}" --host-tag MACOS_ARM64
+            --native-url "$NATIVE_URL" \
+            --host-url "${{ inputs.native-libs-url-host || env.NATIVE_LIBS_URL_HOST }}" --host-tag MACOS_ARM64
 
-      - name: Upload dist
+      - name: Upload shared zip
         uses: actions/upload-artifact@v4
         with:
-          name: three-ios-${{ matrix.variant }}
-          path: dist/*
+          name: three-ios-${{ matrix.variant }}-shared
+          path: dist/*-shared.zip
+          if-no-files-found: ignore
           retention-days: 30
+
+      - name: Upload static zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-ios-${{ matrix.variant }}-static
+          path: dist/*-static.zip
+          if-no-files-found: ignore
+          retention-days: 30
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: release-assets
+
+      - name: Publish release (直接上传各静态/动态库 zip，不再套总包)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: three.cj ${{ github.ref_name }}
+          files: release-assets/*.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true

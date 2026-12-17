@@ -112,9 +112,13 @@ public func createScene(width: Int32, height: Int32, renderer: ThreeRenderer): S
     // updateCamera（非 presenting 无副作用）+ 私有联合投影/用户相机更新调用路径
     xrManager.updateCamera(camera)
     println("  [xr] updateCamera(non-presenting) OK")
-    // 会话接口（无 XR 设备，验证不崩溃）
-    xrManager.requestSession("immersive-vr")
-    println("  [xr] requestSession(immersive-vr) → presenting=${xrManager.isXRPresenting()}")
+    // 会话接口（无真实 XR 运行时：requestSession 返回 false，不伪造会话状态）
+    let sessionOk = xrManager.requestSession("immersive-vr")
+    println("  [xr] requestSession(immersive-vr) → ok=${sessionOk} presenting=${xrManager.isXRPresenting()}")
+    // 测试场景无真实 XR 设备：显式进入模拟 presenting，验证双眼 ArrayCamera 渲染路径
+    // （左右眼视口 + IPD 偏移 + 联合投影）。endSession 放循环结束后验证。
+    xrManager.setPresenting(true)
+    println("  [xr] setPresenting(true) → presenting=${xrManager.isXRPresenting()}")
     // 注意：此处保留 presenting=true（不 endSession），
     // 渲染循环将用 ArrayCamera（左右眼）渲染双眼画面；endSession 放循环结束后验证。
 

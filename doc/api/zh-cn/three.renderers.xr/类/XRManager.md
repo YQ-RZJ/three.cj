@@ -173,6 +173,18 @@ public func setFramebufferScaleFactor(factor: Float64): Unit
 |---|---|---|
 |factor|Float64|缩放因子|
 
+### func setPresenting\(Bool\)
+```cj
+public func setPresenting(value: Bool): Unit
+```
+模拟设置 XR presenting 状态（仅测试/演示用）
+
+参数: 
+
+|名称|类型|描述|
+|---|---|---|
+|value|Bool|true=进入 presenting（sessionState=Active），false=退出（None）|
+
 ### func setReferenceSpaceType\(XRReferenceSpaceType\)
 ```cj
 public func setReferenceSpaceType(`type`: XRReferenceSpaceType): Unit

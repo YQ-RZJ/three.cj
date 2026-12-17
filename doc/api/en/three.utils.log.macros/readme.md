@@ -5,6 +5,7 @@
 ### Marco
 |  Name   | Describe  |
 |  ----  | ----  |
+|[LogAssist(Tokens, Tokens)](./Marco.md#macro-logassisttokens-tokens)|Conditional-compilation attribute macro for log-assist code|
 |[LogDebug(Tokens)](./Marco.md#macro-logdebugtokens)|Emits a Debug-level log message|
 |[LogError(Tokens)](./Marco.md#macro-logerrortokens)|Emits an Error-level log message|
 |[LogInfo(Tokens)](./Marco.md#macro-loginfotokens)|Emits an Info-level log message|

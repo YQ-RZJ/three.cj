@@ -1076,12 +1076,18 @@ public class BgfxShadowPass {
 
     /**
      * @brief[zh-cn] 递归收集场景中所有 castShadow 的 Mesh 几何体作为阴影 caster
-     * @explain[zh-cn] 当前简化为收集所有 Mesh（不区分 castShadow 标志，因 Light 基类无 castShadow 字段，默认所有几何体都参与阴影深度 pass）
+     * @explain[zh-cn] 只收集显式开启 castShadow 的 Mesh（对齐 three.js 语义）。
+     *                 不可见对象（visible=false）同样跳过。
+     *                 注意：receiveShadow 属于主 pass 光照着色器的采样开关，
+     *                 不在深度 pass 里过滤。
      * @param[zh-cn] obj 场景对象
      * renderObjects 渲染对象列表
      *
      * @brief[en] Recursively collect all castShadow Mesh geometry in the scene as shadow casters
-     * @explain[en] Currently simplified to collect all Meshes (no castShadow flag distinction, as Light base class has no castShadow field, all geometry participates in shadow depth pass by default)
+     * @explain[en] Only Meshes with castShadow enabled are collected (matching three.js semantics).
+     *              Invisible objects (visible=false) are skipped as well.
+     *              Note: receiveShadow is a main-pass lighting-shader sampling switch and
+     *              is NOT filtered in the shadow depth pass.
      * @param[en] obj Scene object
      * renderObjects Render object list
      */
@@ -1091,12 +1097,20 @@ public class BgfxShadowPass {
             if (child.children.size > 0) {
                 this._collectShadowCasters(child, renderObjects)
             }
+            // 对齐 three.js 语义：不可见对象不参与阴影深度 pass
+            if (!child.visible) { continue }
             // 关键：仓颉 `match (child as Mesh)` 的运行时 cast 检查对 Mesh 子类不生效
             // （GroundPlane/FloatingCube 的 kind=Mesh 但 cast 不匹配 → casters.size=0 → blit 空 = 黑）
             // 改用 kind 字段判断（对照 Renderer._collectRenderObjects 既有风格），
             // 然后用 match (child as Mesh) 解构 Option<Mesh> 拿 Mesh 实例（child.kind=Mesh 已保证安全）。
             if (child.kind == "Mesh") {
                 if (let Some(mesh) <- (child as Mesh)) {
+                    // castShadow 过滤：GroundPlane（castShadow=false）/视锥可视化盒等
+                    // 不应写入阴影深度图；此前未过滤导致光源视锥内地面整片被误判为阴影。
+                    if (!mesh.castShadow) {
+                        @LogTrace(["shadow", "_collectShadowCasters SKIP castShadow=false name=${mesh.name}"])
+                        continue
+                    }
                     // Mesh.material 字段类型是 Material（非 Option<Material>），直接用
                     // 池化复用 RenderObject：避免每个 caster 每帧新建一个
                     // RenderObject（连带分配 RenderContext/Camera/Scene/Matrix 等）

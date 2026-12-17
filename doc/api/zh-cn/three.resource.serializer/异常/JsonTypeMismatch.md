@@ -1,13 +1,13 @@
 # 类
 ## class JsonTypeMismatch
 ```cj
-public class JsonTypeMismatch <: Exception
+class JsonTypeMismatch
 ```
 
 
 ### func init\(String,String,String,String\)
 ```cj
-public init(className: String, fieldName: String, expectedType: String, actualType: String)
+init(className: String, fieldName: String, expectedType: String, actualType: String)
 ```
 
 

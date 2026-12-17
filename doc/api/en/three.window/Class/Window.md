@@ -113,9 +113,9 @@ public func release(): Bool
 ```
 IReleasable: request close and join the pump thread (idempotent)
 
-### func renderWith\(ThreeRenderer\)
+### func renderWith\(ThreeRenderer,RendererInitOptions\)
 ```cj
-public func renderWith(renderer: ThreeRenderer): Window
+public func renderWith(renderer: ThreeRenderer, options!: RendererInitOptions = RendererInitOptions()): Window
 ```
 Binds the renderer (optional)
 
@@ -123,7 +123,8 @@ Parameter:
 
 |Name|Type|Describe|
 |---|---|---|
-|renderer|ThreeRenderer||
+|renderer|ThreeRenderer|The renderer instanceoptions Renderer startup configuration (default RendererInitOptions())|
+|options|RendererInitOptions||
 
 ### func run\(\)
 ```cj

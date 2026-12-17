@@ -21,6 +21,7 @@ import std.time.*
 import std.math.*
 import three.core.math.*
 import three.renderers.ThreeRenderer
+import three.renderers.common.*
 import three.window.Window
 import three.scene.scenegraph.*
 import three.scene.entity.*
@@ -91,7 +92,7 @@ class NoUiWindowTest {
 
     func run(): Bool {
         let win = Window(title: "No ImGui", width: 640, height: 480) { w =>
-            w.renderWith(this.renderer)
+            w.renderWith(this.renderer, options: RendererInitOptions( vsync: true ))
             w.onInit({ =>
                 this.renderer.setClearColor(Color(0x20, 0x20, 0x30))
                 this.camera.position.set(0.0, 2.0, 4.0)
@@ -158,7 +159,7 @@ class UiWindowTest {
 
     func run(): Bool {
         let win = Window(title: "ImGui Test", width: 800, height: 600) { w =>
-            w.renderWith(this.renderer)
+            w.renderWith(this.renderer, options: RendererInitOptions( vsync: true ))
             // 字体加载须在 Gui 上下文初始化后、首个 NewFrame 前（onInit 时 ImGui 上下文不存在）
             w.onCtxtInit({ => loadCjkFont() })
             w.onInit({ =>
@@ -247,7 +248,7 @@ class CustomWidgetsTest {
 
     func run(): Bool {
         let win = Window(title: "Custom Widgets Demo", width: 800, height: 600) { w =>
-            w.renderWith(this.renderer)
+            w.renderWith(this.renderer, options: RendererInitOptions( vsync: true ))
             // 字体加载须在 Gui 上下文初始化后、首个 NewFrame 前（onInit 时 ImGui 上下文不存在）
             w.onCtxtInit({ => loadCjkFont() })
             w.onInit({ =>

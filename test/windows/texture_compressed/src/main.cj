@@ -16,7 +16,8 @@ import std.env.getVariable
 import std.convert.*
 import std.time.*
 import three.renderers.ThreeRenderer
-import three.window.WindowEngine
+import three.renderers.common.*
+import three.window.*
 import three.core.math.*
 import three.scene.scenegraph.*
 import three.renderers.cameras.*
@@ -47,7 +48,7 @@ public class TestWindow <: WindowEngine {
         let h = this.getHeight()
         println("[1/3] 初始化 BgfxRenderer（窗口 ${hwnd}, ${w}x${h}）...")
         this.renderer.setPixelRatio(Float64(this.getPixelRatio()))
-        if (!this.renderer.initBgfx(hwnd, w, h)) {
+        if (!this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))) {
             println("  ThreeRenderer.initBgfx 失败!")
             this.requestClose()
             return

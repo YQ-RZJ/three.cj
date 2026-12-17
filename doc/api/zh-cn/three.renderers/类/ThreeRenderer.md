@@ -125,9 +125,9 @@ public func getRendererType(): GfxRendererType
 
 - 渲染器后端类型枚举
 
-### func initBgfx\(UIntNative,Int32,Int32,Bool,UInt32,UInt32,UInt8,UInt8\)
+### func initBgfx\(UIntNative,Int32,Int32,RendererInitOptions\)
 ```cj
-public func initBgfx(hwnd: UIntNative, width: Int32, height: Int32, vsync!: Bool = false, msaa!: UInt32 = GfxResetFlag.NONE, maxAnisotropy!: UInt32 = GfxResetFlag.NONE, numBackBuffers!: UInt8 = 2u8, maxFrameLatency!: UInt8 = 2u8): Bool
+public func initBgfx(hwnd: UIntNative, width: Int32, height: Int32, options!: RendererInitOptions = RendererInitOptions()): Bool
 ```
 初始化渲染后端
 
@@ -135,14 +135,10 @@ public func initBgfx(hwnd: UIntNative, width: Int32, height: Int32, vsync!: Bool
 
 |名称|类型|描述|
 |---|---|---|
-|hwnd|UIntNative|原生窗口句柄width 窗口逻辑宽度height 窗口逻辑高度vsync 是否开启垂直同步（默认 false，即不锁定刷新率）。开启后帧率被显示器刷新率锁死（60Hz 显示器即 60FPS 上限）；关闭则按 CPU/GPU 实际耗时出帧，简单场景可达数百 FPS，但可能出现画面撕裂、帧间隔不均。msaa 多重采样档位，取 GfxResetFlag.MSAA_* 常量组合（0 表示关闭）。maxAnisotropy 最大各向异性过滤（0 = 不启用）。numBackBuffers 后备缓冲数量（1~MAX_BACK_BUFFERS，越大越能掩盖 GPU 抖动，延迟也越高）。maxFrameLatency 允许的最大帧排队数。|
+|hwnd|UIntNative|原生窗口句柄width 窗口逻辑宽度height 窗口逻辑高度options 渲染器启动配置（默认 RendererInitOptions()）。统一收拢 vsync、msaa、maxAnisotropy、numBackBuffers、maxFrameLatency、debug、profile 等启动参数；vsync 默认 false，开启后帧率被显示器刷新率锁死（60Hz 即 60FPS 上限），关闭则按 CPU/GPU 实际耗时出帧，可能出现画面撕裂、帧间隔不均。|
 |width|Int32||
 |height|Int32||
-|vsync|Bool||
-|msaa|UInt32||
-|maxAnisotropy|UInt32||
-|numBackBuffers|UInt8||
-|maxFrameLatency|UInt8||
+|options|RendererInitOptions||
 
 返回: 
 

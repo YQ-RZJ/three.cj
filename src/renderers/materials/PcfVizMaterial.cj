@@ -39,6 +39,11 @@
  */
 package three.renderers.materials
 
+import three._vendor.fastjson.*
+import three._vendor.fastjson.macros.*
+import three._vendor.fastjson.stream.*
+
+// kind 由 @JsonAdapter 宏按类名生成；缺少该注解时 kind 继承根类返回 "Material"，着色器选择会落入 basic（全白）。
 /**
  * @brief[zh-cn] PCF采样结果可视化材质，输出黑白二值阴影检测结果
  * @explain[zh-cn]
@@ -50,6 +55,7 @@ package three.renderers.materials
  * No mainstream engine counterpart (bgfx4cj extension). Outputs black/white binary after 3x3 PCF sampling.
  * Used in debug mode 8 to verify shadowMap generation and PCF sampling coordinate correctness.
  */
+@JsonAdapter[polymorphic = true ; ignorePrivate = true ; withSuperClass = Material]
 public class PcfVizMaterial <: Material {
     /**
      * @brief[zh-cn] 构造一个新的PCF可视化材质
