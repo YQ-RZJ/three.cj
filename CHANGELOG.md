@@ -1,3 +1,28 @@
+# [1.5.0]
+
+## Feature
+
+chore: 实现cjcj/wasm的 github actions 自动化构建、打包、发布
+chore: 复原部分目录结构
+docs: 将 wasm 相关的构建方法加入到 readme 中；
+chore: 调整 wasm 链接方式
+refactor: 调整 tracy 和 TCPServer 相关的实现描述；
+refactor: 实现代码同时支持官方编译器、cjcj-native和cjcj-wasm；
+chore: 调整 prebind 的部分代码引入方式，避免触发编译器 Bug
+feat: Sprite 补齐贴图支持；
+feat: 补齐 loader 的从字节加载接口；
+refactor: 统一所有 loader 的从字节加载接口命名；
+chore: 固化常用库的链接检索路径；
+tool: 调整 gen_exclude_rsp.py 的 Windows 侧处理逻辑，以适配最新的项目结构；
+chore: 调整函数命名： initBgfx -> initialize（为后续多后端做准备）
+docs: 调整项目适合的编译器版本描述；
+
+## fix
+
+fix: 修复 cjcj 分支下的 workflow 能力
+fix: 修复 bgfx 后端 material.vertexColors 不生效（Lambert/Phong/Basic/Standard）
+fix(window):  修复窗口引擎部分的触摸数据传递链路，确保能正确传递多指触控能力；
+
 # [1.4.0]
 
 ## Feature

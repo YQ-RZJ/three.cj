@@ -4,8 +4,8 @@
 </div>
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/version-1.4.0-red" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/cjc-v1.0.0↑-yellow" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/version-1.5.0-red" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/cjcj-v0.0.7↑-yellow" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/domain-Computer_Graphics-8A2BE2" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/platform-Cross--Platform-lightgrey" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/Apache_2.0_License-gold" style="display: inline-block;" />
