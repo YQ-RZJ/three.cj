@@ -136,8 +136,7 @@ public open class ObjectLoader <: Loader {
                 this.resourcePath = LoaderUtils.extractUrlBase(url)
             }
             let fullPath = if (this.path != "") { this.path + "/" + url } else { url }
-            let filePath = fullPath
-            let bytes = File.readFrom(filePath)
+            let bytes = readResourceBytes(fullPath)
             let jsonStr = String.fromUtf8(bytes)
             let json = this.parseJsonToHashMap(jsonStr)
 
@@ -347,7 +346,7 @@ public open class ObjectLoader <: Loader {
                                     // 加载单张图片
                                     let fullPath = if (this.resourcePath != "") { this.resourcePath + "/" + urlStr } else { urlStr }
                                     try {
-                                        let bytes = File.readFrom(fullPath)
+                                        let bytes = readResourceBytes(fullPath)
                                         images.add(uuid, Source(data: bytes))
                                     } catch (_: Exception) {
                                         images.add(uuid, Source())
@@ -360,7 +359,7 @@ public open class ObjectLoader <: Loader {
                                             case subUrl: String =>
                                                 let subFullPath = if (this.resourcePath != "") { this.resourcePath + "/" + subUrl } else { subUrl }
                                                 try {
-                                                    let subBytes = File.readFrom(subFullPath)
+                                                    let subBytes = readResourceBytes(subFullPath)
                                                     imageArr.add(subBytes)
                                                 } catch (_: Exception) {
                                                     ()

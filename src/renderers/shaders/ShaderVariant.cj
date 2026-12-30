@@ -139,7 +139,15 @@ public class ShaderVariant {
                 if (let Some(_) <- bm.map) {
                     flags.add("MAP")
                 }
+            case spr: SpriteMaterial =>
+                // 精灵（公告板）贴图：与 MeshBasic 一致产出 USE_MAP，令 spriteFS 采样 map。
+                if (let Some(_) <- spr.map) {
+                    flags.add("MAP")
+                }
             case _ => ()
+        }
+        if (mat.vertexColors) {
+            flags.add("COLOR")
         }
         return flags.toArray()
     }

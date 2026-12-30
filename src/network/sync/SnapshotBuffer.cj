@@ -87,6 +87,7 @@ import three.utils.log.macros.*
  * single-thread main-loop access; forward snapshots received on network threads to the
  * main loop before calling).
  */
+@When[os != "WASI"]
 public class SnapshotBuffer {
     /** 历史保留时长（毫秒） */
     private let _historyMs: Float64

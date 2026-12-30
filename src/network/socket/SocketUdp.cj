@@ -63,6 +63,16 @@ import three.utils.safe.IReleasable
  * @brief[en] UDP socket
  * @explain[en] A game-development-friendly wrapper around std.net.UdpSocket with port
  * binding, remote sending and blocking receive.
+ *
+ * @attention[zh-cn] 仅原生宿主可用（std.net.UdpSocket 收发原始 UDP）。浏览器/WASI
+ * 没有原始 UDP；wasm32-wasi 下 std.net.UdpSocket 的 bind/sendTo/receiveFrom/send/receive
+ * 抛 SocketException，本封装捕获后返回 false / ("", [])。浏览器侧实时通信请改用
+ * SocketClient（WebSocket 宿主桥）或 WebRTC。
+ * @attention[en] Native hosts only (std.net.UdpSocket sends/receives raw UDP).
+ * Browsers/WASI have no raw UDP; under wasm32-wasi std.net.UdpSocket's bind/sendTo/
+ * receiveFrom/send/receive throw SocketException, which this wrapper catches and turns into
+ * false / ("", []). Use SocketClient (WebSocket host bridge) or WebRTC for real-time
+ * traffic in the browser.
  */
 public class SocketUdp <: IReleasable {
     /**
@@ -106,10 +116,12 @@ public class SocketUdp <: IReleasable {
      * @brief[zh-cn] 绑定本地端口（同步）
      * @param[zh-cn] port 要绑定的端口
      * @return[zh-cn] 绑定成功返回 true；失败返回 false
+     * @attention[zh-cn] wasm32-wasi 不支持原始 UDP，恒返回 false。
      *
      * @brief[en] Binds a local port (synchronous)
      * @param[en] port The port to bind
      * @return[en] Returns true on success, false on failure
+     * @attention[en] Raw UDP is unsupported on wasm32-wasi; always returns false.
      */
     public func bind(port: UInt16): Bool {
         if (let Some(s) <- this._socket) {
@@ -128,9 +140,11 @@ public class SocketUdp <: IReleasable {
     /**
      * @brief[zh-cn] 绑定（使用构造时指定的端口）
      * @return[zh-cn] 绑定成功返回 true；失败返回 false
+     * @attention[zh-cn] wasm32-wasi 不支持原始 UDP，恒返回 false。
      *
      * @brief[en] Binds using the port given at construction time
      * @return[en] Returns true on success, false on failure
+     * @attention[en] Raw UDP is unsupported on wasm32-wasi; always returns false.
      */
     public func bind(): Bool {
         if (let Some(s) <- this._socket) {
@@ -152,12 +166,14 @@ public class SocketUdp <: IReleasable {
      * port 目标端口
      * data 数据字节
      * @return[zh-cn] 发送成功返回 true；失败返回 false
+     * @attention[zh-cn] wasm32-wasi 不支持原始 UDP，恒返回 false。
      *
      * @brief[en] Sends data to the specified remote peer
      * @param[en] host Target IP (e.g. "127.0.0.1")
      * port Target port
      * data The data bytes
      * @return[en] Returns true on success, false on failure
+     * @attention[en] Raw UDP is unsupported on wasm32-wasi; always returns false.
      */
     public func sendTo(host: String, port: UInt16, data: Array<UInt8>): Bool {
         if (let Some(s) <- this._socket) {
@@ -179,12 +195,14 @@ public class SocketUdp <: IReleasable {
      * port 目标端口
      * text 待发送的文本
      * @return[zh-cn] 发送成功返回 true；失败返回 false
+     * @attention[zh-cn] wasm32-wasi 不支持原始 UDP，恒返回 false。
      *
      * @brief[en] Sends a text string to the specified remote peer (UTF-8)
      * @param[en] host Target IP
      * port Target port
      * text The text to send
      * @return[en] Returns true on success, false on failure
+     * @attention[en] Raw UDP is unsupported on wasm32-wasi; always returns false.
      */
     public func sendString(host: String, port: UInt16, text: String): Bool {
         return this.sendTo(host, port, text.toArray())
@@ -194,10 +212,12 @@ public class SocketUdp <: IReleasable {
      * @brief[zh-cn] 阻塞接收数据
      * @return[zh-cn] 返回 (远端地址字符串, 数据字节)；失败时返回 ("", [])
      * @note[zh-cn] 远端地址以 "host:port" 形式表达。
+     * @attention[zh-cn] wasm32-wasi 不支持原始 UDP，恒返回 ("", [])。
      *
      * @brief[en] Receives data (blocking)
      * @return[en] Returns (remote address string, data bytes); on failure returns ("", [])
      * @note[en] The remote address is expressed as "host:port".
+     * @attention[en] Raw UDP is unsupported on wasm32-wasi; always returns ("", []).
      */
     public func receive(): (String, Array<UInt8>) {
         let buf = Array<UInt8>(65536, { _ => 0u8 })

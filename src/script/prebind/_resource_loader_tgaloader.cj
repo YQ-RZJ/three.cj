@@ -25,7 +25,7 @@
  * @brief[zh-cn] 将 three.resource.loader.TGALoader 绑定为 Lua 类型
  * @explain[zh-cn] 绑定构造（可选 LoadingManager），以及继承自 DataTextureLoader 的
  * Loader 公共配置、load(url, onLoad?, onProgress?, onError?)（onLoad 回传
- * three.renderers.textures.DataTexture）与 createDataTexture(buffer)：均同步执行，
+ * three.renderers.textures.DataTexture）与 loadFromBytes(buffer)：均同步执行，
  * 绑定层捕获异常，失败返回 false / nil（绝不向 Lua 抛错）。成员复用
  * resource_loader_datatextureloader.cj 的 prebindInstallDataTextureLoaderMembers。
  * 跳过：parse（override 返回 HashMap<String, Any> 纹理数据字典，无法映射为 Lua 值）；
@@ -36,7 +36,7 @@
  * @brief[en] Binds three.resource.loader.TGALoader as a Lua type
  * @explain[en] Binds construction (optional LoadingManager) and the members inherited from
  * DataTextureLoader: Loader common config, load(url, onLoad?, onProgress?, onError?) (onLoad
- * receives a three.renderers.textures.DataTexture) and createDataTexture(buffer). All are
+ * receives a three.renderers.textures.DataTexture) and loadFromBytes(buffer). All are
  * synchronous; the binding catches exceptions and returns false / nil on failure (never
  * throws to Lua). Members are reused from prebindInstallDataTextureLoaderMembers in
  * resource_loader_datatextureloader.cj.

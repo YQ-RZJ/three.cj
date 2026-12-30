@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @LICENSE
  * Copyright 2026 RaoZiJun
  *
@@ -21,19 +21,19 @@
  * you may redistribute such product without providing attribution as would
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  *
- * @file[zh-cn] core_thread_framefence 帧栅栏 FrameFence 的 Lua 绑定（three.script.prebind）
+ * @file[zh-cn] core_thread_framefence 帧栅栏 FrameFence 的 Lua 绑定（three.script.threadbind）
  * @brief[zh-cn] 将 three.core.thread.FrameFence 绑定为 Lua 类型 three.core.thread.FrameFence
  * @explain[zh-cn] 覆盖构造（new）与方法（submit/advance/advanceBy/waitUntil/done/submitted/
  * broadcastAll），含序号（Int64）查询与推进。无公开属性、无回调/容器依赖。
  *
  * @file[en] core_thread_framefence  Lua binding of the frame fence FrameFence
- * (three.script.prebind)
+ * (three.script.threadbind)
  * @brief[en] Binds three.core.thread.FrameFence as the Lua type three.core.thread.FrameFence
  * @explain[en] Covers construction (new) and methods (submit/advance/advanceBy/waitUntil/
  * done/submitted/broadcastAll) with sequence (Int64) query and advancement. No public
  * properties and no callback/container dependencies.
  */
-package three.script.prebind
+protected package three.script._threadbind
 
 import three.core.thread.*
 import three.script.vm.*
@@ -86,3 +86,4 @@ public func installFrameFence(vm: LuaVM): Unit {
     }
     b.install(vm)
 }
+

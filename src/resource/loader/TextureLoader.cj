@@ -96,4 +96,24 @@ public class TextureLoader <: Loader {
             onLoad(texture)
         }, onProgress, onError)
     }
+
+    /**
+     * @brief[zh-cn] 从内存原始图片字节创建 Texture（内部经 ImageLoader 解码为 RGBA8）
+     * @param[zh-cn] bytes 图片文件原始字节（PNG/JPEG 等）
+     * @return[zh-cn] 解码得到的 Texture；解码失败返回空 Texture
+     *
+     * @brief[en] Create a Texture from raw image bytes (decoded to RGBA8 via ImageLoader)
+     * @param[en] bytes Raw image bytes (PNG/JPEG etc.)
+     * @return[en] The decoded Texture; an empty Texture on decode failure
+     *
+     * @explain[zh-cn] 供无法读取引擎文件系统的上层用字节直接建纹理，语义与 load() 一致但不读文件。
+     * @explain[en] Lets upper layers that cannot use the engine filesystem build a texture from
+     * bytes; same semantics as load() without reading a file.
+     */
+    public func loadFromBytes(bytes: Array<UInt8>): Texture {
+        match (ImageLoader().loadFromBytes(bytes)) {
+            case Some(decoded) => return decoded
+            case None => return Texture()
+        }
+    }
 }

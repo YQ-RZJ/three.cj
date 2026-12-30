@@ -144,9 +144,8 @@ private func loadAndAnimateModel(): Group {
     // 尝试多个可能的文件名（.glb 为二进制，.gltf 为 JSON 文本）
     let candidates = ["model.glb", "character.glb", "CesiumMan.glb", "glTF.glb", "model.gltf", "character.gltf"]
     for (filename in candidates) {
-        let filePath = FsPath("res/" + filename)
         let bytesResult: Option<Array<UInt8>> = try {
-            Some(File.readFrom(filePath))
+            Some(readResourceBytes("res/" + filename))
         } catch (_: Exception) {
             None
         }

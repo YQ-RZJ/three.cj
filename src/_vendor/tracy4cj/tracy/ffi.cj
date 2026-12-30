@@ -24,6 +24,15 @@ foreign func ___tracy_connected(): Int32
 @FastNative
 foreign func ___tracy_get_time(): Int64
 
+@When[os == "WASI"]
+foreign func ___tracy_startup_profiler(): Unit
+
+@When[os == "WASI"]
+foreign func ___tracy_shutdown_profiler(): Unit
+
+@When[os == "WASI"]
+foreign func ___tracy_profiler_started(): Int32
+
 foreign func ___tracy_begin_sampling_profiling(): Int32
 
 foreign func ___tracy_end_sampling_profiling(): Unit

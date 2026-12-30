@@ -228,11 +228,11 @@ public class TestWindow <: WindowEngine {
         let dpr = this.getPixelRatio()
         println("[ADV] onInit: after getPixelRatio dpr=${dpr}")
         this.renderer.setPixelRatio(Float64(dpr))
-        println("[ADV] onInit: before initBgfx")
-        let ok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
-        println("[ADV] onInit: after initBgfx ok=${ok}")
+        println("[ADV] onInit: before initialize")
+        let ok = this.renderer.initialize(hwnd, w, h, options: RendererInitOptions( vsync: true ))
+        println("[ADV] onInit: after initialize ok=${ok}")
         if (!ok) {
-            println("  ThreeRenderer.initBgfx 失败!")
+            println("  ThreeRenderer.initialize 失败!")
             this.requestClose()
             return
         }
@@ -437,11 +437,15 @@ public class TestWindow <: WindowEngine {
         }
 
         // ===== 高级验证日志落盘（physics_advanced.log） =====
+        let advancedLog = this.advDriver.log.toString()
+        if (!advancedLog.isEmpty()) {
+            println(advancedLog)
+        }
         try {
-            File.appendTo(FsPath("./physics_advanced.log"), this.advDriver.log.toString().toArray())
+            File.appendTo(FsPath("./physics_advanced.log"), advancedLog.toArray())
             println("高级验证日志已落盘 physics_advanced.log")
         } catch (_) {
-            println("高级验证日志落盘失败")
+            println("高级验证日志落盘不可用（浏览器 WASI 环境），结果已输出到控制台")
         }
 
         // ---- 步骤 5: 清理物理世界 ----
@@ -464,6 +468,7 @@ public class TestWindow <: WindowEngine {
     }
 }
 
+@When[os != "WASI"]
 main(): Int64 {
     println("=== Three.cj Physics + renderers 测试 ===")
     println("")

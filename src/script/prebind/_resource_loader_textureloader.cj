@@ -81,5 +81,17 @@ public func installTextureLoader(vm: LuaVM): Unit {
             }
             []
     }
+    // ===== 内存字节 → Texture（失败返回空 Texture） =====
+    b.method("loadFromBytes") {
+        ref, args =>
+            var out = LuaValue.Nil
+            try {
+                out = prebindRegister(ref.cast<TextureLoader>().loadFromBytes(prebindBytes(vm, args, 0)),
+                    "three.renderers.textures.Texture")
+            } catch (_: Exception) {
+                out = LuaValue.Nil
+            }
+            [out]
+    }
     b.install(vm)
 }

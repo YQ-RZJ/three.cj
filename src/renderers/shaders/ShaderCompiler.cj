@@ -33,7 +33,17 @@ import std.collection.*
 import three.core.thread.{Mutex, Condition, SThread}
 import three.utils.log.*
 import three.utils.log.macros.*
-import three._vendor.bgfx4cj.shaderc.{sc_compile_cj, ScOptions, ScResult}
+import three._vendor.bgfx4cj.shaderc.{sc_compile_cj, sc_compile_async_cj, sc_job_wait_cj, sc_job_take_result_cj, ScOptions, ScResult}
+
+// wasm32-wasi: the Cangjie runtime is single-OS-thread, so the dedicated
+// Cangjie worker thread cannot run.  shaderc_capi instead dispatches the
+// compile job to a background pthread (host thread pool) and waitFor() spins
+// with sched_yield until it finishes.  Non-WASI keeps the Cangjie worker path.
+@When[os == "WASI"]
+private let _SC_NATIVE_ASYNC = true
+
+@When[os != "WASI"]
+private let _SC_NATIVE_ASYNC = false
 
 // =============================================================================
 // ShaderCompileJob — 单个 shader 编译任务
@@ -101,6 +111,13 @@ public class ShaderCompileJob {
      */
     public var compileResult: Int32 = -999
 
+    /**
+     * @brief[zh-cn] WASI 后台线程任务句柄（null 表示未走 native async 路径）
+     *
+     * @brief[en] WASI background-thread job handle (null when not on the native async path)
+     */
+    internal var nativeJob: CPointer<Unit> = CPointer<Unit>()
+
     // 同步原语
     private let _mutex = Mutex()
     private let _cnd = Condition()
@@ -149,6 +166,10 @@ public class ShaderCompileJob {
      * @brief[en] Block until compilation completes
      */
     public func waitFor(): Unit {
+        if (!this.nativeJob.isNull()) {
+            ShaderCompiler._finishNativeJob(this)
+            return
+        }
         this._mutex.lock()
         while (!this._done) {
             this._cnd.wait(this._mutex)
@@ -209,7 +230,7 @@ public class ShaderCompiler {
     private static let _queue = ArrayList<ShaderCompileJob>()
     private static let _hasWork = Condition()
     private static var _running = false
-    private static var _worker: SThread<Unit> = SThread({=>})
+    private static var _worker: Option<SThread<Unit>> = None
 
     // 进度统计
     private static var _totalSubmitted: Int64 = 0
@@ -228,12 +249,15 @@ public class ShaderCompiler {
      * @note May be called multiple times: stop() then start() restarts and releases old thread resources
      */
     public static func start(stackSize!: Int64 = DEFAULT_STACK_SIZE): Unit {
+        if (_SC_NATIVE_ASYNC) {
+            return
+        }
         if (_running) {
             return
         }
         _running = true
         @LogInfo(["ShaderCompiler", "Starting worker, stack=${stackSize.toString()}"])
-        _worker = SThread({=> _workerLoop()}, "shader-compiler", stackSize)
+        _worker = Some(SThread({=> _workerLoop()}, "shader-compiler", stackSize))
     }
 
     /**
@@ -246,6 +270,9 @@ public class ShaderCompiler {
      * After this call, all thread resources are released. Can be restarted via start() later.
      */
     public static func stop(): Unit {
+        if (_SC_NATIVE_ASYNC) {
+            return
+        }
         if (!_running) {
             return
         }
@@ -254,7 +281,10 @@ public class ShaderCompiler {
         _hasWork.broadcast()
         _mutex.unlock()
         // 等待 worker 线程结束
-        _worker.join()
+        if (let Some(worker) <- _worker) {
+            worker.join()
+        }
+        _worker = None
         @LogInfo(["ShaderCompiler", "Stopped. Total: ${_totalCompleted.toString()}/${_totalSubmitted.toString()}, errors: ${_totalErrors.toString()}"])
     }
 
@@ -282,6 +312,22 @@ public class ShaderCompiler {
      * @param[en] job Compilation job
      */
     public static func submit(job: ShaderCompileJob): Unit {
+        if (_SC_NATIVE_ASYNC) {
+            _totalSubmitted += 1
+            let handle = sc_compile_async_cj(
+                job.varyingPtr,
+                job.varyingSize,
+                job.srcPtr,
+                job.srcSize,
+                job.optionsPtr
+            )
+            if (handle.isNull()) {
+                _runJob(job)
+            } else {
+                job.nativeJob = handle
+            }
+            return
+        }
         _mutex.lock()
         _queue.add(job)
         _totalSubmitted += 1
@@ -357,6 +403,73 @@ public class ShaderCompiler {
      * @explain[en] Takes jobs from the queue, runs sc_compile_cj and marks them complete.
      * Waits on a Condition with no busy polling; exits when _running=false.
      */
+    private static func _runJob(job: ShaderCompileJob): Unit {
+        @LogDebug(["ShaderCompiler", "Compiling ${job.label} ..."])
+        let ret = sc_compile_cj(
+            job.varyingPtr,
+            job.varyingSize,
+            job.srcPtr,
+            job.srcSize,
+            job.optionsPtr,
+            job.resultPtr
+        )
+        job.compileResult = ret
+
+        _mutex.lock()
+        _totalCompleted += 1
+        if (ret != 0) {
+            _totalErrors += 1
+            var errMsg = "(no message)"
+            let msgPtr = unsafe { job.resultPtr.read() }.message
+            if (!msgPtr.isNull()) {
+                let s = unsafe { CString(msgPtr) }.toString()
+                if (!s.isEmpty()) {
+                    errMsg = s
+                }
+            }
+            @LogError(["ShaderCompiler", "${job.label} failed: ${ret.toString()} ${errMsg}"])
+        }
+        _mutex.unlock()
+
+        job.signalDone()
+        @LogDebug(["ShaderCompiler", "${job.label} done, ret=${ret.toString()}"])
+    }
+
+    /**
+     * @brief[zh-cn] 内部：等待 native 后台任务完成并收尾
+     * @param[zh-cn] job 走 native async 路径的编译任务
+     *
+     * @brief[en] Internal: wait for a native background job and finish it
+     * @param[en] job Compilation job on the native async path
+     */
+    internal static func _finishNativeJob(job: ShaderCompileJob): Unit {
+        let handle = job.nativeJob
+        job.nativeJob = CPointer<Unit>()
+        @LogDebug(["ShaderCompiler", "Compiling ${job.label} ..."])
+        let ret = sc_job_wait_cj(handle)
+        sc_job_take_result_cj(handle, job.resultPtr)
+        job.compileResult = ret
+
+        _mutex.lock()
+        _totalCompleted += 1
+        if (ret != 0) {
+            _totalErrors += 1
+            var errMsg = "(no message)"
+            let msgPtr = unsafe { job.resultPtr.read() }.message
+            if (!msgPtr.isNull()) {
+                let s = unsafe { CString(msgPtr) }.toString()
+                if (!s.isEmpty()) {
+                    errMsg = s
+                }
+            }
+            @LogError(["ShaderCompiler", "${job.label} failed: ${ret.toString()} ${errMsg}"])
+        }
+        _mutex.unlock()
+
+        job.signalDone()
+        @LogDebug(["ShaderCompiler", "${job.label} done, ret=${ret.toString()}"])
+    }
+
     private static func _workerLoop(): Unit {
         @LogDebug(["ShaderCompiler", "Worker started"])
         while (_running) {
@@ -375,35 +488,7 @@ public class ShaderCompiler {
             _mutex.unlock()
 
             if (let Some(job) <- jobOpt) {
-                @LogDebug(["ShaderCompiler", "Compiling ${job.label} ..."])
-                let ret = sc_compile_cj(
-                    job.varyingPtr,
-                    job.varyingSize,
-                    job.srcPtr,
-                    job.srcSize,
-                    job.optionsPtr,
-                    job.resultPtr
-                )
-                job.compileResult = ret
-
-                _mutex.lock()
-                _totalCompleted += 1
-                if (ret != 0) {
-                    _totalErrors += 1
-                    var errMsg = "(no message)"
-                    let msgPtr = unsafe { job.resultPtr.read() }.message
-                    if (!msgPtr.isNull()) {
-                        let s = unsafe { CString(msgPtr) }.toString()
-                        if (!s.isEmpty()) {
-                            errMsg = s
-                        }
-                    }
-                    @LogError(["ShaderCompiler", "${job.label} failed: ${ret.toString()} ${errMsg}"])
-                }
-                _mutex.unlock()
-
-                job.signalDone()
-                @LogDebug(["ShaderCompiler", "${job.label} done, ret=${ret.toString()}"])
+                _runJob(job)
             }
         }
         @LogDebug(["ShaderCompiler", "Worker stopped"])

@@ -28,7 +28,7 @@
  * 绑定层捕获底层异常并返回 nil（**不向 Lua 抛错**，避免 lua_error 的 longjmp）。
  * HttpClient 为可复用客户端：构造（connect/read/write 超时）、三个超时只读属性、
  * releasable / release、execute（阻塞，失败返回 nil）与 enqueue（异步）。
- * 线程模型：enqueue 的成功/失败回调在 httpclient4cj 的工作线程上触发，而 LuaJIT 的
+ * 线程模型：enqueue 的成功/失败回调在 httpclient4cj 的工作线程上触发，而 Lua 状态机的
  * lua_State 非线程安全，因此包装回调只把「构造返回值 + 调用 Lua 函数」整体作为任务
  * 投递到 LuaDeferredTaskQueue；由 Lua 线程调用 pumpCallbacks() 抽干执行。
  * enqueue 的两个回调必须都是函数，否则返回 false（不入队、不抛错）。
@@ -42,7 +42,7 @@
  * timeouts), three read-only timeout properties, releasable / release, execute (blocking,
  * nil on failure) and enqueue (asynchronous).
  * Threading: enqueue's success/failure callbacks fire on httpclient4cj worker threads while
- * the LuaJIT lua_State is not thread-safe, so the wrapper only posts a task bundling
+ * the Lua lua_State is not thread-safe, so the wrapper only posts a task bundling
  * "build return values + invoke the Lua function" into LuaDeferredTaskQueue; the Lua thread
  * drains it via pumpCallbacks(). Both enqueue callbacks must be functions, otherwise false is
  * returned (nothing enqueued, no exception).

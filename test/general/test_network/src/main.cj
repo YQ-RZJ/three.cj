@@ -55,8 +55,9 @@ private func checkStr(name: String, got: String, expected: String): Unit {
 // 极简 HTTP 服务端（基于 std.net，返回固定响应 + 回显请求行）
 // =============================================================================
 
-/// 在后台线程启动一个极简 HTTP 服务端：对任意请求返回 200 + body
-/// @return 实际绑定端口
+// 原生实现：依赖 std.net.TcpServerSocket（WASI 无原生 socket，改由宿主桥 + 外部测试服务，
+// 见 main_wasi.cj 与 wasm_server.py）
+@When[os != "WASI"]
 func startHttpServer(): UInt16 {
     let server = TcpServerSocket(bindAt: 0)
     server.bind()
@@ -87,6 +88,7 @@ func startHttpServer(): UInt16 {
 }
 
 /// 极简 echo TCP 服务端：把收到的字节原样返回
+@When[os != "WASI"]
 func startEchoServer(): UInt16 {
     let server = TcpServerSocket(bindAt: 0)
     server.bind()
@@ -156,6 +158,8 @@ class TestListener <: ISocketListener {
 // 测试入口
 // =============================================================================
 
+// WASI 目标的入口在 main_wasi.cj（走 HTTP/WebSocket 宿主桥）
+@When[os != "WASI"]
 main(): Int64 {
     println("=== three.network（HTTP/Socket/UDP）完整测试 ===\n")
 

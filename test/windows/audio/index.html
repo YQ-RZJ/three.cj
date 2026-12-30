@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>three.cj audio - wasm32-wasi + WebAudio</title>
+  <style>
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #101018;
+      color: #e8e8f0;
+      font: 12px/1.45 Consolas, "Cascadia Mono", monospace;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #view {
+      display: block;
+      width: min(1280px, 100vw);
+      height: auto;
+      max-height: 100vh;
+      background: #1a1a2e;
+    }
+    #hud {
+      position: fixed;
+      left: 12px;
+      top: 12px;
+      max-width: min(720px, calc(100vw - 24px));
+      padding: 8px 10px;
+      border: 1px solid rgba(120, 140, 200, 0.45);
+      background: rgba(12, 12, 22, 0.78);
+      pointer-events: none;
+    }
+    #status { color: #ffd166; }
+    body[data-status="ok"] #status { color: #7ee787; }
+    body[data-status="error"] #status { color: #ff7b72; }
+    #log {
+      margin: 6px 0 0;
+      max-height: 40vh;
+      overflow: hidden;
+      white-space: pre-wrap;
+      color: #b9c2d0;
+    }
+    #audio-hint {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      padding: 6px 10px;
+      border: 1px solid rgba(120, 140, 200, 0.45);
+      background: rgba(12, 12, 22, 0.78);
+      color: #ffd166;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="view" width="1280" height="720"></canvas>
+  <div id="hud">
+    <div id="status">loading...</div>
+    <pre id="log"></pre>
+  </div>
+  <div id="audio-hint">点击画面启用音频</div>
+  <script type="module">
+    import { createThreeWebApp } from "../../../web-runtime/runtime.js";
+
+    createThreeWebApp({
+      canvas: document.getElementById("view"),
+      wasmUrl: "./target/wasm32-unknown-wasi/release/bin/main.wasm",
+      width: 1280,
+      height: 720,
+      pixelRatio: 1,
+      audio: true,
+      log: document.getElementById("log"),
+      status: document.getElementById("status"),
+    }).catch((error) => {
+      document.body.dataset.status = "error";
+      document.getElementById("status").textContent = `error: ${error.message || error}`;
+      console.error(error);
+    });
+  </script>
+</body>
+</html>

@@ -16,6 +16,7 @@ protected package three._vendor.sdl4cj.sdl
 /**
  * @brief 锁定操纵杆子系统（防止设备列表变化）
  */
+@When[os != "WASI"]
 public func SDL_LockJoysticks_cj(): Unit {
     unsafe {
         SDL_LockJoysticks()
@@ -26,6 +27,7 @@ public func SDL_LockJoysticks_cj(): Unit {
  * @brief 尝试锁定操纵杆子系统（非阻塞）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_TryLockJoysticks_cj(): Bool {
     return unsafe {
         SDL_TryLockJoysticks()
@@ -35,6 +37,7 @@ public func SDL_TryLockJoysticks_cj(): Bool {
 /**
  * @brief 解锁操纵杆子系统
  */
+@When[os != "WASI"]
 public func SDL_UnlockJoysticks_cj(): Unit {
     unsafe {
         SDL_UnlockJoysticks()
@@ -45,6 +48,7 @@ public func SDL_UnlockJoysticks_cj(): Unit {
  * @brief 判断系统是否有操纵杆
  * @return Bool 有返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasJoystick_cj(): Bool {
     return unsafe {
         SDL_HasJoystick()
@@ -56,6 +60,7 @@ public func SDL_HasJoystick_cj(): Bool {
  * @param count 输出数量指针
  * @return CPointer<UInt32> 操纵杆 ID 数组（用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetJoysticks_cj(count: CPointer<Int32>): CPointer<UInt32> {
     return unsafe {
         SDL_GetJoysticks(count)
@@ -67,6 +72,7 @@ public func SDL_GetJoysticks_cj(count: CPointer<Int32>): CPointer<UInt32> {
  * @param instance_id 操纵杆实例 ID
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickNameForID_cj(instance_id: UInt32): CString {
     return unsafe {
         SDL_GetJoystickNameForID(instance_id)
@@ -78,6 +84,7 @@ public func SDL_GetJoystickNameForID_cj(instance_id: UInt32): CString {
  * @param instance_id 操纵杆实例 ID
  * @return CString 路径（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickPathForID_cj(instance_id: UInt32): CString {
     return unsafe {
         SDL_GetJoystickPathForID(instance_id)
@@ -89,6 +96,7 @@ public func SDL_GetJoystickPathForID_cj(instance_id: UInt32): CString {
  * @param instance_id 操纵杆实例 ID
  * @return Int32 玩家索引（-1 表示未分配）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickPlayerIndexForID_cj(instance_id: UInt32): Int32 {
     return unsafe {
         SDL_GetJoystickPlayerIndexForID(instance_id)
@@ -100,6 +108,7 @@ public func SDL_GetJoystickPlayerIndexForID_cj(instance_id: UInt32): Int32 {
  * @param instance_id 操纵杆实例 ID
  * @return SDL_GUID 设备 GUID
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickGUIDForID_cj(instance_id: UInt32): SDL_GUID {
     return unsafe {
         SDL_GetJoystickGUIDForID(instance_id)
@@ -111,6 +120,7 @@ public func SDL_GetJoystickGUIDForID_cj(instance_id: UInt32): SDL_GUID {
  * @param instance_id 操纵杆实例 ID
  * @return UInt16 厂商 ID
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickVendorForID_cj(instance_id: UInt32): UInt16 {
     return unsafe {
         SDL_GetJoystickVendorForID(instance_id)
@@ -122,6 +132,7 @@ public func SDL_GetJoystickVendorForID_cj(instance_id: UInt32): UInt16 {
  * @param instance_id 操纵杆实例 ID
  * @return UInt16 产品 ID
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickProductForID_cj(instance_id: UInt32): UInt16 {
     return unsafe {
         SDL_GetJoystickProductForID(instance_id)
@@ -133,6 +144,7 @@ public func SDL_GetJoystickProductForID_cj(instance_id: UInt32): UInt16 {
  * @param instance_id 操纵杆实例 ID
  * @return UInt16 产品版本
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickProductVersionForID_cj(instance_id: UInt32): UInt16 {
     return unsafe {
         SDL_GetJoystickProductVersionForID(instance_id)
@@ -144,6 +156,7 @@ public func SDL_GetJoystickProductVersionForID_cj(instance_id: UInt32): UInt16 {
  * @param instance_id 操纵杆实例 ID
  * @return UInt32 操纵杆类型（SDL_JoystickType）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickTypeForID_cj(instance_id: UInt32): UInt32 {
     return unsafe {
         SDL_GetJoystickTypeForID(instance_id)
@@ -155,6 +168,7 @@ public func SDL_GetJoystickTypeForID_cj(instance_id: UInt32): UInt32 {
  * @param instance_id 操纵杆实例 ID
  * @return SDL_Joystick 操纵杆指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_OpenJoystick_cj(instance_id: UInt32): SDL_Joystick {
     return unsafe {
         SDL_OpenJoystick(instance_id)
@@ -166,6 +180,7 @@ public func SDL_OpenJoystick_cj(instance_id: UInt32): SDL_Joystick {
  * @param instance_id 操纵杆实例 ID
  * @return SDL_Joystick 操纵杆指针
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickFromID_cj(instance_id: UInt32): SDL_Joystick {
     return unsafe {
         SDL_GetJoystickFromID(instance_id)
@@ -177,6 +192,7 @@ public func SDL_GetJoystickFromID_cj(instance_id: UInt32): SDL_Joystick {
  * @param player_index 玩家索引
  * @return SDL_Joystick 操纵杆指针
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickFromPlayerIndex_cj(player_index: Int32): SDL_Joystick {
     return unsafe {
         SDL_GetJoystickFromPlayerIndex(player_index)
@@ -188,6 +204,7 @@ public func SDL_GetJoystickFromPlayerIndex_cj(player_index: Int32): SDL_Joystick
  * @param instance_id 操纵杆实例 ID
  * @return Bool 是虚拟设备返回 true
  */
+@When[os != "WASI"]
 public func SDL_IsJoystickVirtual_cj(instance_id: UInt32): Bool {
     return unsafe {
         SDL_IsJoystickVirtual(instance_id)
@@ -199,6 +216,7 @@ public func SDL_IsJoystickVirtual_cj(instance_id: UInt32): Bool {
  * @param joystick 操纵杆指针
  * @return UInt32 属性集合 ID
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickProperties_cj(joystick: SDL_Joystick): UInt32 {
     return unsafe {
         SDL_GetJoystickProperties(joystick)
@@ -210,6 +228,7 @@ public func SDL_GetJoystickProperties_cj(joystick: SDL_Joystick): UInt32 {
  * @param joystick 操纵杆指针
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickName_cj(joystick: SDL_Joystick): CString {
     return unsafe {
         SDL_GetJoystickName(joystick)
@@ -221,6 +240,7 @@ public func SDL_GetJoystickName_cj(joystick: SDL_Joystick): CString {
  * @param joystick 操纵杆指针
  * @return CString 路径（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickPath_cj(joystick: SDL_Joystick): CString {
     return unsafe {
         SDL_GetJoystickPath(joystick)
@@ -232,6 +252,7 @@ public func SDL_GetJoystickPath_cj(joystick: SDL_Joystick): CString {
  * @param joystick 操纵杆指针
  * @return Int32 玩家索引（-1 表示未分配）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickPlayerIndex_cj(joystick: SDL_Joystick): Int32 {
     return unsafe {
         SDL_GetJoystickPlayerIndex(joystick)
@@ -244,6 +265,7 @@ public func SDL_GetJoystickPlayerIndex_cj(joystick: SDL_Joystick): Int32 {
  * @param player_index 玩家索引
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetJoystickPlayerIndex_cj(joystick: SDL_Joystick, player_index: Int32): Bool {
     return unsafe {
         SDL_SetJoystickPlayerIndex(joystick, player_index)
@@ -255,6 +277,7 @@ public func SDL_SetJoystickPlayerIndex_cj(joystick: SDL_Joystick, player_index: 
  * @param joystick 操纵杆指针
  * @return SDL_GUID 设备 GUID
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickGUID_cj(joystick: SDL_Joystick): SDL_GUID {
     return unsafe {
         SDL_GetJoystickGUID(joystick)
@@ -266,6 +289,7 @@ public func SDL_GetJoystickGUID_cj(joystick: SDL_Joystick): SDL_GUID {
  * @param joystick 操纵杆指针
  * @return UInt16 厂商 ID
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickVendor_cj(joystick: SDL_Joystick): UInt16 {
     return unsafe {
         SDL_GetJoystickVendor(joystick)
@@ -277,6 +301,7 @@ public func SDL_GetJoystickVendor_cj(joystick: SDL_Joystick): UInt16 {
  * @param joystick 操纵杆指针
  * @return UInt16 产品 ID
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickProduct_cj(joystick: SDL_Joystick): UInt16 {
     return unsafe {
         SDL_GetJoystickProduct(joystick)
@@ -288,6 +313,7 @@ public func SDL_GetJoystickProduct_cj(joystick: SDL_Joystick): UInt16 {
  * @param joystick 操纵杆指针
  * @return UInt16 产品版本
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickProductVersion_cj(joystick: SDL_Joystick): UInt16 {
     return unsafe {
         SDL_GetJoystickProductVersion(joystick)
@@ -299,6 +325,7 @@ public func SDL_GetJoystickProductVersion_cj(joystick: SDL_Joystick): UInt16 {
  * @param joystick 操纵杆指针
  * @return UInt16 固件版本
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickFirmwareVersion_cj(joystick: SDL_Joystick): UInt16 {
     return unsafe {
         SDL_GetJoystickFirmwareVersion(joystick)
@@ -310,6 +337,7 @@ public func SDL_GetJoystickFirmwareVersion_cj(joystick: SDL_Joystick): UInt16 {
  * @param joystick 操纵杆指针
  * @return CString 序列号（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickSerial_cj(joystick: SDL_Joystick): CString {
     return unsafe {
         SDL_GetJoystickSerial(joystick)
@@ -321,6 +349,7 @@ public func SDL_GetJoystickSerial_cj(joystick: SDL_Joystick): CString {
  * @param joystick 操纵杆指针
  * @return UInt32 操纵杆类型（SDL_JoystickType）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickType_cj(joystick: SDL_Joystick): UInt32 {
     return unsafe {
         SDL_GetJoystickType(joystick)
@@ -335,6 +364,7 @@ public func SDL_GetJoystickType_cj(joystick: SDL_Joystick): UInt32 {
  * @param version 输出版本指针
  * @param crc16 输出 CRC 指针
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickGUIDInfo_cj(guid: SDL_GUID, vendor: CPointer<UInt16>, product: CPointer<UInt16>, version: CPointer<UInt16>, crc16: CPointer<UInt16>): Unit {
     unsafe {
         SDL_GetJoystickGUIDInfo(guid, vendor, product, version, crc16)
@@ -346,6 +376,7 @@ public func SDL_GetJoystickGUIDInfo_cj(guid: SDL_GUID, vendor: CPointer<UInt16>,
  * @param joystick 操纵杆指针
  * @return Bool 已连接返回 true
  */
+@When[os != "WASI"]
 public func SDL_JoystickConnected_cj(joystick: SDL_Joystick): Bool {
     return unsafe {
         SDL_JoystickConnected(joystick)
@@ -357,6 +388,7 @@ public func SDL_JoystickConnected_cj(joystick: SDL_Joystick): Bool {
  * @param joystick 操纵杆指针
  * @return UInt32 实例 ID
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickID_cj(joystick: SDL_Joystick): UInt32 {
     return unsafe {
         SDL_GetJoystickID(joystick)
@@ -368,6 +400,7 @@ public func SDL_GetJoystickID_cj(joystick: SDL_Joystick): UInt32 {
  * @param joystick 操纵杆指针
  * @return Int32 轴数量
  */
+@When[os != "WASI"]
 public func SDL_GetNumJoystickAxes_cj(joystick: SDL_Joystick): Int32 {
     return unsafe {
         SDL_GetNumJoystickAxes(joystick)
@@ -379,6 +412,7 @@ public func SDL_GetNumJoystickAxes_cj(joystick: SDL_Joystick): Int32 {
  * @param joystick 操纵杆指针
  * @return Int32 轨迹球数量
  */
+@When[os != "WASI"]
 public func SDL_GetNumJoystickBalls_cj(joystick: SDL_Joystick): Int32 {
     return unsafe {
         SDL_GetNumJoystickBalls(joystick)
@@ -390,6 +424,7 @@ public func SDL_GetNumJoystickBalls_cj(joystick: SDL_Joystick): Int32 {
  * @param joystick 操纵杆指针
  * @return Int32 帽开关数量
  */
+@When[os != "WASI"]
 public func SDL_GetNumJoystickHats_cj(joystick: SDL_Joystick): Int32 {
     return unsafe {
         SDL_GetNumJoystickHats(joystick)
@@ -401,6 +436,7 @@ public func SDL_GetNumJoystickHats_cj(joystick: SDL_Joystick): Int32 {
  * @param joystick 操纵杆指针
  * @return Int32 按键数量
  */
+@When[os != "WASI"]
 public func SDL_GetNumJoystickButtons_cj(joystick: SDL_Joystick): Int32 {
     return unsafe {
         SDL_GetNumJoystickButtons(joystick)
@@ -413,6 +449,7 @@ public func SDL_GetNumJoystickButtons_cj(joystick: SDL_Joystick): Int32 {
  * @param axis 轴索引
  * @return Int16 轴值（-32768 ~ 32767）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickAxis_cj(joystick: SDL_Joystick, axis: Int32): Int16 {
     return unsafe {
         SDL_GetJoystickAxis(joystick, axis)
@@ -427,6 +464,7 @@ public func SDL_GetJoystickAxis_cj(joystick: SDL_Joystick, axis: Int32): Int16 {
  * @param dy 输出 Y 位移指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickBall_cj(joystick: SDL_Joystick, ball: Int32, dx: CPointer<Int16>, dy: CPointer<Int16>): Bool {
     return unsafe {
         SDL_GetJoystickBall(joystick, ball, dx, dy)
@@ -439,6 +477,7 @@ public func SDL_GetJoystickBall_cj(joystick: SDL_Joystick, ball: Int32, dx: CPoi
  * @param hat 帽开关索引
  * @return UInt8 帽开关状态（SDL_HAT_*）
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickHat_cj(joystick: SDL_Joystick, hat: Int32): UInt8 {
     return unsafe {
         SDL_GetJoystickHat(joystick, hat)
@@ -451,6 +490,7 @@ public func SDL_GetJoystickHat_cj(joystick: SDL_Joystick, hat: Int32): UInt8 {
  * @param button 按键索引
  * @return Bool 按下返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetJoystickButton_cj(joystick: SDL_Joystick, button: Int32): Bool {
     return unsafe {
         SDL_GetJoystickButton(joystick, button)
@@ -461,6 +501,7 @@ public func SDL_GetJoystickButton_cj(joystick: SDL_Joystick, button: Int32): Boo
  * @brief 设置操纵杆事件是否启用
  * @param enabled 是否启用
  */
+@When[os != "WASI"]
 public func SDL_SetJoystickEventsEnabled_cj(enabled: Bool): Unit {
     unsafe {
         SDL_SetJoystickEventsEnabled(enabled)
@@ -471,6 +512,7 @@ public func SDL_SetJoystickEventsEnabled_cj(enabled: Bool): Unit {
  * @brief 判断操纵杆事件是否启用
  * @return Bool 启用返回 true
  */
+@When[os != "WASI"]
 public func SDL_JoystickEventsEnabled_cj(): Bool {
     return unsafe {
         SDL_JoystickEventsEnabled()
@@ -481,6 +523,7 @@ public func SDL_JoystickEventsEnabled_cj(): Bool {
  * @brief 关闭操纵杆
  * @param joystick 操纵杆指针
  */
+@When[os != "WASI"]
 public func SDL_CloseJoystick_cj(joystick: SDL_Joystick): Unit {
     unsafe {
         SDL_CloseJoystick(joystick)
@@ -495,6 +538,7 @@ public func SDL_CloseJoystick_cj(joystick: SDL_Joystick): Unit {
  * @brief 判断系统是否有手柄
  * @return Bool 有返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasGamepad_cj(): Bool {
     return unsafe {
         SDL_HasGamepad()
@@ -506,6 +550,7 @@ public func SDL_HasGamepad_cj(): Bool {
  * @param count 输出数量指针
  * @return CPointer<UInt32> 手柄 ID 数组（用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepads_cj(count: CPointer<Int32>): CPointer<UInt32> {
     return unsafe {
         SDL_GetGamepads(count)
@@ -517,6 +562,7 @@ public func SDL_GetGamepads_cj(count: CPointer<Int32>): CPointer<UInt32> {
  * @param instance_id 操纵杆实例 ID
  * @return Bool 是手柄返回 true
  */
+@When[os != "WASI"]
 public func SDL_IsGamepad_cj(instance_id: UInt32): Bool {
     return unsafe {
         SDL_IsGamepad(instance_id)
@@ -528,6 +574,7 @@ public func SDL_IsGamepad_cj(instance_id: UInt32): Bool {
  * @param instance_id 手柄实例 ID
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadNameForID_cj(instance_id: UInt32): CString {
     return unsafe {
         SDL_GetGamepadNameForID(instance_id)
@@ -539,6 +586,7 @@ public func SDL_GetGamepadNameForID_cj(instance_id: UInt32): CString {
  * @param instance_id 手柄实例 ID
  * @return CString 路径（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadPathForID_cj(instance_id: UInt32): CString {
     return unsafe {
         SDL_GetGamepadPathForID(instance_id)
@@ -550,6 +598,7 @@ public func SDL_GetGamepadPathForID_cj(instance_id: UInt32): CString {
  * @param instance_id 手柄实例 ID
  * @return Int32 玩家索引（-1 表示未分配）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadPlayerIndexForID_cj(instance_id: UInt32): Int32 {
     return unsafe {
         SDL_GetGamepadPlayerIndexForID(instance_id)
@@ -561,6 +610,7 @@ public func SDL_GetGamepadPlayerIndexForID_cj(instance_id: UInt32): Int32 {
  * @param instance_id 手柄实例 ID
  * @return SDL_GUID 设备 GUID
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadGUIDForID_cj(instance_id: UInt32): SDL_GUID {
     return unsafe {
         SDL_GetGamepadGUIDForID(instance_id)
@@ -572,6 +622,7 @@ public func SDL_GetGamepadGUIDForID_cj(instance_id: UInt32): SDL_GUID {
  * @param instance_id 手柄实例 ID
  * @return UInt16 厂商 ID
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadVendorForID_cj(instance_id: UInt32): UInt16 {
     return unsafe {
         SDL_GetGamepadVendorForID(instance_id)
@@ -583,6 +634,7 @@ public func SDL_GetGamepadVendorForID_cj(instance_id: UInt32): UInt16 {
  * @param instance_id 手柄实例 ID
  * @return UInt16 产品 ID
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadProductForID_cj(instance_id: UInt32): UInt16 {
     return unsafe {
         SDL_GetGamepadProductForID(instance_id)
@@ -594,6 +646,7 @@ public func SDL_GetGamepadProductForID_cj(instance_id: UInt32): UInt16 {
  * @param instance_id 手柄实例 ID
  * @return UInt16 产品版本
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadProductVersionForID_cj(instance_id: UInt32): UInt16 {
     return unsafe {
         SDL_GetGamepadProductVersionForID(instance_id)
@@ -605,6 +658,7 @@ public func SDL_GetGamepadProductVersionForID_cj(instance_id: UInt32): UInt16 {
  * @param instance_id 手柄实例 ID
  * @return UInt32 手柄类型（SDL_GamepadType）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadTypeForID_cj(instance_id: UInt32): UInt32 {
     return unsafe {
         SDL_GetGamepadTypeForID(instance_id)
@@ -616,6 +670,7 @@ public func SDL_GetGamepadTypeForID_cj(instance_id: UInt32): UInt32 {
  * @param instance_id 手柄实例 ID
  * @return UInt32 真实手柄类型（SDL_GamepadType）
  */
+@When[os != "WASI"]
 public func SDL_GetRealGamepadTypeForID_cj(instance_id: UInt32): UInt32 {
     return unsafe {
         SDL_GetRealGamepadTypeForID(instance_id)
@@ -627,6 +682,7 @@ public func SDL_GetRealGamepadTypeForID_cj(instance_id: UInt32): UInt32 {
  * @param instance_id 手柄实例 ID
  * @return SDL_Gamepad 手柄指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_OpenGamepad_cj(instance_id: UInt32): SDL_Gamepad {
     return unsafe {
         SDL_OpenGamepad(instance_id)
@@ -638,6 +694,7 @@ public func SDL_OpenGamepad_cj(instance_id: UInt32): SDL_Gamepad {
  * @param instance_id 手柄实例 ID
  * @return SDL_Gamepad 手柄指针
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadFromID_cj(instance_id: UInt32): SDL_Gamepad {
     return unsafe {
         SDL_GetGamepadFromID(instance_id)
@@ -649,6 +706,7 @@ public func SDL_GetGamepadFromID_cj(instance_id: UInt32): SDL_Gamepad {
  * @param player_index 玩家索引
  * @return SDL_Gamepad 手柄指针
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadFromPlayerIndex_cj(player_index: Int32): SDL_Gamepad {
     return unsafe {
         SDL_GetGamepadFromPlayerIndex(player_index)
@@ -660,6 +718,7 @@ public func SDL_GetGamepadFromPlayerIndex_cj(player_index: Int32): SDL_Gamepad {
  * @param gamepad 手柄指针
  * @return UInt32 属性集合 ID
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadProperties_cj(gamepad: SDL_Gamepad): UInt32 {
     return unsafe {
         SDL_GetGamepadProperties(gamepad)
@@ -671,6 +730,7 @@ public func SDL_GetGamepadProperties_cj(gamepad: SDL_Gamepad): UInt32 {
  * @param gamepad 手柄指针
  * @return UInt32 实例 ID
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadID_cj(gamepad: SDL_Gamepad): UInt32 {
     return unsafe {
         SDL_GetGamepadID(gamepad)
@@ -682,6 +742,7 @@ public func SDL_GetGamepadID_cj(gamepad: SDL_Gamepad): UInt32 {
  * @param gamepad 手柄指针
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadName_cj(gamepad: SDL_Gamepad): CString {
     return unsafe {
         SDL_GetGamepadName(gamepad)
@@ -693,6 +754,7 @@ public func SDL_GetGamepadName_cj(gamepad: SDL_Gamepad): CString {
  * @param gamepad 手柄指针
  * @return CString 路径（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadPath_cj(gamepad: SDL_Gamepad): CString {
     return unsafe {
         SDL_GetGamepadPath(gamepad)
@@ -704,6 +766,7 @@ public func SDL_GetGamepadPath_cj(gamepad: SDL_Gamepad): CString {
  * @param gamepad 手柄指针
  * @return UInt32 手柄类型（SDL_GamepadType）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadType_cj(gamepad: SDL_Gamepad): UInt32 {
     return unsafe {
         SDL_GetGamepadType(gamepad)
@@ -715,6 +778,7 @@ public func SDL_GetGamepadType_cj(gamepad: SDL_Gamepad): UInt32 {
  * @param gamepad 手柄指针
  * @return UInt32 真实手柄类型（SDL_GamepadType）
  */
+@When[os != "WASI"]
 public func SDL_GetRealGamepadType_cj(gamepad: SDL_Gamepad): UInt32 {
     return unsafe {
         SDL_GetRealGamepadType(gamepad)
@@ -726,6 +790,7 @@ public func SDL_GetRealGamepadType_cj(gamepad: SDL_Gamepad): UInt32 {
  * @param gamepad 手柄指针
  * @return Int32 玩家索引（-1 表示未分配）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadPlayerIndex_cj(gamepad: SDL_Gamepad): Int32 {
     return unsafe {
         SDL_GetGamepadPlayerIndex(gamepad)
@@ -738,6 +803,7 @@ public func SDL_GetGamepadPlayerIndex_cj(gamepad: SDL_Gamepad): Int32 {
  * @param player_index 玩家索引
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetGamepadPlayerIndex_cj(gamepad: SDL_Gamepad, player_index: Int32): Bool {
     return unsafe {
         SDL_SetGamepadPlayerIndex(gamepad, player_index)
@@ -749,6 +815,7 @@ public func SDL_SetGamepadPlayerIndex_cj(gamepad: SDL_Gamepad, player_index: Int
  * @param gamepad 手柄指针
  * @return UInt16 厂商 ID
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadVendor_cj(gamepad: SDL_Gamepad): UInt16 {
     return unsafe {
         SDL_GetGamepadVendor(gamepad)
@@ -760,6 +827,7 @@ public func SDL_GetGamepadVendor_cj(gamepad: SDL_Gamepad): UInt16 {
  * @param gamepad 手柄指针
  * @return UInt16 产品 ID
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadProduct_cj(gamepad: SDL_Gamepad): UInt16 {
     return unsafe {
         SDL_GetGamepadProduct(gamepad)
@@ -771,6 +839,7 @@ public func SDL_GetGamepadProduct_cj(gamepad: SDL_Gamepad): UInt16 {
  * @param gamepad 手柄指针
  * @return UInt16 产品版本
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadProductVersion_cj(gamepad: SDL_Gamepad): UInt16 {
     return unsafe {
         SDL_GetGamepadProductVersion(gamepad)
@@ -782,6 +851,7 @@ public func SDL_GetGamepadProductVersion_cj(gamepad: SDL_Gamepad): UInt16 {
  * @param gamepad 手柄指针
  * @return UInt16 固件版本
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadFirmwareVersion_cj(gamepad: SDL_Gamepad): UInt16 {
     return unsafe {
         SDL_GetGamepadFirmwareVersion(gamepad)
@@ -793,6 +863,7 @@ public func SDL_GetGamepadFirmwareVersion_cj(gamepad: SDL_Gamepad): UInt16 {
  * @param gamepad 手柄指针
  * @return CString 序列号（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadSerial_cj(gamepad: SDL_Gamepad): CString {
     return unsafe {
         SDL_GetGamepadSerial(gamepad)
@@ -804,6 +875,7 @@ public func SDL_GetGamepadSerial_cj(gamepad: SDL_Gamepad): CString {
  * @param gamepad 手柄指针
  * @return UInt32 连接状态（SDL_JoystickConnectionState）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadConnectionState_cj(gamepad: SDL_Gamepad): UInt32 {
     return unsafe {
         SDL_GetGamepadConnectionState(gamepad)
@@ -816,6 +888,7 @@ public func SDL_GetGamepadConnectionState_cj(gamepad: SDL_Gamepad): UInt32 {
  * @param percent 输出电量百分比指针
  * @return UInt32 电源状态（SDL_PowerState）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadPowerInfo_cj(gamepad: SDL_Gamepad, percent: CPointer<Int32>): UInt32 {
     return unsafe {
         SDL_GetGamepadPowerInfo(gamepad, percent)
@@ -827,6 +900,7 @@ public func SDL_GetGamepadPowerInfo_cj(gamepad: SDL_Gamepad, percent: CPointer<I
  * @param gamepad 手柄指针
  * @return Bool 已连接返回 true
  */
+@When[os != "WASI"]
 public func SDL_GamepadConnected_cj(gamepad: SDL_Gamepad): Bool {
     return unsafe {
         SDL_GamepadConnected(gamepad)
@@ -838,6 +912,7 @@ public func SDL_GamepadConnected_cj(gamepad: SDL_Gamepad): Bool {
  * @param gamepad 手柄指针
  * @return SDL_Joystick 操纵杆指针
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadJoystick_cj(gamepad: SDL_Gamepad): SDL_Joystick {
     return unsafe {
         SDL_GetGamepadJoystick(gamepad)
@@ -848,6 +923,7 @@ public func SDL_GetGamepadJoystick_cj(gamepad: SDL_Gamepad): SDL_Joystick {
  * @brief 设置手柄事件是否启用
  * @param enabled 是否启用
  */
+@When[os != "WASI"]
 public func SDL_SetGamepadEventsEnabled_cj(enabled: Bool): Unit {
     unsafe {
         SDL_SetGamepadEventsEnabled(enabled)
@@ -858,6 +934,7 @@ public func SDL_SetGamepadEventsEnabled_cj(enabled: Bool): Unit {
  * @brief 判断手柄事件是否启用
  * @return Bool 启用返回 true
  */
+@When[os != "WASI"]
 public func SDL_GamepadEventsEnabled_cj(): Bool {
     return unsafe {
         SDL_GamepadEventsEnabled()
@@ -867,6 +944,7 @@ public func SDL_GamepadEventsEnabled_cj(): Bool {
 /**
  * @brief 更新手柄状态（手动泵取）
  */
+@When[os != "WASI"]
 public func SDL_UpdateGamepads_cj(): Unit {
     unsafe {
         SDL_UpdateGamepads()
@@ -879,6 +957,7 @@ public func SDL_UpdateGamepads_cj(): Unit {
  * @param axis 轴类型（SDL_GamepadAxis）
  * @return Int16 轴值（-32768 ~ 32767）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadAxis_cj(gamepad: SDL_Gamepad, axis: UInt32): Int16 {
     return unsafe {
         SDL_GetGamepadAxis(gamepad, axis)
@@ -891,6 +970,7 @@ public func SDL_GetGamepadAxis_cj(gamepad: SDL_Gamepad, axis: UInt32): Int16 {
  * @param button 按键类型（SDL_GamepadButton）
  * @return Bool 按下返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadButton_cj(gamepad: SDL_Gamepad, button: UInt32): Bool {
     return unsafe {
         SDL_GetGamepadButton(gamepad, button)
@@ -902,6 +982,7 @@ public func SDL_GetGamepadButton_cj(gamepad: SDL_Gamepad, button: UInt32): Bool 
  * @param str 字符串（如 "leftx"）
  * @return UInt32 轴类型（SDL_GamepadAxis）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadAxisFromString_cj(str: CString): UInt32 {
     return unsafe {
         SDL_GetGamepadAxisFromString(str)
@@ -913,6 +994,7 @@ public func SDL_GetGamepadAxisFromString_cj(str: CString): UInt32 {
  * @param axis 轴类型（SDL_GamepadAxis）
  * @return CString 字符串（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadStringForAxis_cj(axis: UInt32): CString {
     return unsafe {
         SDL_GetGamepadStringForAxis(axis)
@@ -924,6 +1006,7 @@ public func SDL_GetGamepadStringForAxis_cj(axis: UInt32): CString {
  * @param str 字符串（如 "a"）
  * @return UInt32 按键类型（SDL_GamepadButton）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadButtonFromString_cj(str: CString): UInt32 {
     return unsafe {
         SDL_GetGamepadButtonFromString(str)
@@ -935,6 +1018,7 @@ public func SDL_GetGamepadButtonFromString_cj(str: CString): UInt32 {
  * @param button 按键类型（SDL_GamepadButton）
  * @return CString 字符串（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetGamepadStringForButton_cj(button: UInt32): CString {
     return unsafe {
         SDL_GetGamepadStringForButton(button)
@@ -945,6 +1029,7 @@ public func SDL_GetGamepadStringForButton_cj(button: UInt32): CString {
  * @brief 关闭手柄
  * @param gamepad 手柄指针
  */
+@When[os != "WASI"]
 public func SDL_CloseGamepad_cj(gamepad: SDL_Gamepad): Unit {
     unsafe {
         SDL_CloseGamepad(gamepad)
@@ -960,6 +1045,7 @@ public func SDL_CloseGamepad_cj(gamepad: SDL_Gamepad): Unit {
  * @param count 输出数量指针
  * @return CPointer<UInt32> 传感器 ID 数组（用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetSensors_cj(count: CPointer<Int32>): CPointer<UInt32> {
     return unsafe {
         SDL_GetSensors(count)
@@ -971,6 +1057,7 @@ public func SDL_GetSensors_cj(count: CPointer<Int32>): CPointer<UInt32> {
  * @param instance_id 传感器实例 ID
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetSensorNameForID_cj(instance_id: UInt32): CString {
     return unsafe {
         SDL_GetSensorNameForID(instance_id)
@@ -982,6 +1069,7 @@ public func SDL_GetSensorNameForID_cj(instance_id: UInt32): CString {
  * @param instance_id 传感器实例 ID
  * @return UInt32 传感器类型（SDL_SensorType）
  */
+@When[os != "WASI"]
 public func SDL_GetSensorTypeForID_cj(instance_id: UInt32): UInt32 {
     return unsafe {
         SDL_GetSensorTypeForID(instance_id)
@@ -993,6 +1081,7 @@ public func SDL_GetSensorTypeForID_cj(instance_id: UInt32): UInt32 {
  * @param instance_id 传感器实例 ID
  * @return Int32 非便携类型
  */
+@When[os != "WASI"]
 public func SDL_GetSensorNonPortableTypeForID_cj(instance_id: UInt32): Int32 {
     return unsafe {
         SDL_GetSensorNonPortableTypeForID(instance_id)
@@ -1004,6 +1093,7 @@ public func SDL_GetSensorNonPortableTypeForID_cj(instance_id: UInt32): Int32 {
  * @param instance_id 传感器实例 ID
  * @return SDL_Sensor 传感器指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_OpenSensor_cj(instance_id: UInt32): SDL_Sensor {
     return unsafe {
         SDL_OpenSensor(instance_id)
@@ -1015,6 +1105,7 @@ public func SDL_OpenSensor_cj(instance_id: UInt32): SDL_Sensor {
  * @param instance_id 传感器实例 ID
  * @return SDL_Sensor 传感器指针
  */
+@When[os != "WASI"]
 public func SDL_GetSensorFromID_cj(instance_id: UInt32): SDL_Sensor {
     return unsafe {
         SDL_GetSensorFromID(instance_id)
@@ -1026,6 +1117,7 @@ public func SDL_GetSensorFromID_cj(instance_id: UInt32): SDL_Sensor {
  * @param sensor 传感器指针
  * @return UInt32 属性集合 ID
  */
+@When[os != "WASI"]
 public func SDL_GetSensorProperties_cj(sensor: SDL_Sensor): UInt32 {
     return unsafe {
         SDL_GetSensorProperties(sensor)
@@ -1037,6 +1129,7 @@ public func SDL_GetSensorProperties_cj(sensor: SDL_Sensor): UInt32 {
  * @param sensor 传感器指针
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetSensorName_cj(sensor: SDL_Sensor): CString {
     return unsafe {
         SDL_GetSensorName(sensor)
@@ -1048,6 +1141,7 @@ public func SDL_GetSensorName_cj(sensor: SDL_Sensor): CString {
  * @param sensor 传感器指针
  * @return UInt32 传感器类型（SDL_SensorType）
  */
+@When[os != "WASI"]
 public func SDL_GetSensorType_cj(sensor: SDL_Sensor): UInt32 {
     return unsafe {
         SDL_GetSensorType(sensor)
@@ -1059,6 +1153,7 @@ public func SDL_GetSensorType_cj(sensor: SDL_Sensor): UInt32 {
  * @param sensor 传感器指针
  * @return Int32 非便携类型
  */
+@When[os != "WASI"]
 public func SDL_GetSensorNonPortableType_cj(sensor: SDL_Sensor): Int32 {
     return unsafe {
         SDL_GetSensorNonPortableType(sensor)
@@ -1070,6 +1165,7 @@ public func SDL_GetSensorNonPortableType_cj(sensor: SDL_Sensor): Int32 {
  * @param sensor 传感器指针
  * @return UInt32 实例 ID
  */
+@When[os != "WASI"]
 public func SDL_GetSensorID_cj(sensor: SDL_Sensor): UInt32 {
     return unsafe {
         SDL_GetSensorID(sensor)
@@ -1083,6 +1179,7 @@ public func SDL_GetSensorID_cj(sensor: SDL_Sensor): UInt32 {
  * @param num_values 数据数量
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetSensorData_cj(sensor: SDL_Sensor, data: CPointer<Float32>, num_values: Int32): Bool {
     return unsafe {
         SDL_GetSensorData(sensor, data, num_values)
@@ -1093,6 +1190,7 @@ public func SDL_GetSensorData_cj(sensor: SDL_Sensor, data: CPointer<Float32>, nu
  * @brief 关闭传感器
  * @param sensor 传感器指针
  */
+@When[os != "WASI"]
 public func SDL_CloseSensor_cj(sensor: SDL_Sensor): Unit {
     unsafe {
         SDL_CloseSensor(sensor)
@@ -1102,6 +1200,7 @@ public func SDL_CloseSensor_cj(sensor: SDL_Sensor): Unit {
 /**
  * @brief 更新传感器状态（手动泵取）
  */
+@When[os != "WASI"]
 public func SDL_UpdateSensors_cj(): Unit {
     unsafe {
         SDL_UpdateSensors()
@@ -1117,6 +1216,7 @@ public func SDL_UpdateSensors_cj(): Unit {
  * @param count 输出数量指针
  * @return CPointer<UInt32> 力反馈设备 ID 数组（用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetHaptics_cj(count: CPointer<Int32>): CPointer<UInt32> {
     return unsafe {
         SDL_GetHaptics(count)
@@ -1128,6 +1228,7 @@ public func SDL_GetHaptics_cj(count: CPointer<Int32>): CPointer<UInt32> {
  * @param instance_id 力反馈设备 ID
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetHapticNameForID_cj(instance_id: UInt32): CString {
     return unsafe {
         SDL_GetHapticNameForID(instance_id)
@@ -1139,6 +1240,7 @@ public func SDL_GetHapticNameForID_cj(instance_id: UInt32): CString {
  * @param instance_id 力反馈设备 ID
  * @return SDL_Haptic 力反馈设备指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_OpenHaptic_cj(instance_id: UInt32): SDL_Haptic {
     return unsafe {
         SDL_OpenHaptic(instance_id)
@@ -1150,6 +1252,7 @@ public func SDL_OpenHaptic_cj(instance_id: UInt32): SDL_Haptic {
  * @param haptic 力反馈设备指针
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetHapticName_cj(haptic: SDL_Haptic): CString {
     return unsafe {
         SDL_GetHapticName(haptic)
@@ -1160,6 +1263,7 @@ public func SDL_GetHapticName_cj(haptic: SDL_Haptic): CString {
  * @brief 从鼠标打开力反馈设备
  * @return SDL_Haptic 力反馈设备指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_OpenHapticFromMouse_cj(): SDL_Haptic {
     return unsafe {
         SDL_OpenHapticFromMouse()
@@ -1171,6 +1275,7 @@ public func SDL_OpenHapticFromMouse_cj(): SDL_Haptic {
  * @param joystick 操纵杆指针
  * @return SDL_Haptic 力反馈设备指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_OpenHapticFromJoystick_cj(joystick: SDL_Joystick): SDL_Haptic {
     return unsafe {
         SDL_OpenHapticFromJoystick(joystick)
@@ -1181,6 +1286,7 @@ public func SDL_OpenHapticFromJoystick_cj(joystick: SDL_Joystick): SDL_Haptic {
  * @brief 关闭力反馈设备
  * @param haptic 力反馈设备指针
  */
+@When[os != "WASI"]
 public func SDL_CloseHaptic_cj(haptic: SDL_Haptic): Unit {
     unsafe {
         SDL_CloseHaptic(haptic)
@@ -1192,6 +1298,7 @@ public func SDL_CloseHaptic_cj(haptic: SDL_Haptic): Unit {
  * @param haptic 力反馈设备指针
  * @return Int32 轴数量
  */
+@When[os != "WASI"]
 public func SDL_GetNumHapticAxes_cj(haptic: SDL_Haptic): Int32 {
     return unsafe {
         SDL_GetNumHapticAxes(haptic)
@@ -1203,6 +1310,7 @@ public func SDL_GetNumHapticAxes_cj(haptic: SDL_Haptic): Int32 {
  * @param haptic 力反馈设备指针
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HapticRumbleSupported_cj(haptic: SDL_Haptic): Bool {
     return unsafe {
         SDL_HapticRumbleSupported(haptic)
@@ -1214,6 +1322,7 @@ public func SDL_HapticRumbleSupported_cj(haptic: SDL_Haptic): Bool {
  * @param haptic 力反馈设备指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_InitHapticRumble_cj(haptic: SDL_Haptic): Bool {
     return unsafe {
         SDL_InitHapticRumble(haptic)
@@ -1227,6 +1336,7 @@ public func SDL_InitHapticRumble_cj(haptic: SDL_Haptic): Bool {
  * @param length 振动时长（毫秒）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_PlayHapticRumble_cj(haptic: SDL_Haptic, strength: Float32, length: UInt32): Bool {
     return unsafe {
         SDL_PlayHapticRumble(haptic, strength, length)
@@ -1238,6 +1348,7 @@ public func SDL_PlayHapticRumble_cj(haptic: SDL_Haptic, strength: Float32, lengt
  * @param haptic 力反馈设备指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_StopHapticRumble_cj(haptic: SDL_Haptic): Bool {
     return unsafe {
         SDL_StopHapticRumble(haptic)

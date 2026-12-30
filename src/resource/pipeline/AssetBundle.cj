@@ -52,6 +52,7 @@ package three.resource.pipeline
 import std.collection.*
 import std.fs.*
 import std.io.*
+import three.resource.loader.readResourceBytes
 
 /**
  * @brief[zh-cn] 资源包档案头中单条资源的索引信息
@@ -291,7 +292,7 @@ public class AssetBundle {
      */
     public static func loadFromFile(path: String, verify!: Bool = true): Option<AssetBundle> {
         try {
-            let bytes = File.readFrom(path)
+            let bytes = readResourceBytes(path)
             return AssetBundle.loadFromBytes(bytes, verify: verify)
         } catch (e: Exception) {
             return None
@@ -353,7 +354,7 @@ public class AssetBundleBuilder {
      */
     public func addFile(name: String, path: String): Option<AssetBundleBuilder> {
         try {
-            let bytes = File.readFrom(path)
+            let bytes = readResourceBytes(path)
             return Some(this.add(name, bytes))
         } catch (e: Exception) {
             return None

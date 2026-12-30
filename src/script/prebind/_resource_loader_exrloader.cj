@@ -27,7 +27,7 @@
  * @explain[zh-cn] 绑定构造（可选 LoadingManager）、type 属性（FloatType/HalfFloatType）、
  * setDataType(value)（返回自身以支持链式调用），以及继承自 DataTextureLoader 的
  * Loader 公共配置、load(url, onLoad?, onProgress?, onError?)（onLoad 回传
- * three.renderers.textures.DataTexture）与 createDataTexture(buffer)：均同步执行，
+ * three.renderers.textures.DataTexture）与 loadFromBytes(buffer)：均同步执行，
  * 绑定层捕获异常，失败返回 false / nil（绝不向 Lua 抛错）。成员复用
  * resource_loader_datatextureloader.cj 的
  * prebindInstallDataTextureLoaderMembers。
@@ -41,7 +41,7 @@
  * (FloatType/HalfFloatType), setDataType(value) (returns self for chaining), and the members
  * inherited from DataTextureLoader: Loader common config, load(url, onLoad?, onProgress?,
  * onError?) (onLoad receives a three.renderers.textures.DataTexture) and
- * createDataTexture(buffer). All are synchronous; the binding catches exceptions and
+ * loadFromBytes(buffer). All are synchronous; the binding catches exceptions and
  * returns false / nil on failure (never throws to Lua). Members are reused from
  * prebindInstallDataTextureLoaderMembers in resource_loader_datatextureloader.cj.
  * Skipped: parse (its override returns a HashMap<String, Any> texture-data dictionary,

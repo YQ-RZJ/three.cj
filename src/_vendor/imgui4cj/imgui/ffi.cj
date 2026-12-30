@@ -985,7 +985,7 @@ foreign func ImColor_ImColor_U32(rgba: UInt32): CPointer<Unit>
 @FastNative
 foreign func ImColor_SetHSV(self: CPointer<Unit>, h: Float32, s: Float32, v: Float32, a: Float32): Unit
 @FastNative
-foreign func ImColor_HSV(h: Float32, s: Float32, v: Float32, a: Float32): CPointer<Unit>
+foreign func ImColor_HSV(h: Float32, s: Float32, v: Float32, a: Float32): ImColor
 @FastNative
 foreign func ImGuiSelectionBasicStorage_ImGuiSelectionBasicStorage(): CPointer<Unit>
 @FastNative
@@ -1205,7 +1205,7 @@ foreign func ImTextureData_GetSizeInBytes(self: CPointer<Unit>): Int32
 @FastNative
 foreign func ImTextureData_GetPitch(self: CPointer<Unit>): Int32
 @FastNative
-foreign func ImTextureData_GetTexRef(self: CPointer<Unit>): CPointer<Unit>
+foreign func ImTextureData_GetTexRef(out: CPointer<Unit>, self: CPointer<Unit>): Unit
 @FastNative
 foreign func ImTextureData_GetTexID(self: CPointer<Unit>): UInt64
 @FastNative
@@ -1983,10 +1983,6 @@ foreign func ImGuiKeyOwnerData_ImGuiKeyOwnerData(): CPointer<Unit>
 @FastNative
 foreign func ImGuiKeyOwnerData_destroy(self: CPointer<Unit>): Unit
 @FastNative
-foreign func ImGuiListClipperRange_FromIndices(min: Int32, max: Int32): CPointer<Unit>
-@FastNative
-foreign func ImGuiListClipperRange_FromPositions(y1: Float32, y2: Float32, off_min: Int32, off_max: Int32): CPointer<Unit>
-@FastNative
 foreign func ImGuiListClipperData_ImGuiListClipperData(): CPointer<Unit>
 @FastNative
 foreign func ImGuiListClipperData_destroy(self: CPointer<Unit>): Unit
@@ -2039,11 +2035,11 @@ foreign func ImGuiViewportP_CalcWorkRectSize(self: CPointer<Unit>, inset_min: Im
 @FastNative
 foreign func ImGuiViewportP_UpdateWorkRect(self: CPointer<Unit>): Unit
 @FastNative
-foreign func ImGuiViewportP_GetMainRect(self: CPointer<Unit>): CPointer<Unit>
+foreign func ImGuiViewportP_GetMainRect(self: CPointer<Unit>): ImRect
 @FastNative
-foreign func ImGuiViewportP_GetWorkRect(self: CPointer<Unit>): CPointer<Unit>
+foreign func ImGuiViewportP_GetWorkRect(self: CPointer<Unit>): ImRect
 @FastNative
-foreign func ImGuiViewportP_GetBuildWorkRect(self: CPointer<Unit>): CPointer<Unit>
+foreign func ImGuiViewportP_GetBuildWorkRect(self: CPointer<Unit>): ImRect
 @FastNative
 foreign func ImGuiWindowSettings_ImGuiWindowSettings(): CPointer<Unit>
 @FastNative
@@ -2093,11 +2089,11 @@ foreign func ImGuiWindow_GetIDFromPos(self: CPointer<Unit>, p_abs: ImVec2): UInt
 @FastNative
 foreign func ImGuiWindow_GetIDFromRectangle(self: CPointer<Unit>, r_abs: CPointer<Unit>): UInt32
 @FastNative
-foreign func ImGuiWindow_Rect(self: CPointer<Unit>): CPointer<Unit>
+foreign func ImGuiWindow_Rect(self: CPointer<Unit>): ImRect
 @FastNative
-foreign func ImGuiWindow_TitleBarRect(self: CPointer<Unit>): CPointer<Unit>
+foreign func ImGuiWindow_TitleBarRect(self: CPointer<Unit>): ImRect
 @FastNative
-foreign func ImGuiWindow_MenuBarRect(self: CPointer<Unit>): CPointer<Unit>
+foreign func ImGuiWindow_MenuBarRect(self: CPointer<Unit>): ImRect
 @FastNative
 foreign func ImGuiTabItem_ImGuiTabItem(): CPointer<Unit>
 @FastNative
@@ -2211,7 +2207,7 @@ foreign func igTableBeginCell(table: CPointer<Unit>, column_n: Int32): Unit
 @FastNative
 foreign func igTableEndCell(table: CPointer<Unit>): Unit
 @FastNative
-foreign func igTableGetCellBgRect(table: CPointer<Unit>, column_n: Int32): CPointer<Unit>
+foreign func igTableGetCellBgRect(table: CPointer<Unit>, column_n: Int32): ImRect
 @FastNative
 foreign func igTableGetColumnName_TablePtr(table: CPointer<Unit>, column_n: Int32): CString
 @FastNative
@@ -2315,9 +2311,9 @@ foreign func igSetWindowHiddenAndSkipItemsForCurrentFrame(window: CPointer<Unit>
 @FastNative
 foreign func igSetWindowParentWindowForFocusRoute(window: CPointer<Unit>, parent_window: CPointer<Unit>): Unit
 @FastNative
-foreign func igWindowRectAbsToRel(window: CPointer<Unit>, r: CPointer<Unit>): CPointer<Unit>
+foreign func igWindowRectAbsToRel(window: CPointer<Unit>, r: CPointer<Unit>): ImRect
 @FastNative
-foreign func igWindowRectRelToAbs(window: CPointer<Unit>, r: CPointer<Unit>): CPointer<Unit>
+foreign func igWindowRectRelToAbs(window: CPointer<Unit>, r: CPointer<Unit>): ImRect
 @FastNative
 foreign func igWindowPosAbsToRel(window: CPointer<Unit>, p: ImVec2): ImVec2
 @FastNative
@@ -2529,7 +2525,7 @@ foreign func igClosePopupsExceptModals(): Unit
 @FastNative
 foreign func igIsPopupOpen_ID(id: UInt32, popup_flags: Int32): Int32
 @FastNative
-foreign func igGetPopupAllowedExtentRect(window: CPointer<Unit>): CPointer<Unit>
+foreign func igGetPopupAllowedExtentRect(window: CPointer<Unit>): ImRect
 @FastNative
 foreign func igGetTopMostPopupModal(): CPointer<Unit>
 @FastNative
@@ -2829,7 +2825,7 @@ foreign func igScrollbar(axis: Int32): Unit
 @FastNative
 foreign func igScrollbarEx(bb: CPointer<Unit>, id: UInt32, axis: Int32, p_scroll_v: CPointer<Int64>, avail_v: Int64, contents_v: Int64, draw_rounding_flags: Int32): Int32
 @FastNative
-foreign func igGetWindowScrollbarRect(window: CPointer<Unit>, axis: Int32): CPointer<Unit>
+foreign func igGetWindowScrollbarRect(window: CPointer<Unit>, axis: Int32): ImRect
 @FastNative
 foreign func igGetWindowScrollbarID(window: CPointer<Unit>, axis: Int32): UInt32
 @FastNative
@@ -3039,7 +3035,7 @@ foreign func igImFontAtlasTextureGrow(atlas: CPointer<Unit>, old_w: Int32, old_h
 @FastNative
 foreign func igImFontAtlasTextureCompact(atlas: CPointer<Unit>): Unit
 @FastNative
-foreign func igImFontAtlasTextureGetSizeEstimate(atlas: CPointer<Unit>): CPointer<Unit>
+foreign func igImFontAtlasTextureGetSizeEstimate(atlas: CPointer<Unit>): ImVec2i
 @FastNative
 foreign func igImFontAtlasBuildSetupFontSpecialGlyphs(atlas: CPointer<Unit>, font: CPointer<Unit>, src: CPointer<Unit>): Unit
 @FastNative

@@ -101,8 +101,7 @@ public open class MaterialLoader <: Loader {
         try {
             this.manager.itemStart(url)
             let fullPath = if (this.path != "") { this.path + "/" + url } else { url }
-            let filePath = Path(fullPath)
-            let bytes = File.readFrom(filePath)
+            let bytes = readResourceBytes(fullPath)
             let jsonStr = String.fromUtf8(bytes)
             let json = this.parseJsonToHashMap(jsonStr)
             let material = this.parse(json)

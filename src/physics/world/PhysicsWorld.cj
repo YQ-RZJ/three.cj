@@ -371,7 +371,24 @@ public class PhysicsWorld <: IReleasable {
     // 线程基础设施（对照 AudioContext._initAudioThread/_audioLoop/_execAudio）
     // =========================================================================
 
+    /**
+     * WASI（浏览器主线程）：Atomics.wait 不可用，主线程不能阻塞等待物理线程；
+     * 物理命令改为在调用线程内联执行（Jolt 后端本身无线程亲和性）。
+     */
+    @When[os == "WASI"]
+    private func _inlinePhysics(): Bool {
+        return true
+    }
+
+    @When[os != "WASI"]
+    private func _inlinePhysics(): Bool {
+        return false
+    }
+
     private func _initPhysicsThread(): Unit {
+        if (this._inlinePhysics()) {
+            return
+        }
         if (this._physicsSThread.isSome()) {
             return
         }
@@ -440,6 +457,11 @@ public class PhysicsWorld <: IReleasable {
      */
     @Zone[three.physics.world.PhysicsWorld.execPhysics, name=physicsExec]
     private func _execPhysics(cmd: () -> Unit): Unit {
+        if (this._inlinePhysics()) {
+            if (this._physicsExit.load()) { return }
+            cmd()
+            return
+        }
         if (this._physicsSThread.isNone()) {
             this._initPhysicsThread()
         }
@@ -464,6 +486,11 @@ public class PhysicsWorld <: IReleasable {
      * @return[en] Post sequence (for diagnostics); 0 = system already exited
      */
     protected func _postPhysics(cmd: () -> Unit): Int64 {
+        if (this._inlinePhysics()) {
+            if (this._physicsExit.load()) { return 0 }
+            cmd()
+            return 1
+        }
         if (this._physicsSThread.isNone()) {
             this._initPhysicsThread()
         }

@@ -115,20 +115,20 @@ public func createLutTexture(renderer: ThreeRenderer, lutType: Int64): EngineDat
                 var gOut = gIn
                 var bOut = bIn
                 match (lutType) {
-                    case LUT_IDENTITY =>
+                    case 1 =>  // LUT_IDENTITY
                         // 恒等：无颜色变化（验证 LUT 管线正确性的基准）
                         ()
-                    case LUT_WARM =>
+                    case 2 =>  // LUT_WARM
                         // 暖色调：加红减蓝
                         rOut = min(1.0, rIn * 1.12 + 0.03)
                         gOut = gIn * 0.97
                         bOut = bIn * 0.82
-                    case LUT_COOL =>
+                    case 3 =>  // LUT_COOL
                         // 冷色调：加蓝减红
                         rOut = rIn * 0.82
                         gOut = gIn * 0.95
                         bOut = min(1.0, bIn * 1.12 + 0.03)
-                    case LUT_CONTRAST =>
+                    case 4 =>  // LUT_CONTRAST
                         // 对比度增强：S 曲线（以 0.5 为中心拉伸）
                         let s = 1.35
                         rOut = clamp(0.5 + (rIn - 0.5) * s, 0.0, 1.0)

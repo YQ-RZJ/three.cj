@@ -3,54 +3,54 @@ name: three-ios
 on:
   workflow_dispatch:
     inputs:
-      product-type:
-        description: "产物类型，留空=全量（动态+静态都编译）；可填 dynamic（仅动态）或 static（仅静态）"
+      release-tag:
+        description: "发布目标 tag（手动触发时填写，如 v1.4.0-cjcj；产物上传到该 GitHub Release；留空=不上传）"
         required: false
         default: ""
-      cangjie-url:
-        description: "仓颉 SDK（mac-aarch64-ios tar.gz）下载链接，如 cangjie-sdk-mac-aarch64-ios-1.2.0.tar.gz"
-        required: true
-        default: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-mac-aarch64-ios-1.2.0.tar.gz&objectKey=6ab1ea52e4bd101f57762f5a"
+      product-type:
+        description: "产物类型：默认 static（本分支 cjcj 静态产物）"
+        required: false
+        default: "static"
+      cjcj-url:
+        description: "cjcj 工具链（darwin-arm64-ios tar.gz）"
+        required: false
+        default: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-darwin-arm64-ios.tar.gz"
       native-libs-url-arm64-v8a:
-        description: "cxx 静态库包（ios/arm64 真机 release static tar.gz）"
-        required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-arm64-v8a-release-static.tar.gz"
+        description: "cxx cjcj 静态库包（ios/arm64 真机 release static tar.gz）"
+        required: false
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ios-arm64-v8a-release-static.tar.gz"
       native-libs-url-simulator-arm64:
-        description: "cxx 静态库包（ios/arm64-sim 模拟器 arm64 release static tar.gz）"
-        required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-arm64-sim-release-static.tar.gz"
+        description: "cxx cjcj 静态库包（ios/arm64-sim 模拟器 arm64 release static tar.gz）"
+        required: false
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ios-arm64-sim-release-static.tar.gz"
       native-libs-url-simulator-x86_64:
-        description: "cxx 静态库包（ios/x86_64-sim 模拟器 x86_64 release static tar.gz）"
-        required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-x86_64-sim-release-static.tar.gz"
+        description: "cxx cjcj 静态库包（ios/x86_64-sim 模拟器 x86_64 release static tar.gz）"
+        required: false
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ios-x86_64-sim-release-static.tar.gz"
       native-libs-url-host:
         description: "宏包宿主链接用的静态库包（macos/arm64-v8a release static tar.gz）"
-        required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
+        required: false
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-macos-arm64-v8a-release-static.tar.gz"
       variants:
         description: "产物类型，逗号分隔：arm64-v8a,simulator-arm64,simulator-x86_64（留空=全部）"
         required: false
         default: ""
   push:
-    tags: ["v*"]
-  pull_request:
-    types: [closed]
-    branches: [main]
+    tags: ["v*-cjcj"]
 
-# push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
+# push 触发时没有 workflow_dispatch inputs，默认值在这里兜底
 env:
-  CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-mac-aarch64-ios-1.2.0.tar.gz&objectKey=6ab1ea52e4bd101f57762f5a"
-  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-arm64-v8a-release-static.tar.gz"
-  NATIVE_LIBS_URL_SIM_ARM64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-arm64-sim-release-static.tar.gz"
-  NATIVE_LIBS_URL_SIM_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-x86_64-sim-release-static.tar.gz"
-  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
+  CJCJ_URL: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-darwin-arm64-ios.tar.gz"
+  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ios-arm64-v8a-release-static.tar.gz"
+  NATIVE_LIBS_URL_SIM_ARM64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ios-arm64-sim-release-static.tar.gz"
+  NATIVE_LIBS_URL_SIM_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ios-x86_64-sim-release-static.tar.gz"
+  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-macos-arm64-v8a-release-static.tar.gz"
 
 permissions:
   contents: read
 
 jobs:
   config:
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     outputs:
       variants: ${{ steps.set.outputs.variants }}
@@ -63,10 +63,9 @@ jobs:
 
   build:
     needs: config
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     name: ${{ matrix.variant }}
     runs-on: macos-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
@@ -99,23 +98,22 @@ jobs:
           echo "IOS_SYSROOT=$XCODE_ROOT/Platforms/${{ matrix.sdk-platform }}" >> "$GITHUB_ENV"
           echo "IOS_XCODE_TOOLCHAIN=$XCODE_ROOT/Toolchains/XcodeDefault.xctoolchain/usr/bin" >> "$GITHUB_ENV"
 
-      - name: Install Cangjie SDK
+      - name: Install cjcj SDK
         run: |
-          curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/cangjie-sdk.tar.gz" "${{ inputs.cangjie-url || env.CANGJIE_URL }}"
-          CJ_ROOT="$RUNNER_TEMP/cangjie-sdk"
-          mkdir -p "$CJ_ROOT" && tar -xzf "$RUNNER_TEMP/cangjie-sdk.tar.gz" -C "$CJ_ROOT"
-          CJ_SH=$(find "$CJ_ROOT" -type f -name envsetup.sh 2>/dev/null | head -1)
-          if [ -z "$CJ_SH" ] || [ ! -f "$CJ_SH" ]; then
-            echo "[ERROR] 未找到 envsetup.sh，解压内容："
+          curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/cjcj-sdk.tar.gz" "${{ inputs.cjcj-url || env.CJCJ_URL }}"
+          CJ_ROOT="$RUNNER_TEMP/cjcj-sdk"
+          mkdir -p "$CJ_ROOT" && tar -xzf "$RUNNER_TEMP/cjcj-sdk.tar.gz" -C "$CJ_ROOT"
+          chmod -R u+rwX "$CJ_ROOT"
+          CJC=$(find "$CJ_ROOT" -maxdepth 4 -type f -path '*/bin/cjc' | head -1)
+          if [ -z "$CJC" ]; then
+            echo "[ERROR] 未找到 bin/cjc，解压内容："
             find "$CJ_ROOT" -maxdepth 3 | head -40
             exit 1
           fi
-          CJ_DIR=$(dirname "$CJ_SH")
-          echo "CANGJIE_HOME=$CJ_DIR" >> "$GITHUB_ENV"
-          echo "$CJ_DIR/bin" >> "$GITHUB_PATH"
+          echo "CANGJIE_HOME=$(dirname "$(dirname "$CJC")")" >> "$GITHUB_ENV"
 
-      # 同 macos：仓颉 ld64.lld（LLVM 15.0.4）不支持 Xcode 14+ 的
-      # _objc_msgSend$ selector stubs，软链到 Xcode 自带 ld
+      # 同 macos：cjcj SDK 自带 ld64.lld 是 LLVM 15.0.4，既无法解析系统框架 /
+      # -lc++ / -lz，也不支持 selector stub 合成；备份后软链到 Xcode 自带 ld
       - name: Patch darwin linker (selector stubs support)
         run: |
           LLD="$CANGJIE_HOME/third_party/llvm/bin/ld64.lld"
@@ -127,13 +125,12 @@ jobs:
 
       - name: Build three (${{ matrix.variant }})
         run: |
-          source "$CANGJIE_HOME/envsetup.sh"
-          cjc -v
           python3 .github/scripts/build_three.py \
-            --product-type "${{ inputs.product-type }}" \
+            --product-type "${{ inputs.product-type || 'static' }}" \
             --platform ios --arch ${{ matrix.variant }} \
             --native-url "$NATIVE_URL" \
-            --host-url "${{ inputs.native-libs-url-host || env.NATIVE_LIBS_URL_HOST }}" --host-tag MACOS_ARM64
+            --host-url "${{ inputs.native-libs-url-host || env.NATIVE_LIBS_URL_HOST }}" --host-tag MACOS_ARM64 \
+            --jobs 4
 
       - name: Upload shared zip
         uses: actions/upload-artifact@v4
@@ -153,7 +150,7 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+    if: (github.event_name == 'push' && startsWith(github.ref_name, 'v')) || inputs.release-tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -164,11 +161,11 @@ jobs:
           merge-multiple: true
           path: release-assets
 
-      - name: Publish release (直接上传各静态/动态库 zip，不再套总包)
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: three.cj ${{ github.ref_name }}
+          tag_name: ${{ inputs.release-tag || github.ref_name }}
+          name: three.cj ${{ inputs.release-tag || github.ref_name }}
           files: release-assets/*.zip
           generate_release_notes: true
           fail_on_unmatched_files: true

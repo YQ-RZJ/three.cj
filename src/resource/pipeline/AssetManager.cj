@@ -51,6 +51,14 @@
  * Integration: the engine already calls pumpShared inside the window main loop
  * (WindowEngine._windowLoop); standalone usage (no window) should call
  * AssetManager.shared.update() manually each frame.
+ *
+ * @note[zh-cn] 浏览器/WASI 目标没有可直接读取的本地文件系统，基于 File.readFrom 的
+ * 异步读盘路径只在带 preopen 的 Node WASI 或原生宿主可用；浏览器侧请改用
+ * three.network.http 的 HTTP 加载路径或 AssetBundle 内存分发。
+ * @note[en] Browsers/WASI have no directly readable local filesystem. The
+ * File.readFrom async path only works on native hosts or Node WASI with preopens;
+ * use the three.network.http loading path or in-memory AssetBundle dispatch in
+ * the browser instead.
  */
 package three.resource.pipeline
 
@@ -61,6 +69,7 @@ import std.time.*
 import three.core._interfaces.ILoadResult
 import three.resource.loader.StringLoadResult
 import three.resource.loader.BytesLoadResult
+import three.resource.loader.readResourceBytes
 
 /**
  * @brief[zh-cn] 完成队列条目：一次已完成的读取及其回调
@@ -207,7 +216,7 @@ public class AssetManager {
                 var err = ""
                 var ok = true
                 try {
-                    bytes = File.readFrom(url)
+                    bytes = readResourceBytes(url)
                 } catch (e: Exception) {
                     ok = false
                     err = e.toString()

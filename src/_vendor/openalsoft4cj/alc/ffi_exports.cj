@@ -17,6 +17,7 @@ protected package three._vendor.openalsoft4cj.alc
  * @param attrlist 上下文属性列表（以 0 结尾，可为空指针）
  * @return 新上下文句柄，失败返回空指针
  */
+@When[os != "WASI"]
 public func alcCreateContext_cj(device: CPointer<Unit>, attrlist: CPointer<Int32>): CPointer<Unit> {
     unsafe {
         alcCreateContext(device, attrlist)
@@ -28,6 +29,7 @@ public func alcCreateContext_cj(device: CPointer<Unit>, attrlist: CPointer<Int32
  * @param context 上下文句柄，空指针清除当前上下文
  * @return 成功返回 1，失败返回 0
  */
+@When[os != "WASI"]
 public func alcMakeContextCurrent_cj(context: CPointer<Unit>): UInt8 {
     unsafe {
         alcMakeContextCurrent(context)
@@ -38,6 +40,7 @@ public func alcMakeContextCurrent_cj(context: CPointer<Unit>): UInt8 {
  * @brief 恢复处理给定上下文的更新
  * @param context 上下文句柄
  */
+@When[os != "WASI"]
 public func alcProcessContext_cj(context: CPointer<Unit>): Unit {
     unsafe {
         alcProcessContext(context)
@@ -48,6 +51,7 @@ public func alcProcessContext_cj(context: CPointer<Unit>): Unit {
  * @brief 挂起给定上下文的更新
  * @param context 上下文句柄
  */
+@When[os != "WASI"]
 public func alcSuspendContext_cj(context: CPointer<Unit>): Unit {
     unsafe {
         alcSuspendContext(context)
@@ -58,6 +62,7 @@ public func alcSuspendContext_cj(context: CPointer<Unit>): Unit {
  * @brief 从设备移除并销毁上下文
  * @param context 上下文句柄
  */
+@When[os != "WASI"]
 public func alcDestroyContext_cj(context: CPointer<Unit>): Unit {
     unsafe {
         alcDestroyContext(context)
@@ -68,6 +73,7 @@ public func alcDestroyContext_cj(context: CPointer<Unit>): Unit {
  * @brief 获取当前激活的上下文
  * @return 上下文句柄，无则返回空指针
  */
+@When[os != "WASI"]
 public func alcGetCurrentContext_cj(): CPointer<Unit> {
     unsafe {
         alcGetCurrentContext()
@@ -79,6 +85,7 @@ public func alcGetCurrentContext_cj(): CPointer<Unit> {
  * @param context 上下文句柄
  * @return 设备句柄
  */
+@When[os != "WASI"]
 public func alcGetContextsDevice_cj(context: CPointer<Unit>): CPointer<Unit> {
     unsafe {
         alcGetContextsDevice(context)
@@ -94,6 +101,7 @@ public func alcGetContextsDevice_cj(context: CPointer<Unit>): CPointer<Unit> {
  * @param devicename 设备名，空字符串表示默认设备
  * @return 设备句柄，失败返回空指针
  */
+@When[os != "WASI"]
 public func alcOpenDevice_cj(devicename: CString): CPointer<Unit> {
     unsafe {
         alcOpenDevice(devicename)
@@ -105,6 +113,7 @@ public func alcOpenDevice_cj(devicename: CString): CPointer<Unit> {
  * @param device 设备句柄
  * @return 成功返回 1，失败返回 0
  */
+@When[os != "WASI"]
 public func alcCloseDevice_cj(device: CPointer<Unit>): UInt8 {
     unsafe {
         alcCloseDevice(device)
@@ -120,6 +129,7 @@ public func alcCloseDevice_cj(device: CPointer<Unit>): UInt8 {
  * @param device 设备句柄（可为空指针）
  * @return 错误码（AlcErrorCode 枚举值）
  */
+@When[os != "WASI"]
 public func alcGetError_cj(device: CPointer<Unit>): UInt32 {
     unsafe {
         alcGetError(device)
@@ -136,6 +146,7 @@ public func alcGetError_cj(device: CPointer<Unit>): UInt32 {
  * @param extname 扩展名字符串
  * @return 1 支持，0 不支持
  */
+@When[os != "WASI"]
 public func alcIsExtensionPresent_cj(device: CPointer<Unit>, extname: CString): UInt8 {
     unsafe {
         alcIsExtensionPresent(device, extname)
@@ -148,6 +159,7 @@ public func alcIsExtensionPresent_cj(device: CPointer<Unit>, extname: CString): 
  * @param funcname 函数名字符串
  * @return 函数指针
  */
+@When[os != "WASI"]
 public func alcGetProcAddress_cj(device: CPointer<Unit>, funcname: CString): CPointer<Unit> {
     unsafe {
         alcGetProcAddress(device, funcname)
@@ -160,6 +172,7 @@ public func alcGetProcAddress_cj(device: CPointer<Unit>, funcname: CString): CPo
  * @param enumname 枚举名字符串
  * @return 枚举数值
  */
+@When[os != "WASI"]
 public func alcGetEnumValue_cj(device: CPointer<Unit>, enumname: CString): UInt32 {
     unsafe {
         alcGetEnumValue(device, enumname)
@@ -176,6 +189,7 @@ public func alcGetEnumValue_cj(device: CPointer<Unit>, enumname: CString): UInt3
  * @param param 查询参数（ALC_DEVICE_SPECIFIER 等）
  * @return C 字符串指针
  */
+@When[os != "WASI"]
 public func alcGetString_cj(device: CPointer<Unit>, param: UInt32): CString {
     unsafe {
         alcGetString(device, param)
@@ -189,6 +203,7 @@ public func alcGetString_cj(device: CPointer<Unit>, param: UInt32): CString {
  * @param size 数组大小
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alcGetIntegerv_cj(device: CPointer<Unit>, param: UInt32, size: Int32, values: CPointer<Int32>): Unit {
     unsafe {
         alcGetIntegerv(device, param, size, values)
@@ -207,6 +222,7 @@ public func alcGetIntegerv_cj(device: CPointer<Unit>, param: UInt32, size: Int32
  * @param buffersize 内部缓冲大小（采样帧数）
  * @return 捕获设备句柄，失败返回空指针
  */
+@When[os != "WASI"]
 public func alcCaptureOpenDevice_cj(devicename: CString, frequency: UInt32, format: UInt32, buffersize: Int32): CPointer<Unit> {
     unsafe {
         alcCaptureOpenDevice(devicename, frequency, format, buffersize)
@@ -218,6 +234,7 @@ public func alcCaptureOpenDevice_cj(devicename: CString, frequency: UInt32, form
  * @param device 捕获设备句柄
  * @return 成功返回 1，失败返回 0
  */
+@When[os != "WASI"]
 public func alcCaptureCloseDevice_cj(device: CPointer<Unit>): UInt8 {
     unsafe {
         alcCaptureCloseDevice(device)
@@ -228,6 +245,7 @@ public func alcCaptureCloseDevice_cj(device: CPointer<Unit>): UInt8 {
  * @brief 开始捕获音频
  * @param device 捕获设备句柄
  */
+@When[os != "WASI"]
 public func alcCaptureStart_cj(device: CPointer<Unit>): Unit {
     unsafe {
         alcCaptureStart(device)
@@ -238,6 +256,7 @@ public func alcCaptureStart_cj(device: CPointer<Unit>): Unit {
  * @brief 停止捕获音频
  * @param device 捕获设备句柄
  */
+@When[os != "WASI"]
 public func alcCaptureStop_cj(device: CPointer<Unit>): Unit {
     unsafe {
         alcCaptureStop(device)
@@ -250,6 +269,7 @@ public func alcCaptureStop_cj(device: CPointer<Unit>): Unit {
  * @param buffer 输出缓冲（PCM 数据）
  * @param samples 要读取的采样帧数
  */
+@When[os != "WASI"]
 public func alcCaptureSamples_cj(device: CPointer<Unit>, buffer: CPointer<Unit>, samples: Int32): Unit {
     unsafe {
         alcCaptureSamples(device, buffer, samples)
@@ -265,6 +285,7 @@ public func alcCaptureSamples_cj(device: CPointer<Unit>, buffer: CPointer<Unit>,
  * @param context 上下文句柄
  * @return 成功返回 1，失败返回 0
  */
+@When[os != "WASI"]
 public func alcSetThreadContext_cj(context: CPointer<Unit>): UInt8 {
     unsafe {
         alcSetThreadContext(context)
@@ -275,6 +296,7 @@ public func alcSetThreadContext_cj(context: CPointer<Unit>): UInt8 {
  * @brief 获取线程局部当前上下文（ALC_EXT_thread_local_context）
  * @return 上下文句柄，无则返回空指针
  */
+@When[os != "WASI"]
 public func alcGetThreadContext_cj(): CPointer<Unit> {
     unsafe {
         alcGetThreadContext()
@@ -286,6 +308,7 @@ public func alcGetThreadContext_cj(): CPointer<Unit> {
  * @param deviceName 设备名
  * @return 设备句柄，失败返回空指针
  */
+@When[os != "WASI"]
 public func alcLoopbackOpenDeviceSOFT_cj(deviceName: CString): CPointer<Unit> {
     unsafe {
         alcLoopbackOpenDeviceSOFT(deviceName)
@@ -300,6 +323,7 @@ public func alcLoopbackOpenDeviceSOFT_cj(deviceName: CString): CPointer<Unit> {
  * @param `type` 样本类型
  * @return 1 支持，0 不支持
  */
+@When[os != "WASI"]
 public func alcIsRenderFormatSupportedSOFT_cj(device: CPointer<Unit>, freq: Int32, channels: UInt32, `type`: UInt32): UInt8 {
     unsafe {
         alcIsRenderFormatSupportedSOFT(device, freq, channels, `type`)
@@ -312,6 +336,7 @@ public func alcIsRenderFormatSupportedSOFT_cj(device: CPointer<Unit>, freq: Int3
  * @param buffer 输出缓冲
  * @param samples 样本帧数
  */
+@When[os != "WASI"]
 public func alcRenderSamplesSOFT_cj(device: CPointer<Unit>, buffer: CPointer<Unit>, samples: Int32): Unit {
     unsafe {
         alcRenderSamplesSOFT(device, buffer, samples)
@@ -322,6 +347,7 @@ public func alcRenderSamplesSOFT_cj(device: CPointer<Unit>, buffer: CPointer<Uni
  * @brief 暂停设备处理（ALC_SOFT_pause_device）
  * @param device 设备句柄
  */
+@When[os != "WASI"]
 public func alcDevicePauseSOFT_cj(device: CPointer<Unit>): Unit {
     unsafe {
         alcDevicePauseSOFT(device)
@@ -332,6 +358,7 @@ public func alcDevicePauseSOFT_cj(device: CPointer<Unit>): Unit {
  * @brief 恢复设备处理（ALC_SOFT_pause_device）
  * @param device 设备句柄
  */
+@When[os != "WASI"]
 public func alcDeviceResumeSOFT_cj(device: CPointer<Unit>): Unit {
     unsafe {
         alcDeviceResumeSOFT(device)
@@ -345,6 +372,7 @@ public func alcDeviceResumeSOFT_cj(device: CPointer<Unit>): Unit {
  * @param index 索引
  * @return C 字符串指针
  */
+@When[os != "WASI"]
 public func alcGetStringiSOFT_cj(device: CPointer<Unit>, paramName: UInt32, index: Int32): CString {
     unsafe {
         alcGetStringiSOFT(device, paramName, index)
@@ -357,6 +385,7 @@ public func alcGetStringiSOFT_cj(device: CPointer<Unit>, paramName: UInt32, inde
  * @param attribs 属性列表（以 0 结尾）
  * @return 成功返回 1，失败返回 0
  */
+@When[os != "WASI"]
 public func alcResetDeviceSOFT_cj(device: CPointer<Unit>, attribs: CPointer<Int32>): UInt8 {
     unsafe {
         alcResetDeviceSOFT(device, attribs)
@@ -370,6 +399,7 @@ public func alcResetDeviceSOFT_cj(device: CPointer<Unit>, attribs: CPointer<Int3
  * @param size 数组大小
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alcGetInteger64vSOFT_cj(device: CPointer<Unit>, pname: UInt32, size: Int32, values: CPointer<Int64>): Unit {
     unsafe {
         alcGetInteger64vSOFT(device, pname, size, values)

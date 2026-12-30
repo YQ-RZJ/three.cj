@@ -125,9 +125,9 @@ public func getRendererType(): GfxRendererType
 
 - 渲染器后端类型枚举
 
-### func initBgfx\(UIntNative,Int32,Int32,RendererInitOptions\)
+### func initialize\(UIntNative,Int32,Int32,RendererInitOptions\)
 ```cj
-public func initBgfx(hwnd: UIntNative, width: Int32, height: Int32, options!: RendererInitOptions = RendererInitOptions()): Bool
+public func initialize(hwnd: UIntNative, width: Int32, height: Int32, options!: RendererInitOptions = RendererInitOptions()): Bool
 ```
 初始化渲染后端
 

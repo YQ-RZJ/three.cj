@@ -76,8 +76,7 @@ public class FontLoader <: Loader {
             onProgress(0)
 
             let fullPath = if (this.path != "") { this.path + "/" + url } else { url }
-            let filePath = Path(fullPath)
-            let bytes = File.readFrom(filePath)
+            let bytes = readResourceBytes(fullPath)
             let total = bytes.size
             onProgress(total)
 

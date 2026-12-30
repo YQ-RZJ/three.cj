@@ -22,6 +22,7 @@ protected package three._vendor.sdl4cj.sdl
  * @param flags 初始化标志（SDL_INIT_* 位或，如 SDL_INIT_VIDEO）
  * @return Bool 成功返回 true，失败返回 false（可用 SDL_GetError_cj 获取错误）
  */
+@When[os != "WASI"]
 public func SDL_Init_cj(flags: UInt32): Bool {
     return unsafe {
         SDL_Init(flags)
@@ -33,6 +34,7 @@ public func SDL_Init_cj(flags: UInt32): Bool {
  * @param flags 初始化标志（SDL_INIT_* 位或）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_InitSubSystem_cj(flags: UInt32): Bool {
     return unsafe {
         SDL_InitSubSystem(flags)
@@ -43,6 +45,7 @@ public func SDL_InitSubSystem_cj(flags: UInt32): Bool {
  * @brief 关闭指定 SDL 子系统
  * @param flags 初始化标志（SDL_INIT_* 位或）
  */
+@When[os != "WASI"]
 public func SDL_QuitSubSystem_cj(flags: UInt32): Unit {
     unsafe {
         SDL_QuitSubSystem(flags)
@@ -54,6 +57,7 @@ public func SDL_QuitSubSystem_cj(flags: UInt32): Unit {
  * @param flags 初始化标志（SDL_INIT_* 位或）
  * @return UInt32 已初始化的子系统标志
  */
+@When[os != "WASI"]
 public func SDL_WasInit_cj(flags: UInt32): UInt32 {
     return unsafe {
         SDL_WasInit(flags)
@@ -63,6 +67,7 @@ public func SDL_WasInit_cj(flags: UInt32): UInt32 {
 /**
  * @brief 关闭所有 SDL 子系统并退出
  */
+@When[os != "WASI"]
 public func SDL_Quit_cj(): Unit {
     unsafe {
         SDL_Quit()
@@ -73,6 +78,7 @@ public func SDL_Quit_cj(): Unit {
  * @brief 判断当前是否在主线程
  * @return Bool 在主线程返回 true
  */
+@When[os != "WASI"]
 public func SDL_IsMainThread_cj(): Bool {
     return unsafe {
         SDL_IsMainThread()
@@ -86,6 +92,7 @@ public func SDL_IsMainThread_cj(): Bool {
  * @param appidentifier 应用标识符
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetAppMetadata_cj(appname: CString, appversion: CString, appidentifier: CString): Bool {
     return unsafe {
         SDL_SetAppMetadata(appname, appversion, appidentifier)
@@ -98,6 +105,7 @@ public func SDL_SetAppMetadata_cj(appname: CString, appversion: CString, appiden
  * @param value 属性值
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetAppMetadataProperty_cj(name: CString, value: CString): Bool {
     return unsafe {
         SDL_SetAppMetadataProperty(name, value)
@@ -109,6 +117,7 @@ public func SDL_SetAppMetadataProperty_cj(name: CString, value: CString): Bool {
  * @param name 属性名
  * @return CString 属性值（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetAppMetadataProperty_cj(name: CString): CString {
     return unsafe {
         SDL_GetAppMetadataProperty(name)
@@ -124,6 +133,7 @@ public func SDL_GetAppMetadataProperty_cj(name: CString): CString {
  * @param fmt 错误格式串
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetError_cj(fmt: CString): Bool {
     return unsafe {
         SDL_SetError(fmt)
@@ -134,6 +144,7 @@ public func SDL_SetError_cj(fmt: CString): Bool {
  * @brief 设置"内存不足"错误
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_OutOfMemory_cj(): Bool {
     return unsafe {
         SDL_OutOfMemory()
@@ -144,6 +155,7 @@ public func SDL_OutOfMemory_cj(): Bool {
  * @brief 获取当前线程的错误信息
  * @return CString 错误信息（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetError_cj(): CString {
     return unsafe {
         SDL_GetError()
@@ -154,6 +166,7 @@ public func SDL_GetError_cj(): CString {
  * @brief 清除当前线程的错误信息
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_ClearError_cj(): Bool {
     return unsafe {
         SDL_ClearError()
@@ -168,6 +181,7 @@ public func SDL_ClearError_cj(): Bool {
  * @brief 获取自 SDL 初始化以来的毫秒数
  * @return UInt64 毫秒数
  */
+@When[os != "WASI"]
 public func SDL_GetTicks_cj(): UInt64 {
     return unsafe {
         SDL_GetTicks()
@@ -178,6 +192,7 @@ public func SDL_GetTicks_cj(): UInt64 {
  * @brief 获取自 SDL 初始化以来的纳秒数
  * @return UInt64 纳秒数
  */
+@When[os != "WASI"]
 public func SDL_GetTicksNS_cj(): UInt64 {
     return unsafe {
         SDL_GetTicksNS()
@@ -188,6 +203,7 @@ public func SDL_GetTicksNS_cj(): UInt64 {
  * @brief 获取高精度性能计数器值
  * @return UInt64 计数器值（配合 SDL_GetPerformanceFrequency_cj 计时）
  */
+@When[os != "WASI"]
 public func SDL_GetPerformanceCounter_cj(): UInt64 {
     return unsafe {
         SDL_GetPerformanceCounter()
@@ -198,6 +214,7 @@ public func SDL_GetPerformanceCounter_cj(): UInt64 {
  * @brief 获取高精度性能计数器频率（每秒计数）
  * @return UInt64 频率
  */
+@When[os != "WASI"]
 public func SDL_GetPerformanceFrequency_cj(): UInt64 {
     return unsafe {
         SDL_GetPerformanceFrequency()
@@ -208,6 +225,7 @@ public func SDL_GetPerformanceFrequency_cj(): UInt64 {
  * @brief 延时指定毫秒数
  * @param ms 毫秒数
  */
+@When[os != "WASI"]
 public func SDL_Delay_cj(ms: UInt32): Unit {
     unsafe {
         SDL_Delay(ms)
@@ -218,6 +236,7 @@ public func SDL_Delay_cj(ms: UInt32): Unit {
  * @brief 延时指定纳秒数
  * @param ns 纳秒数
  */
+@When[os != "WASI"]
 public func SDL_DelayNS_cj(ns: UInt64): Unit {
     unsafe {
         SDL_DelayNS(ns)
@@ -232,6 +251,7 @@ public func SDL_DelayNS_cj(ns: UInt64): Unit {
  * @brief 获取 SDL 编译版本号（编码为 int）
  * @return Int32 版本号（SDL_VERSIONNUM 编码）
  */
+@When[os != "WASI"]
 public func SDL_GetVersion_cj(): Int32 {
     return unsafe {
         SDL_GetVersion()
@@ -242,6 +262,7 @@ public func SDL_GetVersion_cj(): Int32 {
  * @brief 获取 SDL 修订号（Git 提交）
  * @return CString 修订号（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetRevision_cj(): CString {
     return unsafe {
         SDL_GetRevision()
@@ -256,6 +277,7 @@ public func SDL_GetRevision_cj(): CString {
  * @brief 获取当前平台名称
  * @return CString 平台名称，如 "Windows"、"Linux"、"OHOS"（可用 .toString()）
  */
+@When[os != "WASI"]
 public func SDL_GetPlatform_cj(): CString {
     return unsafe {
         SDL_GetPlatform()
@@ -270,6 +292,7 @@ public func SDL_GetPlatform_cj(): CString {
  * @brief 设置所有日志类别的默认优先级
  * @param priority 日志优先级（SDL_LogPriority）
  */
+@When[os != "WASI"]
 public func SDL_SetLogPriorities_cj(priority: UInt32): Unit {
     unsafe {
         SDL_SetLogPriorities(priority)
@@ -281,6 +304,7 @@ public func SDL_SetLogPriorities_cj(priority: UInt32): Unit {
  * @param category 日志类别
  * @param priority 日志优先级（SDL_LogPriority）
  */
+@When[os != "WASI"]
 public func SDL_SetLogPriority_cj(category: Int32, priority: UInt32): Unit {
     unsafe {
         SDL_SetLogPriority(category, priority)
@@ -292,6 +316,7 @@ public func SDL_SetLogPriority_cj(category: Int32, priority: UInt32): Unit {
  * @param category 日志类别
  * @return UInt32 日志优先级（SDL_LogPriority）
  */
+@When[os != "WASI"]
 public func SDL_GetLogPriority_cj(category: Int32): UInt32 {
     return unsafe {
         SDL_GetLogPriority(category)
@@ -301,6 +326,7 @@ public func SDL_GetLogPriority_cj(category: Int32): UInt32 {
 /**
  * @brief 重置所有日志优先级为默认值
  */
+@When[os != "WASI"]
 public func SDL_ResetLogPriorities_cj(): Unit {
     unsafe {
         SDL_ResetLogPriorities()
@@ -311,6 +337,7 @@ public func SDL_ResetLogPriorities_cj(): Unit {
  * @brief 记录一条普通日志
  * @param fmt 日志格式串（不含占位符时直接输出文本）
  */
+@When[os != "WASI"]
 public func SDL_Log_cj(fmt: CString): Unit {
     unsafe {
         SDL_Log(fmt)
@@ -322,6 +349,7 @@ public func SDL_Log_cj(fmt: CString): Unit {
  * @param category 日志类别
  * @param fmt 日志格式串
  */
+@When[os != "WASI"]
 public func SDL_LogTrace_cj(category: Int32, fmt: CString): Unit {
     unsafe {
         SDL_LogTrace(category, fmt)
@@ -333,6 +361,7 @@ public func SDL_LogTrace_cj(category: Int32, fmt: CString): Unit {
  * @param category 日志类别
  * @param fmt 日志格式串
  */
+@When[os != "WASI"]
 public func SDL_LogVerbose_cj(category: Int32, fmt: CString): Unit {
     unsafe {
         SDL_LogVerbose(category, fmt)
@@ -344,6 +373,7 @@ public func SDL_LogVerbose_cj(category: Int32, fmt: CString): Unit {
  * @param category 日志类别
  * @param fmt 日志格式串
  */
+@When[os != "WASI"]
 public func SDL_LogDebug_cj(category: Int32, fmt: CString): Unit {
     unsafe {
         SDL_LogDebug(category, fmt)
@@ -355,6 +385,7 @@ public func SDL_LogDebug_cj(category: Int32, fmt: CString): Unit {
  * @param category 日志类别
  * @param fmt 日志格式串
  */
+@When[os != "WASI"]
 public func SDL_LogInfo_cj(category: Int32, fmt: CString): Unit {
     unsafe {
         SDL_LogInfo(category, fmt)
@@ -366,6 +397,7 @@ public func SDL_LogInfo_cj(category: Int32, fmt: CString): Unit {
  * @param category 日志类别
  * @param fmt 日志格式串
  */
+@When[os != "WASI"]
 public func SDL_LogWarn_cj(category: Int32, fmt: CString): Unit {
     unsafe {
         SDL_LogWarn(category, fmt)
@@ -377,6 +409,7 @@ public func SDL_LogWarn_cj(category: Int32, fmt: CString): Unit {
  * @param category 日志类别
  * @param fmt 日志格式串
  */
+@When[os != "WASI"]
 public func SDL_LogError_cj(category: Int32, fmt: CString): Unit {
     unsafe {
         SDL_LogError(category, fmt)
@@ -388,6 +421,7 @@ public func SDL_LogError_cj(category: Int32, fmt: CString): Unit {
  * @param category 日志类别
  * @param fmt 日志格式串
  */
+@When[os != "WASI"]
 public func SDL_LogCritical_cj(category: Int32, fmt: CString): Unit {
     unsafe {
         SDL_LogCritical(category, fmt)
@@ -405,6 +439,7 @@ public func SDL_LogCritical_cj(category: Int32, fmt: CString): Unit {
  * @param priority 优先级（SDL_HintPriority）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetHintWithPriority_cj(name: CString, value: CString, priority: UInt32): Bool {
     return unsafe {
         SDL_SetHintWithPriority(name, value, priority)
@@ -417,6 +452,7 @@ public func SDL_SetHintWithPriority_cj(name: CString, value: CString, priority: 
  * @param value 提示值
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetHint_cj(name: CString, value: CString): Bool {
     return unsafe {
         SDL_SetHint(name, value)
@@ -428,6 +464,7 @@ public func SDL_SetHint_cj(name: CString, value: CString): Bool {
  * @param name 提示名
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_ResetHint_cj(name: CString): Bool {
     return unsafe {
         SDL_ResetHint(name)
@@ -437,6 +474,7 @@ public func SDL_ResetHint_cj(name: CString): Bool {
 /**
  * @brief 重置所有提示为默认值
  */
+@When[os != "WASI"]
 public func SDL_ResetHints_cj(): Unit {
     unsafe {
         SDL_ResetHints()
@@ -448,6 +486,7 @@ public func SDL_ResetHints_cj(): Unit {
  * @param name 提示名
  * @return CString 提示值（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetHint_cj(name: CString): CString {
     return unsafe {
         SDL_GetHint(name)
@@ -460,6 +499,7 @@ public func SDL_GetHint_cj(name: CString): CString {
  * @param default_value 默认值
  * @return Bool 提示布尔值
  */
+@When[os != "WASI"]
 public func SDL_GetHintBoolean_cj(name: CString, default_value: Bool): Bool {
     return unsafe {
         SDL_GetHintBoolean(name, default_value)
@@ -474,6 +514,7 @@ public func SDL_GetHintBoolean_cj(name: CString, default_value: Bool): Bool {
  * @brief 获取全局属性集合 ID
  * @return UInt32 全局属性集合 ID
  */
+@When[os != "WASI"]
 public func SDL_GetGlobalProperties_cj(): UInt32 {
     return unsafe {
         SDL_GetGlobalProperties()
@@ -484,6 +525,7 @@ public func SDL_GetGlobalProperties_cj(): UInt32 {
  * @brief 创建新的属性集合
  * @return UInt32 属性集合 ID（0 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreateProperties_cj(): UInt32 {
     return unsafe {
         SDL_CreateProperties()
@@ -496,6 +538,7 @@ public func SDL_CreateProperties_cj(): UInt32 {
  * @param dst 目标属性集合 ID
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_CopyProperties_cj(src: UInt32, dst: UInt32): Bool {
     return unsafe {
         SDL_CopyProperties(src, dst)
@@ -509,6 +552,7 @@ public func SDL_CopyProperties_cj(src: UInt32, dst: UInt32): Bool {
  * @param value 属性值
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetStringProperty_cj(props: UInt32, name: CString, value: CString): Bool {
     return unsafe {
         SDL_SetStringProperty(props, name, value)
@@ -522,6 +566,7 @@ public func SDL_SetStringProperty_cj(props: UInt32, name: CString, value: CStrin
  * @param value 属性值
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetNumberProperty_cj(props: UInt32, name: CString, value: Int64): Bool {
     return unsafe {
         SDL_SetNumberProperty(props, name, value)
@@ -535,6 +580,7 @@ public func SDL_SetNumberProperty_cj(props: UInt32, name: CString, value: Int64)
  * @param value 属性值
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetFloatProperty_cj(props: UInt32, name: CString, value: Float32): Bool {
     return unsafe {
         SDL_SetFloatProperty(props, name, value)
@@ -548,6 +594,7 @@ public func SDL_SetFloatProperty_cj(props: UInt32, name: CString, value: Float32
  * @param value 属性值
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetBooleanProperty_cj(props: UInt32, name: CString, value: Bool): Bool {
     return unsafe {
         SDL_SetBooleanProperty(props, name, value)
@@ -561,6 +608,7 @@ public func SDL_SetBooleanProperty_cj(props: UInt32, name: CString, value: Bool)
  * @param value 指针值（可为 null，表示清空该属性）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetPointerProperty_cj(props: UInt32, name: CString, value: CPointer<Unit>): Bool {
     return unsafe {
         SDL_SetPointerProperty(props, name, value)
@@ -573,6 +621,7 @@ public func SDL_SetPointerProperty_cj(props: UInt32, name: CString, value: CPoin
  * @param name 属性名
  * @return Bool 存在返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasProperty_cj(props: UInt32, name: CString): Bool {
     return unsafe {
         SDL_HasProperty(props, name)
@@ -585,6 +634,7 @@ public func SDL_HasProperty_cj(props: UInt32, name: CString): Bool {
  * @param name 属性名
  * @return UInt32 属性类型（SDL_PropertyType）
  */
+@When[os != "WASI"]
 public func SDL_GetPropertyType_cj(props: UInt32, name: CString): UInt32 {
     return unsafe {
         SDL_GetPropertyType(props, name)
@@ -598,6 +648,7 @@ public func SDL_GetPropertyType_cj(props: UInt32, name: CString): UInt32 {
  * @param default_value 默认值
  * @return CString 属性值（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetStringProperty_cj(props: UInt32, name: CString, default_value: CString): CString {
     return unsafe {
         SDL_GetStringProperty(props, name, default_value)
@@ -611,6 +662,7 @@ public func SDL_GetStringProperty_cj(props: UInt32, name: CString, default_value
  * @param default_value 默认值
  * @return Int64 属性值
  */
+@When[os != "WASI"]
 public func SDL_GetNumberProperty_cj(props: UInt32, name: CString, default_value: Int64): Int64 {
     return unsafe {
         SDL_GetNumberProperty(props, name, default_value)
@@ -624,6 +676,7 @@ public func SDL_GetNumberProperty_cj(props: UInt32, name: CString, default_value
  * @param default_value 默认值
  * @return Float32 属性值
  */
+@When[os != "WASI"]
 public func SDL_GetFloatProperty_cj(props: UInt32, name: CString, default_value: Float32): Float32 {
     return unsafe {
         SDL_GetFloatProperty(props, name, default_value)
@@ -637,6 +690,7 @@ public func SDL_GetFloatProperty_cj(props: UInt32, name: CString, default_value:
  * @param default_value 默认值
  * @return Bool 属性值
  */
+@When[os != "WASI"]
 public func SDL_GetBooleanProperty_cj(props: UInt32, name: CString, default_value: Bool): Bool {
     return unsafe {
         SDL_GetBooleanProperty(props, name, default_value)
@@ -650,6 +704,7 @@ public func SDL_GetBooleanProperty_cj(props: UInt32, name: CString, default_valu
  * @param default_value 默认值
  * @return CPointer<Unit> 指针值，未找到时返回 default_value
  */
+@When[os != "WASI"]
 public func SDL_GetPointerProperty_cj(props: UInt32, name: CString, default_value: CPointer<Unit>): CPointer<Unit> {
     return unsafe {
         SDL_GetPointerProperty(props, name, default_value)
@@ -662,6 +717,7 @@ public func SDL_GetPointerProperty_cj(props: UInt32, name: CString, default_valu
  * @param name 属性名
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_ClearProperty_cj(props: UInt32, name: CString): Bool {
     return unsafe {
         SDL_ClearProperty(props, name)
@@ -673,6 +729,7 @@ public func SDL_ClearProperty_cj(props: UInt32, name: CString): Bool {
  * @param props 属性集合 ID
  * @return Int32 属性数量
  */
+@When[os != "WASI"]
 public func SDL_GetNumProperties_cj(props: UInt32): Int32 {
     return unsafe {
         SDL_GetNumProperties(props)
@@ -683,6 +740,7 @@ public func SDL_GetNumProperties_cj(props: UInt32): Int32 {
  * @brief 销毁属性集合
  * @param props 属性集合 ID
  */
+@When[os != "WASI"]
 public func SDL_DestroyProperties_cj(props: UInt32): Unit {
     unsafe {
         SDL_DestroyProperties(props)
@@ -694,6 +752,7 @@ public func SDL_DestroyProperties_cj(props: UInt32): Unit {
  * @param window 窗口指针
  * @return UInt32 属性集合 ID
  */
+@When[os != "WASI"]
 public func SDL_GetWindowProperties_cj(window: SDL_Window): UInt32 {
     return unsafe {
         SDL_GetWindowProperties(window)
@@ -708,6 +767,7 @@ public func SDL_GetWindowProperties_cj(window: SDL_Window): UInt32 {
  * @brief 获取视频驱动数量
  * @return Int32 视频驱动数量
  */
+@When[os != "WASI"]
 public func SDL_GetNumVideoDrivers_cj(): Int32 {
     return unsafe {
         SDL_GetNumVideoDrivers()
@@ -719,6 +779,7 @@ public func SDL_GetNumVideoDrivers_cj(): Int32 {
  * @param index 驱动索引
  * @return CString 驱动名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetVideoDriver_cj(index: Int32): CString {
     return unsafe {
         SDL_GetVideoDriver(index)
@@ -729,6 +790,7 @@ public func SDL_GetVideoDriver_cj(index: Int32): CString {
  * @brief 获取当前使用的视频驱动名称
  * @return CString 驱动名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetCurrentVideoDriver_cj(): CString {
     return unsafe {
         SDL_GetCurrentVideoDriver()
@@ -740,6 +802,7 @@ public func SDL_GetCurrentVideoDriver_cj(): CString {
  * @param count 输出显示器数量指针
  * @return CPointer<UInt32> 显示器 ID 数组（用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetDisplays_cj(count: CPointer<Int32>): CPointer<UInt32> {
     return unsafe {
         SDL_GetDisplays(count)
@@ -750,6 +813,7 @@ public func SDL_GetDisplays_cj(count: CPointer<Int32>): CPointer<UInt32> {
  * @brief 获取主显示器 ID
  * @return UInt32 主显示器 ID
  */
+@When[os != "WASI"]
 public func SDL_GetPrimaryDisplay_cj(): UInt32 {
     return unsafe {
         SDL_GetPrimaryDisplay()
@@ -762,6 +826,7 @@ public func SDL_GetPrimaryDisplay_cj(): UInt32 {
  * @param rect 输出矩形指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetDisplayBounds_cj(displayID: UInt32, rect: CPointer<SDL_Rect>): Bool {
     return unsafe {
         SDL_GetDisplayBounds(displayID, rect)
@@ -773,6 +838,7 @@ public func SDL_GetDisplayBounds_cj(displayID: UInt32, rect: CPointer<SDL_Rect>)
  * @param displayID 显示器 ID
  * @return CString 显示器名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetDisplayName_cj(displayID: UInt32): CString {
     return unsafe {
         SDL_GetDisplayName(displayID)
@@ -784,6 +850,7 @@ public func SDL_GetDisplayName_cj(displayID: UInt32): CString {
  * @param displayID 显示器 ID
  * @return SDL_DisplayMode 显示模式指针
  */
+@When[os != "WASI"]
 public func SDL_GetDesktopDisplayMode_cj(displayID: UInt32): SDL_DisplayMode {
     return unsafe {
         SDL_GetDesktopDisplayMode(displayID)
@@ -795,6 +862,7 @@ public func SDL_GetDesktopDisplayMode_cj(displayID: UInt32): SDL_DisplayMode {
  * @param displayID 显示器 ID
  * @return SDL_DisplayMode 显示模式指针
  */
+@When[os != "WASI"]
 public func SDL_GetCurrentDisplayMode_cj(displayID: UInt32): SDL_DisplayMode {
     return unsafe {
         SDL_GetCurrentDisplayMode(displayID)
@@ -806,6 +874,7 @@ public func SDL_GetCurrentDisplayMode_cj(displayID: UInt32): SDL_DisplayMode {
  * @param window 窗口指针
  * @return Float32 像素密度
  */
+@When[os != "WASI"]
 public func SDL_GetWindowPixelDensity_cj(window: SDL_Window): Float32 {
     return unsafe {
         SDL_GetWindowPixelDensity(window)
@@ -820,6 +889,7 @@ public func SDL_GetWindowPixelDensity_cj(window: SDL_Window): Float32 {
  * @param flags 窗口标志（SDL_WINDOW_* 位或）
  * @return SDL_Window 窗口指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreateWindow_cj(title: CString, w: Int32, h: Int32, flags: UInt64): SDL_Window {
     return unsafe {
         SDL_CreateWindow(title, w, h, flags)
@@ -836,6 +906,7 @@ public func SDL_CreateWindow_cj(title: CString, w: Int32, h: Int32, flags: UInt6
  * @param flags 窗口标志（SDL_WINDOW_* 位或）
  * @return SDL_Window 窗口指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreatePopupWindow_cj(parent: SDL_Window, offset_x: Int32, offset_y: Int32, w: Int32, h: Int32, flags: UInt64): SDL_Window {
     return unsafe {
         SDL_CreatePopupWindow(parent, offset_x, offset_y, w, h, flags)
@@ -847,6 +918,7 @@ public func SDL_CreatePopupWindow_cj(parent: SDL_Window, offset_x: Int32, offset
  * @param props 属性集合 ID（含 SDL_PROP_WINDOW_CREATE_* 属性）
  * @return SDL_Window 窗口指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreateWindowWithProperties_cj(props: UInt32): SDL_Window {
     return unsafe {
         SDL_CreateWindowWithProperties(props)
@@ -858,6 +930,7 @@ public func SDL_CreateWindowWithProperties_cj(props: UInt32): SDL_Window {
  * @param window 窗口指针
  * @return UInt32 窗口 ID
  */
+@When[os != "WASI"]
 public func SDL_GetWindowID_cj(window: SDL_Window): UInt32 {
     return unsafe {
         SDL_GetWindowID(window)
@@ -869,6 +942,7 @@ public func SDL_GetWindowID_cj(window: SDL_Window): UInt32 {
  * @param id 窗口 ID
  * @return SDL_Window 窗口指针
  */
+@When[os != "WASI"]
 public func SDL_GetWindowFromID_cj(id: UInt32): SDL_Window {
     return unsafe {
         SDL_GetWindowFromID(id)
@@ -880,6 +954,7 @@ public func SDL_GetWindowFromID_cj(id: UInt32): SDL_Window {
  * @param window 窗口指针
  * @return UInt64 窗口标志（SDL_WINDOW_* 位或）
  */
+@When[os != "WASI"]
 public func SDL_GetWindowFlags_cj(window: SDL_Window): UInt64 {
     return unsafe {
         SDL_GetWindowFlags(window)
@@ -892,6 +967,7 @@ public func SDL_GetWindowFlags_cj(window: SDL_Window): UInt64 {
  * @param title 新标题
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowTitle_cj(window: SDL_Window, title: CString): Bool {
     return unsafe {
         SDL_SetWindowTitle(window, title)
@@ -903,6 +979,7 @@ public func SDL_SetWindowTitle_cj(window: SDL_Window, title: CString): Bool {
  * @param window 窗口指针
  * @return CString 标题（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetWindowTitle_cj(window: SDL_Window): CString {
     return unsafe {
         SDL_GetWindowTitle(window)
@@ -916,6 +993,7 @@ public func SDL_GetWindowTitle_cj(window: SDL_Window): CString {
  * @param y Y 坐标
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowPosition_cj(window: SDL_Window, x: Int32, y: Int32): Bool {
     return unsafe {
         SDL_SetWindowPosition(window, x, y)
@@ -929,6 +1007,7 @@ public func SDL_SetWindowPosition_cj(window: SDL_Window, x: Int32, y: Int32): Bo
  * @param h 新高度
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowSize_cj(window: SDL_Window, w: Int32, h: Int32): Bool {
     return unsafe {
         SDL_SetWindowSize(window, w, h)
@@ -941,6 +1020,7 @@ public func SDL_SetWindowSize_cj(window: SDL_Window, w: Int32, h: Int32): Bool {
  * @param resizable true=可调节尺寸，false=锁定尺寸（不可调节）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowResizable_cj(window: SDL_Window, resizable: Bool): Bool {
     return unsafe {
         SDL_SetWindowResizable(window, resizable)
@@ -954,6 +1034,7 @@ public func SDL_SetWindowResizable_cj(window: SDL_Window, resizable: Bool): Bool
  * @param y 输出 Y 坐标指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowPosition_cj(window: SDL_Window, x: CPointer<Int32>, y: CPointer<Int32>): Bool {
     return unsafe {
         SDL_GetWindowPosition(window, x, y)
@@ -967,6 +1048,7 @@ public func SDL_GetWindowPosition_cj(window: SDL_Window, x: CPointer<Int32>, y: 
  * @param h 输出高度指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowSize_cj(window: SDL_Window, w: CPointer<Int32>, h: CPointer<Int32>): Bool {
     return unsafe {
         SDL_GetWindowSize(window, w, h)
@@ -980,6 +1062,7 @@ public func SDL_GetWindowSize_cj(window: SDL_Window, w: CPointer<Int32>, h: CPoi
  * @param h 输出高度指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowSizeInPixels_cj(window: SDL_Window, w: CPointer<Int32>, h: CPointer<Int32>): Bool {
     return unsafe {
         SDL_GetWindowSizeInPixels(window, w, h)
@@ -991,6 +1074,7 @@ public func SDL_GetWindowSizeInPixels_cj(window: SDL_Window, w: CPointer<Int32>,
  * @param window 窗口指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_ShowWindow_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_ShowWindow(window)
@@ -1002,6 +1086,7 @@ public func SDL_ShowWindow_cj(window: SDL_Window): Bool {
  * @param window 窗口指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_HideWindow_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_HideWindow(window)
@@ -1013,6 +1098,7 @@ public func SDL_HideWindow_cj(window: SDL_Window): Bool {
  * @param window 窗口指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_RaiseWindow_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_RaiseWindow(window)
@@ -1024,6 +1110,7 @@ public func SDL_RaiseWindow_cj(window: SDL_Window): Bool {
  * @param window 窗口指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_MaximizeWindow_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_MaximizeWindow(window)
@@ -1035,6 +1122,7 @@ public func SDL_MaximizeWindow_cj(window: SDL_Window): Bool {
  * @param window 窗口指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_MinimizeWindow_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_MinimizeWindow(window)
@@ -1046,6 +1134,7 @@ public func SDL_MinimizeWindow_cj(window: SDL_Window): Bool {
  * @param window 窗口指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_RestoreWindow_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_RestoreWindow(window)
@@ -1056,6 +1145,7 @@ public func SDL_RestoreWindow_cj(window: SDL_Window): Bool {
  * @brief 销毁窗口
  * @param window 窗口指针
  */
+@When[os != "WASI"]
 public func SDL_DestroyWindow_cj(window: SDL_Window): Unit {
     unsafe {
         SDL_DestroyWindow(window)
@@ -1069,6 +1159,7 @@ public func SDL_DestroyWindow_cj(window: SDL_Window): Unit {
  * @param min_h 最小高度
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowMinimumSize_cj(window: SDL_Window, min_w: Int32, min_h: Int32): Bool {
     return unsafe {
         SDL_SetWindowMinimumSize(window, min_w, min_h)
@@ -1082,6 +1173,7 @@ public func SDL_SetWindowMinimumSize_cj(window: SDL_Window, min_w: Int32, min_h:
  * @param min_h 输出参数：最小高度
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowMinimumSize_cj(window: SDL_Window, min_w: CPointer<Int32>, min_h: CPointer<Int32>): Bool {
     return unsafe {
         SDL_GetWindowMinimumSize(window, min_w, min_h)
@@ -1095,6 +1187,7 @@ public func SDL_GetWindowMinimumSize_cj(window: SDL_Window, min_w: CPointer<Int3
  * @param max_h 最大高度
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowMaximumSize_cj(window: SDL_Window, max_w: Int32, max_h: Int32): Bool {
     return unsafe {
         SDL_SetWindowMaximumSize(window, max_w, max_h)
@@ -1108,6 +1201,7 @@ public func SDL_SetWindowMaximumSize_cj(window: SDL_Window, max_w: Int32, max_h:
  * @param max_h 输出参数：最大高度
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowMaximumSize_cj(window: SDL_Window, max_w: CPointer<Int32>, max_h: CPointer<Int32>): Bool {
     return unsafe {
         SDL_GetWindowMaximumSize(window, max_w, max_h)
@@ -1123,6 +1217,7 @@ public func SDL_GetWindowMaximumSize_cj(window: SDL_Window, max_w: CPointer<Int3
  * @param right 输出参数：右边框
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowBordersSize_cj(window: SDL_Window, top: CPointer<Int32>, left: CPointer<Int32>, bottom: CPointer<Int32>, right: CPointer<Int32>): Bool {
     return unsafe {
         SDL_GetWindowBordersSize(window, top, left, bottom, right)
@@ -1135,6 +1230,7 @@ public func SDL_GetWindowBordersSize_cj(window: SDL_Window, top: CPointer<Int32>
  * @param fullscreen true=全屏，false=退出全屏
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowFullscreen_cj(window: SDL_Window, fullscreen: Bool): Bool {
     return unsafe {
         SDL_SetWindowFullscreen(window, fullscreen)
@@ -1147,6 +1243,7 @@ public func SDL_SetWindowFullscreen_cj(window: SDL_Window, fullscreen: Bool): Bo
  * @param mode 全屏显示模式（null 表示桌面全屏）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowFullscreenMode_cj(window: SDL_Window, mode: SDL_DisplayMode): Bool {
     return unsafe {
         SDL_SetWindowFullscreenMode(window, mode)
@@ -1158,6 +1255,7 @@ public func SDL_SetWindowFullscreenMode_cj(window: SDL_Window, mode: SDL_Display
  * @param window 窗口指针
  * @return SDL_DisplayMode 显示模式（未全屏返回 null）
  */
+@When[os != "WASI"]
 public func SDL_GetWindowFullscreenMode_cj(window: SDL_Window): SDL_DisplayMode {
     return unsafe {
         SDL_GetWindowFullscreenMode(window)
@@ -1170,6 +1268,7 @@ public func SDL_GetWindowFullscreenMode_cj(window: SDL_Window): SDL_DisplayMode 
  * @param bordered true=有边框，false=无边框
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowBordered_cj(window: SDL_Window, bordered: Bool): Bool {
     return unsafe {
         SDL_SetWindowBordered(window, bordered)
@@ -1182,6 +1281,7 @@ public func SDL_SetWindowBordered_cj(window: SDL_Window, bordered: Bool): Bool {
  * @param opacity 透明度（0.0=完全透明，1.0=不透明）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowOpacity_cj(window: SDL_Window, opacity: Float32): Bool {
     return unsafe {
         SDL_SetWindowOpacity(window, opacity)
@@ -1194,6 +1294,7 @@ public func SDL_SetWindowOpacity_cj(window: SDL_Window, opacity: Float32): Bool 
  * @param out_opacity 输出参数：透明度（0.0-1.0）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowOpacity_cj(window: SDL_Window, out_opacity: CPointer<Float32>): Bool {
     return unsafe {
         SDL_GetWindowOpacity(window, out_opacity)
@@ -1206,6 +1307,7 @@ public func SDL_GetWindowOpacity_cj(window: SDL_Window, out_opacity: CPointer<Fl
  * @param on_top true=置顶，false=取消置顶
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowAlwaysOnTop_cj(window: SDL_Window, on_top: Bool): Bool {
     return unsafe {
         SDL_SetWindowAlwaysOnTop(window, on_top)
@@ -1218,6 +1320,7 @@ public func SDL_SetWindowAlwaysOnTop_cj(window: SDL_Window, on_top: Bool): Bool 
  * @param focusable true=可聚焦，false=不可聚焦
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowFocusable_cj(window: SDL_Window, focusable: Bool): Bool {
     return unsafe {
         SDL_SetWindowFocusable(window, focusable)
@@ -1230,6 +1333,7 @@ public func SDL_SetWindowFocusable_cj(window: SDL_Window, focusable: Bool): Bool
  * @param modal true=模态，false=非模态
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowModal_cj(window: SDL_Window, modal: Bool): Bool {
     return unsafe {
         SDL_SetWindowModal(window, modal)
@@ -1242,6 +1346,7 @@ public func SDL_SetWindowModal_cj(window: SDL_Window, modal: Bool): Bool {
  * @param icon 图标表面（SDL_Surface）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowIcon_cj(window: SDL_Window, icon: SDL_Surface): Bool {
     return unsafe {
         SDL_SetWindowIcon(window, icon)
@@ -1254,6 +1359,7 @@ public func SDL_SetWindowIcon_cj(window: SDL_Window, icon: SDL_Surface): Bool {
  * @param parent 父窗口指针（null 表示独立窗口）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowParent_cj(window: SDL_Window, parent: SDL_Window): Bool {
     return unsafe {
         SDL_SetWindowParent(window, parent)
@@ -1265,6 +1371,7 @@ public func SDL_SetWindowParent_cj(window: SDL_Window, parent: SDL_Window): Bool
  * @param window 窗口指针
  * @return SDL_Window 父窗口指针（无父窗口返回 null）
  */
+@When[os != "WASI"]
 public func SDL_GetWindowParent_cj(window: SDL_Window): SDL_Window {
     return unsafe {
         SDL_GetWindowParent(window)
@@ -1278,6 +1385,7 @@ public func SDL_GetWindowParent_cj(window: SDL_Window): SDL_Window {
  * @param max_aspect 最大宽高比
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowAspectRatio_cj(window: SDL_Window, min_aspect: Float32, max_aspect: Float32): Bool {
     return unsafe {
         SDL_SetWindowAspectRatio(window, min_aspect, max_aspect)
@@ -1291,6 +1399,7 @@ public func SDL_SetWindowAspectRatio_cj(window: SDL_Window, min_aspect: Float32,
  * @param max_aspect 输出参数：最大宽高比
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowAspectRatio_cj(window: SDL_Window, min_aspect: CPointer<Float32>, max_aspect: CPointer<Float32>): Bool {
     return unsafe {
         SDL_GetWindowAspectRatio(window, min_aspect, max_aspect)
@@ -1303,6 +1412,7 @@ public func SDL_GetWindowAspectRatio_cj(window: SDL_Window, min_aspect: CPointer
  * @param grabbed true=捕获，false=释放
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowMouseGrab_cj(window: SDL_Window, grabbed: Bool): Bool {
     return unsafe {
         SDL_SetWindowMouseGrab(window, grabbed)
@@ -1314,6 +1424,7 @@ public func SDL_SetWindowMouseGrab_cj(window: SDL_Window, grabbed: Bool): Bool {
  * @param window 窗口指针
  * @return Bool 是否捕获
  */
+@When[os != "WASI"]
 public func SDL_GetWindowMouseGrab_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_GetWindowMouseGrab(window)
@@ -1326,6 +1437,7 @@ public func SDL_GetWindowMouseGrab_cj(window: SDL_Window): Bool {
  * @param grabbed true=捕获，false=释放
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowKeyboardGrab_cj(window: SDL_Window, grabbed: Bool): Bool {
     return unsafe {
         SDL_SetWindowKeyboardGrab(window, grabbed)
@@ -1337,6 +1449,7 @@ public func SDL_SetWindowKeyboardGrab_cj(window: SDL_Window, grabbed: Bool): Boo
  * @param window 窗口指针
  * @return Bool 是否捕获
  */
+@When[os != "WASI"]
 public func SDL_GetWindowKeyboardGrab_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_GetWindowKeyboardGrab(window)
@@ -1349,6 +1462,7 @@ public func SDL_GetWindowKeyboardGrab_cj(window: SDL_Window): Bool {
  * @param rect 捕获区域矩形（null 表示整个窗口）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowMouseRect_cj(window: SDL_Window, rect: CPointer<SDL_Rect>): Bool {
     return unsafe {
         SDL_SetWindowMouseRect(window, rect)
@@ -1360,6 +1474,7 @@ public func SDL_SetWindowMouseRect_cj(window: SDL_Window, rect: CPointer<SDL_Rec
  * @param window 窗口指针
  * @return CPointer<SDL_Rect> 捕获区域矩形（未设置返回 null）
  */
+@When[os != "WASI"]
 public func SDL_GetWindowMouseRect_cj(window: SDL_Window): CPointer<SDL_Rect> {
     return unsafe {
         SDL_GetWindowMouseRect(window)
@@ -1371,6 +1486,7 @@ public func SDL_GetWindowMouseRect_cj(window: SDL_Window): CPointer<SDL_Rect> {
  * @param window 窗口指针
  * @return Float32 缩放比例
  */
+@When[os != "WASI"]
 public func SDL_GetWindowDisplayScale_cj(window: SDL_Window): Float32 {
     return unsafe {
         SDL_GetWindowDisplayScale(window)
@@ -1382,6 +1498,7 @@ public func SDL_GetWindowDisplayScale_cj(window: SDL_Window): Float32 {
  * @param window 窗口指针
  * @return UInt32 像素格式（SDL_PixelFormat）
  */
+@When[os != "WASI"]
 public func SDL_GetWindowPixelFormat_cj(window: SDL_Window): UInt32 {
     return unsafe {
         SDL_GetWindowPixelFormat(window)
@@ -1394,6 +1511,7 @@ public func SDL_GetWindowPixelFormat_cj(window: SDL_Window): UInt32 {
  * @param rect 输出参数：安全区域矩形
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowSafeArea_cj(window: SDL_Window, rect: CPointer<SDL_Rect>): Bool {
     return unsafe {
         SDL_GetWindowSafeArea(window, rect)
@@ -1405,6 +1523,7 @@ public func SDL_GetWindowSafeArea_cj(window: SDL_Window, rect: CPointer<SDL_Rect
  * @param count 输出参数：窗口数量
  * @return CPointer<SDL_Window> 窗口指针数组（调用方需释放）
  */
+@When[os != "WASI"]
 public func SDL_GetWindows_cj(count: CPointer<Int32>): CPointer<SDL_Window> {
     return unsafe {
         SDL_GetWindows(count)
@@ -1416,6 +1535,7 @@ public func SDL_GetWindows_cj(count: CPointer<Int32>): CPointer<SDL_Window> {
  * @param window 窗口指针
  * @return SDL_Surface 窗口表面（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_GetWindowSurface_cj(window: SDL_Window): SDL_Surface {
     return unsafe {
         SDL_GetWindowSurface(window)
@@ -1428,6 +1548,7 @@ public func SDL_GetWindowSurface_cj(window: SDL_Window): SDL_Surface {
  * @param vsync 输出参数：垂直同步间隔（0=关闭）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowSurfaceVSync_cj(window: SDL_Window, vsync: CPointer<Int32>): Bool {
     return unsafe {
         SDL_GetWindowSurfaceVSync(window, vsync)
@@ -1440,6 +1561,7 @@ public func SDL_GetWindowSurfaceVSync_cj(window: SDL_Window, vsync: CPointer<Int
  * @param vsync 垂直同步间隔（0=关闭，1=每帧）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowSurfaceVSync_cj(window: SDL_Window, vsync: Int32): Bool {
     return unsafe {
         SDL_SetWindowSurfaceVSync(window, vsync)
@@ -1452,6 +1574,7 @@ public func SDL_SetWindowSurfaceVSync_cj(window: SDL_Window, vsync: Int32): Bool
  * @param size 输出参数：配置文件数据大小（字节）
  * @return CPointer<Unit> 配置文件数据（调用方需释放）
  */
+@When[os != "WASI"]
 public func SDL_GetWindowICCProfile_cj(window: SDL_Window, size: CPointer<UInt64>): CPointer<Unit> {
     return unsafe {
         SDL_GetWindowICCProfile(window, size)
@@ -1463,6 +1586,7 @@ public func SDL_GetWindowICCProfile_cj(window: SDL_Window, size: CPointer<UInt64
  * @param window 窗口指针
  * @return Int32 进度状态（SDL_ProgressState）
  */
+@When[os != "WASI"]
 public func SDL_GetWindowProgressState_cj(window: SDL_Window): Int32 {
     return unsafe {
         SDL_GetWindowProgressState(window)
@@ -1475,6 +1599,7 @@ public func SDL_GetWindowProgressState_cj(window: SDL_Window): Int32 {
  * @param progress 输出参数：进度值
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetWindowProgressValue_cj(window: SDL_Window, progress: CPointer<UInt64>): Bool {
     return unsafe {
         SDL_GetWindowProgressValue(window, progress)
@@ -1487,6 +1612,7 @@ public func SDL_GetWindowProgressValue_cj(window: SDL_Window, progress: CPointer
  * @param state 进度状态（SDL_ProgressState）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowProgressState_cj(window: SDL_Window, state: Int32): Bool {
     return unsafe {
         SDL_SetWindowProgressState(window, state)
@@ -1499,6 +1625,7 @@ public func SDL_SetWindowProgressState_cj(window: SDL_Window, state: Int32): Boo
  * @param progress 进度值
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowProgressValue_cj(window: SDL_Window, progress: UInt64): Bool {
     return unsafe {
         SDL_SetWindowProgressValue(window, progress)
@@ -1515,6 +1642,7 @@ public func SDL_SetWindowProgressValue_cj(window: SDL_Window, progress: UInt64):
  * @param renderer 输出参数：渲染器指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_CreateWindowAndRenderer_cj(title: CString, width: Int32, height: Int32, window_flags: UInt64, window: CPointer<SDL_Window>, renderer: CPointer<SDL_Renderer>): Bool {
     return unsafe {
         SDL_CreateWindowAndRenderer(title, width, height, window_flags, window, renderer)
@@ -1527,6 +1655,7 @@ public func SDL_CreateWindowAndRenderer_cj(title: CString, width: Int32, height:
  * @param shape 形状表面（透明度决定形状）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowShape_cj(window: SDL_Window, shape: SDL_Surface): Bool {
     return unsafe {
         SDL_SetWindowShape(window, shape)
@@ -1540,6 +1669,7 @@ public func SDL_SetWindowShape_cj(window: SDL_Window, shape: SDL_Surface): Bool 
  * @param callback_data 回调上下文数据
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowHitTest_cj(window: SDL_Window, callback: CPointer<Unit>, callback_data: CPointer<Unit>): Bool {
     return unsafe {
         SDL_SetWindowHitTest(window, callback, callback_data)
@@ -1553,6 +1683,7 @@ public func SDL_SetWindowHitTest_cj(window: SDL_Window, callback: CPointer<Unit>
  * @param length 文档长度（0 表示以 null 结尾）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowFillDocument_cj(window: SDL_Window, document: CString, length: UInt64): Bool {
     return unsafe {
         SDL_SetWindowFillDocument(window, document, length)
@@ -1566,6 +1697,7 @@ public func SDL_SetWindowFillDocument_cj(window: SDL_Window, document: CString, 
 /**
  * @brief 泵取事件（更新输入设备状态）
  */
+@When[os != "WASI"]
 public func SDL_PumpEvents_cj(): Unit {
     unsafe {
         SDL_PumpEvents()
@@ -1577,6 +1709,7 @@ public func SDL_PumpEvents_cj(): Unit {
  * @param event 事件缓冲指针（SDL_Event，128 字节）
  * @return Bool 有事件返回 true，无事件返回 false
  */
+@When[os != "WASI"]
 public func SDL_PollEvent_cj(event: CPointer<SDL_Event>): Bool {
     return unsafe {
         SDL_PollEvent(event)
@@ -1588,6 +1721,7 @@ public func SDL_PollEvent_cj(event: CPointer<SDL_Event>): Bool {
  * @param event 事件缓冲指针（SDL_Event，128 字节）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_WaitEvent_cj(event: CPointer<SDL_Event>): Bool {
     return unsafe {
         SDL_WaitEvent(event)
@@ -1600,6 +1734,7 @@ public func SDL_WaitEvent_cj(event: CPointer<SDL_Event>): Bool {
  * @param timeoutMS 超时毫秒数
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_WaitEventTimeout_cj(event: CPointer<SDL_Event>, timeoutMS: Int32): Bool {
     return unsafe {
         SDL_WaitEventTimeout(event, timeoutMS)
@@ -1611,6 +1746,7 @@ public func SDL_WaitEventTimeout_cj(event: CPointer<SDL_Event>, timeoutMS: Int32
  * @param event 事件缓冲指针（SDL_Event，128 字节）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_PushEvent_cj(event: CPointer<SDL_Event>): Bool {
     return unsafe {
         SDL_PushEvent(event)
@@ -1622,6 +1758,7 @@ public func SDL_PushEvent_cj(event: CPointer<SDL_Event>): Bool {
  * @param `type` 事件类型（SDL_EVENT_*）
  * @return Bool 存在返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasEvent_cj(`type`: UInt32): Bool {
     return unsafe {
         SDL_HasEvent(`type`)
@@ -1634,6 +1771,7 @@ public func SDL_HasEvent_cj(`type`: UInt32): Bool {
  * @param maxType 最大事件类型
  * @return Bool 存在返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasEvents_cj(minType: UInt32, maxType: UInt32): Bool {
     return unsafe {
         SDL_HasEvents(minType, maxType)
@@ -1644,6 +1782,7 @@ public func SDL_HasEvents_cj(minType: UInt32, maxType: UInt32): Bool {
  * @brief 从事件队列中清除指定类型事件
  * @param `type` 事件类型（SDL_EVENT_*）
  */
+@When[os != "WASI"]
 public func SDL_FlushEvent_cj(`type`: UInt32): Unit {
     unsafe {
         SDL_FlushEvent(`type`)
@@ -1655,6 +1794,7 @@ public func SDL_FlushEvent_cj(`type`: UInt32): Unit {
  * @param minType 最小事件类型
  * @param maxType 最大事件类型
  */
+@When[os != "WASI"]
 public func SDL_FlushEvents_cj(minType: UInt32, maxType: UInt32): Unit {
     unsafe {
         SDL_FlushEvents(minType, maxType)
@@ -1666,6 +1806,7 @@ public func SDL_FlushEvents_cj(minType: UInt32, maxType: UInt32): Unit {
  * @param event 事件缓冲指针
  * @return SDL_Window 关联窗口指针
  */
+@When[os != "WASI"]
 public func SDL_GetWindowFromEvent_cj(event: CPointer<SDL_Event>): SDL_Window {
     return unsafe {
         SDL_GetWindowFromEvent(event)
@@ -1680,6 +1821,7 @@ public func SDL_GetWindowFromEvent_cj(event: CPointer<SDL_Event>): SDL_Window {
  * @brief 判断系统是否有键盘
  * @return Bool 有键盘返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasKeyboard_cj(): Bool {
     return unsafe {
         SDL_HasKeyboard()
@@ -1690,6 +1832,7 @@ public func SDL_HasKeyboard_cj(): Bool {
  * @brief 获取拥有键盘焦点的窗口
  * @return SDL_Window 窗口指针
  */
+@When[os != "WASI"]
 public func SDL_GetKeyboardFocus_cj(): SDL_Window {
     return unsafe {
         SDL_GetKeyboardFocus()
@@ -1701,6 +1844,7 @@ public func SDL_GetKeyboardFocus_cj(): SDL_Window {
  * @param numkeys 输出按键数量指针
  * @return CPointer<Bool> 键盘状态数组（按扫描码索引，按下为 true）
  */
+@When[os != "WASI"]
 public func SDL_GetKeyboardState_cj(numkeys: CPointer<Int32>): CPointer<Bool> {
     return unsafe {
         SDL_GetKeyboardState(numkeys)
@@ -1710,6 +1854,7 @@ public func SDL_GetKeyboardState_cj(numkeys: CPointer<Int32>): CPointer<Bool> {
 /**
  * @brief 重置键盘状态
  */
+@When[os != "WASI"]
 public func SDL_ResetKeyboard_cj(): Unit {
     unsafe {
         SDL_ResetKeyboard()
@@ -1720,6 +1865,7 @@ public func SDL_ResetKeyboard_cj(): Unit {
  * @brief 获取当前键盘修饰符
  * @return UInt16 修饰符（SDL_KMOD_* 位或）
  */
+@When[os != "WASI"]
 public func SDL_GetModState_cj(): UInt16 {
     return unsafe {
         SDL_GetModState()
@@ -1730,6 +1876,7 @@ public func SDL_GetModState_cj(): UInt16 {
  * @brief 设置当前键盘修饰符
  * @param modstate 修饰符（SDL_KMOD_* 位或）
  */
+@When[os != "WASI"]
 public func SDL_SetModState_cj(modstate: UInt16): Unit {
     unsafe {
         SDL_SetModState(modstate)
@@ -1743,6 +1890,7 @@ public func SDL_SetModState_cj(modstate: UInt16): Unit {
  * @param key_event 是否为按键事件
  * @return UInt32 键码（SDLK_*）
  */
+@When[os != "WASI"]
 public func SDL_GetKeyFromScancode_cj(scancode: UInt32, modstate: UInt16, key_event: Bool): UInt32 {
     return unsafe {
         SDL_GetKeyFromScancode(scancode, modstate, key_event)
@@ -1755,6 +1903,7 @@ public func SDL_GetKeyFromScancode_cj(scancode: UInt32, modstate: UInt16, key_ev
  * @param modstate 输出修饰符指针
  * @return UInt32 扫描码（SDL_SCANCODE_*）
  */
+@When[os != "WASI"]
 public func SDL_GetScancodeFromKey_cj(key: UInt32, modstate: CPointer<UInt16>): UInt32 {
     return unsafe {
         SDL_GetScancodeFromKey(key, modstate)
@@ -1766,6 +1915,7 @@ public func SDL_GetScancodeFromKey_cj(key: UInt32, modstate: CPointer<UInt16>): 
  * @param scancode 扫描码（SDL_SCANCODE_*）
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetScancodeName_cj(scancode: UInt32): CString {
     return unsafe {
         SDL_GetScancodeName(scancode)
@@ -1777,6 +1927,7 @@ public func SDL_GetScancodeName_cj(scancode: UInt32): CString {
  * @param name 名称
  * @return UInt32 扫描码（SDL_SCANCODE_*）
  */
+@When[os != "WASI"]
 public func SDL_GetScancodeFromName_cj(name: CString): UInt32 {
     return unsafe {
         SDL_GetScancodeFromName(name)
@@ -1788,6 +1939,7 @@ public func SDL_GetScancodeFromName_cj(name: CString): UInt32 {
  * @param key 键码（SDLK_*）
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetKeyName_cj(key: UInt32): CString {
     return unsafe {
         SDL_GetKeyName(key)
@@ -1799,6 +1951,7 @@ public func SDL_GetKeyName_cj(key: UInt32): CString {
  * @param name 名称
  * @return UInt32 键码（SDLK_*）
  */
+@When[os != "WASI"]
 public func SDL_GetKeyFromName_cj(name: CString): UInt32 {
     return unsafe {
         SDL_GetKeyFromName(name)
@@ -1810,6 +1963,7 @@ public func SDL_GetKeyFromName_cj(name: CString): UInt32 {
  * @param window 窗口指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_StartTextInput_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_StartTextInput(window)
@@ -1821,6 +1975,7 @@ public func SDL_StartTextInput_cj(window: SDL_Window): Bool {
  * @param window 窗口指针
  * @return Bool 激活返回 true
  */
+@When[os != "WASI"]
 public func SDL_TextInputActive_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_TextInputActive(window)
@@ -1832,6 +1987,7 @@ public func SDL_TextInputActive_cj(window: SDL_Window): Bool {
  * @param window 窗口指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_StopTextInput_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_StopTextInput(window)
@@ -1846,6 +2002,7 @@ public func SDL_StopTextInput_cj(window: SDL_Window): Bool {
  * @brief 判断系统是否有鼠标
  * @return Bool 有鼠标返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasMouse_cj(): Bool {
     return unsafe {
         SDL_HasMouse()
@@ -1856,6 +2013,7 @@ public func SDL_HasMouse_cj(): Bool {
  * @brief 获取拥有鼠标焦点的窗口
  * @return SDL_Window 窗口指针
  */
+@When[os != "WASI"]
 public func SDL_GetMouseFocus_cj(): SDL_Window {
     return unsafe {
         SDL_GetMouseFocus()
@@ -1868,6 +2026,7 @@ public func SDL_GetMouseFocus_cj(): SDL_Window {
  * @param y 输出 Y 坐标指针
  * @return UInt32 鼠标按键状态（SDL_BUTTON_*MASK 位或）
  */
+@When[os != "WASI"]
 public func SDL_GetMouseState_cj(x: CPointer<Float32>, y: CPointer<Float32>): UInt32 {
     return unsafe {
         SDL_GetMouseState(x, y)
@@ -1880,6 +2039,7 @@ public func SDL_GetMouseState_cj(x: CPointer<Float32>, y: CPointer<Float32>): UI
  * @param y 输出 Y 坐标指针
  * @return UInt32 鼠标按键状态（SDL_BUTTON_*MASK 位或）
  */
+@When[os != "WASI"]
 public func SDL_GetGlobalMouseState_cj(x: CPointer<Float32>, y: CPointer<Float32>): UInt32 {
     return unsafe {
         SDL_GetGlobalMouseState(x, y)
@@ -1892,6 +2052,7 @@ public func SDL_GetGlobalMouseState_cj(x: CPointer<Float32>, y: CPointer<Float32
  * @param y 输出相对 Y 坐标指针
  * @return UInt32 鼠标按键状态（SDL_BUTTON_*MASK 位或）
  */
+@When[os != "WASI"]
 public func SDL_GetRelativeMouseState_cj(x: CPointer<Float32>, y: CPointer<Float32>): UInt32 {
     return unsafe {
         SDL_GetRelativeMouseState(x, y)
@@ -1904,6 +2065,7 @@ public func SDL_GetRelativeMouseState_cj(x: CPointer<Float32>, y: CPointer<Float
  * @param x X 坐标
  * @param y Y 坐标
  */
+@When[os != "WASI"]
 public func SDL_WarpMouseInWindow_cj(window: SDL_Window, x: Float32, y: Float32): Unit {
     unsafe {
         SDL_WarpMouseInWindow(window, x, y)
@@ -1916,6 +2078,7 @@ public func SDL_WarpMouseInWindow_cj(window: SDL_Window, x: Float32, y: Float32)
  * @param enabled 是否启用
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetWindowRelativeMouseMode_cj(window: SDL_Window, enabled: Bool): Bool {
     return unsafe {
         SDL_SetWindowRelativeMouseMode(window, enabled)
@@ -1927,6 +2090,7 @@ public func SDL_SetWindowRelativeMouseMode_cj(window: SDL_Window, enabled: Bool)
  * @param window 窗口指针
  * @return Bool 是否启用
  */
+@When[os != "WASI"]
 public func SDL_GetWindowRelativeMouseMode_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_GetWindowRelativeMouseMode(window)
@@ -1938,6 +2102,7 @@ public func SDL_GetWindowRelativeMouseMode_cj(window: SDL_Window): Bool {
  * @param enabled 是否捕获
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_CaptureMouse_cj(enabled: Bool): Bool {
     return unsafe {
         SDL_CaptureMouse(enabled)
@@ -1949,6 +2114,7 @@ public func SDL_CaptureMouse_cj(enabled: Bool): Bool {
  * @param id 光标类型（SDL_SystemCursor）
  * @return SDL_Cursor 光标指针
  */
+@When[os != "WASI"]
 public func SDL_CreateSystemCursor_cj(id: UInt32): SDL_Cursor {
     return unsafe {
         SDL_CreateSystemCursor(id)
@@ -1960,6 +2126,7 @@ public func SDL_CreateSystemCursor_cj(id: UInt32): SDL_Cursor {
  * @param cursor 光标指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetCursor_cj(cursor: SDL_Cursor): Bool {
     return unsafe {
         SDL_SetCursor(cursor)
@@ -1970,6 +2137,7 @@ public func SDL_SetCursor_cj(cursor: SDL_Cursor): Bool {
  * @brief 获取当前光标
  * @return SDL_Cursor 光标指针
  */
+@When[os != "WASI"]
 public func SDL_GetCursor_cj(): SDL_Cursor {
     return unsafe {
         SDL_GetCursor()
@@ -1980,6 +2148,7 @@ public func SDL_GetCursor_cj(): SDL_Cursor {
  * @brief 获取默认光标
  * @return SDL_Cursor 光标指针
  */
+@When[os != "WASI"]
 public func SDL_GetDefaultCursor_cj(): SDL_Cursor {
     return unsafe {
         SDL_GetDefaultCursor()
@@ -1990,6 +2159,7 @@ public func SDL_GetDefaultCursor_cj(): SDL_Cursor {
  * @brief 销毁光标
  * @param cursor 光标指针
  */
+@When[os != "WASI"]
 public func SDL_DestroyCursor_cj(cursor: SDL_Cursor): Unit {
     unsafe {
         SDL_DestroyCursor(cursor)
@@ -2000,6 +2170,7 @@ public func SDL_DestroyCursor_cj(cursor: SDL_Cursor): Unit {
  * @brief 显示光标
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_ShowCursor_cj(): Bool {
     return unsafe {
         SDL_ShowCursor()
@@ -2010,6 +2181,7 @@ public func SDL_ShowCursor_cj(): Bool {
  * @brief 隐藏光标
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_HideCursor_cj(): Bool {
     return unsafe {
         SDL_HideCursor()
@@ -2020,6 +2192,7 @@ public func SDL_HideCursor_cj(): Bool {
  * @brief 判断光标是否可见
  * @return Bool 可见返回 true
  */
+@When[os != "WASI"]
 public func SDL_CursorVisible_cj(): Bool {
     return unsafe {
         SDL_CursorVisible()
@@ -2035,6 +2208,7 @@ public func SDL_CursorVisible_cj(): Bool {
  * @param count 输出设备数量指针
  * @return CPointer<UInt64> 触摸设备 ID 数组（用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetTouchDevices_cj(count: CPointer<Int32>): CPointer<UInt64> {
     return unsafe {
         SDL_GetTouchDevices(count)
@@ -2046,6 +2220,7 @@ public func SDL_GetTouchDevices_cj(count: CPointer<Int32>): CPointer<UInt64> {
  * @param touchID 触摸设备 ID
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetTouchDeviceName_cj(touchID: UInt64): CString {
     return unsafe {
         SDL_GetTouchDeviceName(touchID)
@@ -2057,6 +2232,7 @@ public func SDL_GetTouchDeviceName_cj(touchID: UInt64): CString {
  * @param touchID 触摸设备 ID
  * @return UInt32 触摸设备类型（SDL_TouchDeviceType）
  */
+@When[os != "WASI"]
 public func SDL_GetTouchDeviceType_cj(touchID: UInt64): UInt32 {
     return unsafe {
         SDL_GetTouchDeviceType(touchID)
@@ -2069,6 +2245,7 @@ public func SDL_GetTouchDeviceType_cj(touchID: UInt64): UInt32 {
  * @param count 输出手指数量指针
  * @return CPointer<CPointer<Unit>> 手指指针数组（用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetTouchFingers_cj(touchID: UInt64, count: CPointer<Int32>): CPointer<CPointer<Unit>> {
     return unsafe {
         SDL_GetTouchFingers(touchID, count)
@@ -2087,6 +2264,7 @@ public func SDL_GetTouchFingers_cj(touchID: UInt64, count: CPointer<Int32>): CPo
  * @param r 矩形
  * @return Bool 在矩形内返回 true
  */
+@When[os != "WASI"]
 public func SDL_PointInRect_cj(p: SDL_Point, r: SDL_Rect): Bool {
     (p.x >= r.x) && (p.x < (r.x + r.w)) && (p.y >= r.y) && (p.y < (r.y + r.h))
 }
@@ -2096,6 +2274,7 @@ public func SDL_PointInRect_cj(p: SDL_Point, r: SDL_Rect): Bool {
  * @param r 矩形
  * @return Bool 为空返回 true
  */
+@When[os != "WASI"]
 public func SDL_RectEmpty_cj(r: SDL_Rect): Bool {
     (r.w <= 0) || (r.h <= 0)
 }
@@ -2106,6 +2285,7 @@ public func SDL_RectEmpty_cj(r: SDL_Rect): Bool {
  * @param b 矩形 B
  * @return Bool 相等返回 true
  */
+@When[os != "WASI"]
 public func SDL_RectsEqual_cj(a: SDL_Rect, b: SDL_Rect): Bool {
     (a.x == b.x) && (a.y == b.y) && (a.w == b.w) && (a.h == b.h)
 }
@@ -2116,6 +2296,7 @@ public func SDL_RectsEqual_cj(a: SDL_Rect, b: SDL_Rect): Bool {
  * @param B 矩形 B 指针
  * @return Bool 相交返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasRectIntersection_cj(A: CPointer<SDL_Rect>, B: CPointer<SDL_Rect>): Bool {
     return unsafe {
         SDL_HasRectIntersection(A, B)
@@ -2129,6 +2310,7 @@ public func SDL_HasRectIntersection_cj(A: CPointer<SDL_Rect>, B: CPointer<SDL_Re
  * @param result 输出交集矩形指针
  * @return Bool 有交集返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetRectIntersection_cj(A: CPointer<SDL_Rect>, B: CPointer<SDL_Rect>, result: CPointer<SDL_Rect>): Bool {
     return unsafe {
         SDL_GetRectIntersection(A, B, result)
@@ -2142,6 +2324,7 @@ public func SDL_GetRectIntersection_cj(A: CPointer<SDL_Rect>, B: CPointer<SDL_Re
  * @param result 输出并集矩形指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetRectUnion_cj(A: CPointer<SDL_Rect>, B: CPointer<SDL_Rect>, result: CPointer<SDL_Rect>): Bool {
     return unsafe {
         SDL_GetRectUnion(A, B, result)
@@ -2156,6 +2339,7 @@ public func SDL_GetRectUnion_cj(A: CPointer<SDL_Rect>, B: CPointer<SDL_Rect>, re
  * @param result 输出矩形指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetRectEnclosingPoints_cj(points: CPointer<SDL_Point>, count: Int32, clip: CPointer<SDL_Rect>, result: CPointer<SDL_Rect>): Bool {
     return unsafe {
         SDL_GetRectEnclosingPoints(points, count, clip, result)
@@ -2171,6 +2355,7 @@ public func SDL_GetRectEnclosingPoints_cj(points: CPointer<SDL_Point>, count: In
  * @param format 像素格式（SDL_PixelFormat）
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetPixelFormatName_cj(format: UInt32): CString {
     return unsafe {
         SDL_GetPixelFormatName(format)
@@ -2186,6 +2371,7 @@ public func SDL_GetPixelFormatName_cj(format: UInt32): CString {
  * @param Amask 透明度掩码
  * @return UInt32 像素格式（SDL_PixelFormat）
  */
+@When[os != "WASI"]
 public func SDL_GetPixelFormatForMasks_cj(bpp: Int32, Rmask: UInt32, Gmask: UInt32, Bmask: UInt32, Amask: UInt32): UInt32 {
     return unsafe {
         SDL_GetPixelFormatForMasks(bpp, Rmask, Gmask, Bmask, Amask)
@@ -2197,6 +2383,7 @@ public func SDL_GetPixelFormatForMasks_cj(bpp: Int32, Rmask: UInt32, Gmask: UInt
  * @param format 像素格式（SDL_PixelFormat）
  * @return SDL_PixelFormatDetails 像素格式详情指针
  */
+@When[os != "WASI"]
 public func SDL_GetPixelFormatDetails_cj(format: UInt32): SDL_PixelFormatDetails {
     return unsafe {
         SDL_GetPixelFormatDetails(format)
@@ -2210,6 +2397,7 @@ public func SDL_GetPixelFormatDetails_cj(format: UInt32): SDL_PixelFormatDetails
  * @param userdata 回调上下文数据
  * @return SDL_TimerID 定时器 ID（0 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_AddTimer_cj(interval: UInt32, callback: CPointer<Unit>, userdata: CPointer<Unit>): SDL_TimerID {
     return unsafe {
         SDL_AddTimer(interval, callback, userdata)
@@ -2221,6 +2409,7 @@ public func SDL_AddTimer_cj(interval: UInt32, callback: CPointer<Unit>, userdata
  * @param id 定时器 ID（SDL_AddTimer 返回值）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_RemoveTimer_cj(id: SDL_TimerID): Bool {
     return unsafe {
         SDL_RemoveTimer(id)
@@ -2231,6 +2420,7 @@ public func SDL_RemoveTimer_cj(id: SDL_TimerID): Bool {
  * @brief 高精度延时（忙等）
  * @param ms 延时毫秒数
  */
+@When[os != "WASI"]
 public func SDL_DelayPrecise_cj(ms: UInt32): Unit {
     unsafe {
         SDL_DelayPrecise(ms)
@@ -2242,6 +2432,7 @@ public func SDL_DelayPrecise_cj(ms: UInt32): Unit {
  * @param callback 回调函数指针（暂以 CPointer<Unit> 占位，可传 null）
  * @param userdata 回调上下文数据
  */
+@When[os != "WASI"]
 public func SDL_SetLogOutputFunction_cj(callback: CPointer<Unit>, userdata: CPointer<Unit>): Unit {
     unsafe {
         SDL_SetLogOutputFunction(callback, userdata)
@@ -2253,6 +2444,7 @@ public func SDL_SetLogOutputFunction_cj(callback: CPointer<Unit>, userdata: CPoi
  * @param callback 输出参数：回调函数指针
  * @param userdata 输出参数：回调上下文数据
  */
+@When[os != "WASI"]
 public func SDL_GetLogOutputFunction_cj(callback: CPointer<CPointer<Unit>>, userdata: CPointer<CPointer<Unit>>): Unit {
     unsafe {
         SDL_GetLogOutputFunction(callback, userdata)
@@ -2265,6 +2457,7 @@ public func SDL_GetLogOutputFunction_cj(callback: CPointer<CPointer<Unit>>, user
  * @param userdata 回调上下文数据
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_AddEventWatch_cj(filter: CPointer<Unit>, userdata: CPointer<Unit>): Bool {
     return unsafe {
         SDL_AddEventWatch(filter, userdata)
@@ -2276,6 +2469,7 @@ public func SDL_AddEventWatch_cj(filter: CPointer<Unit>, userdata: CPointer<Unit
  * @param filter 事件过滤器函数指针（须与 SDL_AddEventWatch 一致）
  * @param userdata 回调上下文数据（须与 SDL_AddEventWatch 一致）
  */
+@When[os != "WASI"]
 public func SDL_RemoveEventWatch_cj(filter: CPointer<Unit>, userdata: CPointer<Unit>): Unit {
     unsafe {
         SDL_RemoveEventWatch(filter, userdata)
@@ -2287,6 +2481,7 @@ public func SDL_RemoveEventWatch_cj(filter: CPointer<Unit>, userdata: CPointer<U
  * @param `type` 事件类型（SDL_EVENT_*）
  * @return Bool 是否启用
  */
+@When[os != "WASI"]
 public func SDL_EventEnabled_cj(`type`: UInt32): Bool {
     return unsafe {
         SDL_EventEnabled(`type`)
@@ -2299,6 +2494,7 @@ public func SDL_EventEnabled_cj(`type`: UInt32): Bool {
  * @param enabled 是否启用
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetEventEnabled_cj(`type`: UInt32, enabled: Bool): Bool {
     return unsafe {
         SDL_SetEventEnabled(`type`, enabled)
@@ -2310,6 +2506,7 @@ public func SDL_SetEventEnabled_cj(`type`: UInt32, enabled: Bool): Bool {
  * @param instance_id 键盘实例 ID
  * @return CString 键盘名称（UTF-8）
  */
+@When[os != "WASI"]
 public func SDL_GetKeyboardNameForID_cj(instance_id: UInt32): CString {
     return unsafe {
         SDL_GetKeyboardNameForID(instance_id)
@@ -2321,6 +2518,7 @@ public func SDL_GetKeyboardNameForID_cj(instance_id: UInt32): CString {
  * @param count 输出参数：键盘数量
  * @return CPointer<UInt32> 键盘 ID 数组（调用方需释放）
  */
+@When[os != "WASI"]
 public func SDL_GetKeyboards_cj(count: CPointer<Int32>): CPointer<UInt32> {
     return unsafe {
         SDL_GetKeyboards(count)
@@ -2334,6 +2532,7 @@ public func SDL_GetKeyboards_cj(count: CPointer<Int32>): CPointer<UInt32> {
  * @param cursor 输出参数：光标位置
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_GetTextInputArea_cj(window: SDL_Window, rect: CPointer<SDL_Rect>, cursor: CPointer<Int32>): Bool {
     return unsafe {
         SDL_GetTextInputArea(window, rect, cursor)
@@ -2347,6 +2546,7 @@ public func SDL_GetTextInputArea_cj(window: SDL_Window, rect: CPointer<SDL_Rect>
  * @param cursor 光标位置
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetTextInputArea_cj(window: SDL_Window, rect: CPointer<SDL_Rect>, cursor: Int32): Bool {
     return unsafe {
         SDL_SetTextInputArea(window, rect, cursor)
@@ -2357,6 +2557,7 @@ public func SDL_SetTextInputArea_cj(window: SDL_Window, rect: CPointer<SDL_Rect>
  * @brief 查询当前平台是否支持屏幕键盘
  * @return Bool 是否支持
  */
+@When[os != "WASI"]
 public func SDL_HasScreenKeyboardSupport_cj(): Bool {
     return unsafe {
         SDL_HasScreenKeyboardSupport()
@@ -2368,6 +2569,7 @@ public func SDL_HasScreenKeyboardSupport_cj(): Bool {
  * @param window 窗口指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_ClearComposition_cj(window: SDL_Window): Bool {
     return unsafe {
         SDL_ClearComposition(window)
@@ -2384,6 +2586,7 @@ public func SDL_ClearComposition_cj(window: SDL_Window): Bool {
  * @param hot_y 热点 Y 坐标
  * @return SDL_Cursor 光标指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreateCursor_cj(data: CPointer<UInt8>, mask: CPointer<UInt8>, w: Int32, h: Int32, hot_x: Int32, hot_y: Int32): SDL_Cursor {
     return unsafe {
         SDL_CreateCursor(data, mask, w, h, hot_x, hot_y)
@@ -2397,6 +2600,7 @@ public func SDL_CreateCursor_cj(data: CPointer<UInt8>, mask: CPointer<UInt8>, w:
  * @param hot_y 热点 Y 坐标
  * @return SDL_Cursor 光标指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreateColorCursor_cj(surface: SDL_Surface, hot_x: Int32, hot_y: Int32): SDL_Cursor {
     return unsafe {
         SDL_CreateColorCursor(surface, hot_x, hot_y)
@@ -2412,6 +2616,7 @@ public func SDL_CreateColorCursor_cj(surface: SDL_Surface, hot_x: Int32, hot_y: 
  * @param hot_y 热点 Y 坐标
  * @return SDL_Cursor 光标指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreateAnimatedCursor_cj(frames: CPointer<SDL_Surface>, durations: CPointer<Int32>, num_frames: Int32, hot_x: Int32, hot_y: Int32): SDL_Cursor {
     return unsafe {
         SDL_CreateAnimatedCursor(frames, durations, num_frames, hot_x, hot_y)

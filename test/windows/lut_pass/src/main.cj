@@ -64,9 +64,9 @@ public class TestWindow <: WindowEngine {
         println("[2/5] 初始化 BgfxRenderer（绑定窗口 ${hwnd}, ${w}x${h}）...")
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let ok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
+        let ok = this.renderer.initialize(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!ok) {
-            println("  ThreeRenderer.initBgfx 失败!")
+            println("  ThreeRenderer.initialize 失败!")
             this.requestClose()
             return
         }
@@ -235,22 +235,22 @@ public class TestWindow <: WindowEngine {
 
                 // 中间步骤模式切换（按键 1/2/3/4）
                 match (g_debugMode) {
-                    case MODE_FULL =>
+                    case 1 =>  // MODE_FULL
                         // 完整 LUT 流程（intensity=1.0）
                         lutPass.enabled = true
                         g_intensity = 1.0
                         lutPass.intensity = 1.0
-                    case MODE_HALF =>
+                    case 2 =>  // MODE_HALF
                         // 半强度混合（intensity=0.5，原图与 LUT 各半）
                         lutPass.enabled = true
                         g_intensity = 0.5
                         lutPass.intensity = 0.5
-                    case MODE_ZERO =>
+                    case 3 =>  // MODE_ZERO
                         // 零强度（intensity=0，LUTPass 直通，等价原图）
                         lutPass.enabled = true
                         g_intensity = 0.0
                         lutPass.intensity = 0.0
-                    case MODE_BYPASS =>
+                    case 4 =>  // MODE_BYPASS
                         // 跳过 LUTPass：禁用 pass，纯 RenderPass 直出
                         lutPass.enabled = false
                     case _ => ()
@@ -267,10 +267,10 @@ public class TestWindow <: WindowEngine {
             let elapsed = Float64((MonoTime.now() - this.startTime).toMilliseconds()) / 1000.0
             let fps = Float64(this.frame) / elapsed
             let lutName = match (g_lutType) {
-                case LUT_IDENTITY => "identity"
-                case LUT_WARM => "warm"
-                case LUT_COOL => "cool"
-                case LUT_CONTRAST => "contrast"
+                case 1 => "identity"
+                case 2 => "warm"
+                case 3 => "cool"
+                case 4 => "contrast"
                 case _ => "Unknown"
             }
             println("  [render] frame=${this.frame} fps=${fps.toString()} intensity=${g_intensity.toString()}" +
@@ -296,6 +296,7 @@ public class TestWindow <: WindowEngine {
     }
 }
 
+@When[os != "WASI"]
 main(): Int64 {
     println("=== lut_pass：LUTPass 3D 查找表颜色分级 ===")
     println("")

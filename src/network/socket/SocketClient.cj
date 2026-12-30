@@ -62,6 +62,15 @@ import three.network._interfaces.ISocketClient
  * @brief[en] TCP client
  * @explain[en] A game-development-friendly wrapper around std.net.TcpSocket with
  * blocking read/write and event callbacks.
+ *
+ * @attention[zh-cn] 原生宿主直接使用 std.net.TcpSocket 连接真实 TCP 端口；
+ * wasm32-wasi 下 std.net 由 three.cj-cxx 提供，TcpSocket 经宿主 WebSocket 桥
+ * （three_web_ws_*）转发，公开接口、阻塞语义与事件回调不变，但对端是 WebSocket
+ * 端点而非原始 TCP 端口。
+ * @attention[en] Native hosts use std.net.TcpSocket against a real TCP port; under
+ * wasm32-wasi std.net is provided by three.cj-cxx and TcpSocket is forwarded through the
+ * host WebSocket bridge (three_web_ws_*). The public API, blocking semantics and event
+ * callbacks are unchanged, but the peer is a WebSocket endpoint rather than a raw TCP port.
  */
 public class SocketClient <: IReleasable & ISocketClient {
     /**
@@ -128,10 +137,15 @@ public class SocketClient <: IReleasable & ISocketClient {
      * @brief[zh-cn] 建立连接（同步阻塞）
      * @return[zh-cn] 连接成功返回 true；失败返回 false
      * @note[zh-cn] 连接成功时触发 onOpen，失败时触发 onError。
+     * @attention[zh-cn] wasm32-wasi 下经宿主 WebSocket 桥建立连接，host/port 映射为
+     * WebSocket 端点（对端需为 WebSocket 服务而非原始 TCP 端口）。
      *
      * @brief[en] Establishes a connection (synchronous, blocking)
      * @return[en] Returns true on success, false on failure
      * @note[en] Fires onOpen on success and onError on failure.
+     * @attention[en] Under wasm32-wasi the connection goes through the host WebSocket
+     * bridge; host/port map to a WebSocket endpoint (the peer must be a WebSocket server,
+     * not a raw TCP port).
      */
     public func connect(): Bool {
         if (this._connected) { return true }

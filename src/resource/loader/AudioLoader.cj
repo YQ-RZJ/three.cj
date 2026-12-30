@@ -37,7 +37,14 @@ import three.profiler.*
 import three.profiler.macros.*
 import three._vendor.openalsoft4cj.miniaudio.*
 import three._vendor.openalsoft4cj.al.*
+import three.network.http.*
 import std.io.*
+
+@When[os == "WASI"]
+private let _AUDIO_LOAD_FROM_WEB = true
+
+@When[os != "WASI"]
+private let _AUDIO_LOAD_FROM_WEB = false
 
 /**
  * @brief[zh-cn] 音频文件加载器
@@ -77,7 +84,11 @@ public class AudioLoader <: Loader {
 
         this.manager.itemStart(resolvedUrl)
 
-        let buffer = _decodeFile(resolvedUrl)
+        let buffer = if (_AUDIO_LOAD_FROM_WEB) {
+            _loadWebAudio(resolvedUrl)
+        } else {
+            _decodeFile(resolvedUrl)
+        }
 
         this.manager.itemEnd(resolvedUrl)
         return buffer
@@ -92,6 +103,27 @@ public class AudioLoader <: Loader {
             onLoad(buffer)
         } catch (e: Exception) {
             onError(e.toString())
+        }
+    }
+
+    /**
+     * WASI: fetch encoded audio through the host HTTP bridge, then decode it
+     * entirely in memory with miniaudio. The resulting AudioBuffer keeps the
+     * same OpenAL-facing contract as the native file path.
+     */
+    private func _loadWebAudio(url: String): AudioBuffer {
+        let resp = NetworkHttp.execute(HttpRequest.get(url))
+        if (!resp.isSuccess) {
+            throw Exception("AudioLoader: fetch failed (${resp.code}) for ${url}")
+        }
+        match (resp.bodyBytes) {
+            case Some(bytes) =>
+                if (bytes.size == 0) {
+                    throw Exception("AudioLoader: fetched empty audio: ${url}")
+                }
+                return this.loadFromBytes(bytes)
+            case None =>
+                throw Exception("AudioLoader: no binary body for ${url}")
         }
     }
 

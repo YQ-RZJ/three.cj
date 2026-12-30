@@ -19,7 +19,7 @@
 --     require "three.renderers.common"         Info 渲染统计 / Constants 通用常量
 --     require "three.renderers.shaders"        ShaderChunks / ShaderVariant（自定义着色器）
 --
--- 根渲染器：three.renderers.ThreeRenderer（new / initBgfx / render / setClearColor /
+-- 根渲染器：three.renderers.ThreeRenderer（new / initialize / render / setClearColor /
 -- setWireframe / makeShaderProgram / makeUniformRegistry / present）
 -- 数据纹理：three.renderers.EngineDataTexture（2D/3D 像素上传 / invalid / dispose）
 -- 渲染目标：three.renderers.EngineRenderTarget（自定义 pass 用 frameBuffer/colorTexture 句柄）

@@ -26,7 +26,7 @@
  * @explain[zh-cn] 与 LuaDeferredCallbackQueue 互补：后者只能投递"无参 Lua 回调"，
  * 而网络/传输模块的工作线程常需携带载荷（收到的字节、响应对象、断线原因等）回投
  * Lua 线程。此时由工作线程把「构造 LuaValue + 调用 LuaCallback」整体包成一个闭包
- * 任务投递，闭包在 Lua 线程执行时才触碰 lua_State，从而满足 LuaJIT 的线程约束。
+ * 任务投递，闭包在 Lua 线程执行时才触碰 lua_State，从而满足 Lua 状态机的线程约束。
  * @note[zh-cn] post 任意线程可用（只入队）；drain 必须在 Lua 线程调用。
  * 任务内部若需注册对象（LuaObjectRegistry）或构造 LuaValue，只能写在任务体内，
  * 不允许在 post 之前构造，否则会在工作线程访问 Lua 注册表。
@@ -39,7 +39,7 @@
  * carry a payload (received bytes, a response object, a disconnect reason, ...) back to
  * the Lua thread. Here the worker thread posts one closure task bundling
  * "build LuaValues + invoke LuaCallback"; the closure touches lua_State only when it runs
- * on the Lua thread, satisfying LuaJIT's threading constraint.
+ * on the Lua thread, satisfying the Lua state's threading constraint.
  * @note[en] post is safe from any thread (enqueue only); drain must run on the Lua thread.
  * Anything touching Lua (registering objects via LuaObjectRegistry, building LuaValues)
  * must live inside the task body, never before post, or a worker thread would access the

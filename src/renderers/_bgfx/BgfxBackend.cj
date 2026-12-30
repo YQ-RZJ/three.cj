@@ -633,12 +633,21 @@ protected class BgfxBackend <: IReleasable {
                     this._lsDirShadow != this._numDirShadowLights ||
                     this._lsPointShadow != this._numPointShadowLights ||
                     this._lsSpotShadow != this._numSpotShadowLights ||
-                    this._lsShadowType != shadowType) {
+                    this._lsShadowType != shadowType ||
+                    this._lsMaxDir != this.maxDirLights || this._lsMaxPoint != this.maxPointLights ||
+                    this._lsMaxSpot != this.maxSpotLights || this._lsMaxHemi != this.maxHemiLights ||
+                    this._lsMaxDirShadow != this.maxDirShadows ||
+                    this._lsMaxPointShadow != this.maxPointShadows ||
+                    this._lsMaxSpotShadow != this.maxSpotShadows) {
                     this._frameLightSuffix = "_D" + this._numDirLights.toString() + "P" + this._numPointLights.toString() +
                         "S" + this._numSpotLights.toString() + "H" + this._numHemiLights.toString() +
                         "L" + this._numLightProbes.toString() +
                         "_dSh" + this._numDirShadowLights.toString() + "pSh" + this._numPointShadowLights.toString() +
-                        "sSh" + this._numSpotShadowLights.toString() + "st" + shadowType.toString()
+                        "sSh" + this._numSpotShadowLights.toString() + "st" + shadowType.toString() +
+                        "_mxD" + this.maxDirLights.toString() + "P" + this.maxPointLights.toString() +
+                        "S" + this.maxSpotLights.toString() + "H" + this.maxHemiLights.toString() +
+                        "ds" + this.maxDirShadows.toString() + "ps" + this.maxPointShadows.toString() +
+                        "ss" + this.maxSpotShadows.toString()
                     this._lsDir = this._numDirLights
                     this._lsPoint = this._numPointLights
                     this._lsSpot = this._numSpotLights
@@ -648,6 +657,13 @@ protected class BgfxBackend <: IReleasable {
                     this._lsPointShadow = this._numPointShadowLights
                     this._lsSpotShadow = this._numSpotShadowLights
                     this._lsShadowType = shadowType
+                    this._lsMaxDir = this.maxDirLights
+                    this._lsMaxPoint = this.maxPointLights
+                    this._lsMaxSpot = this.maxSpotLights
+                    this._lsMaxHemi = this.maxHemiLights
+                    this._lsMaxDirShadow = this.maxDirShadows
+                    this._lsMaxPointShadow = this.maxPointShadows
+                    this._lsMaxSpotShadow = this.maxSpotShadows
                 }
                 this.lightBinder.setLightUniforms(dirLights, pointLights, ambientLights, spotLights, hemiLights, lightProbes)
                 // 记录场景环境贴图（IBL）：作为材质 envMap 的兜底来源，
@@ -1709,6 +1725,15 @@ protected class BgfxBackend <: IReleasable {
                         this._bindMatTexture("map", bm.map, SamplerStages.STAGE_MAP)
                     case _ => ()
                 }
+            case "SpriteMaterial" =>
+                // 精灵（公告板）贴图绑定：spriteFS 直接以 a_texcoord0 采样 map，
+                // 无内置 UV 变换 uniform，故 setTransform=false。
+                match (mat) {
+                    case spr: SpriteMaterial =>
+                        this._bindMatTexture("map", spr.map, SamplerStages.STAGE_MAP,
+                            setTransform: false)
+                    case _ => ()
+                }
             case _ => ()
         }
         // 自定义着色器纹理绑定：按 Material.samplerBindings 声明的 name + stage 逐个绑定。
@@ -2111,6 +2136,15 @@ protected class BgfxBackend <: IReleasable {
     private var _lsPointShadow: Int64 = -1
     private var _lsSpotShadow: Int64 = -1
     private var _lsShadowType: Int64 = -1
+    // 可配置上限快照：max* 配置变化时 variantKey 需随之变化，
+    // 否则运行期调整 maxDirShadows 等不会触发按新上限重新展开/编译着色器
+    private var _lsMaxDir: Int64 = -1
+    private var _lsMaxPoint: Int64 = -1
+    private var _lsMaxSpot: Int64 = -1
+    private var _lsMaxHemi: Int64 = -1
+    private var _lsMaxDirShadow: Int64 = -1
+    private var _lsMaxPointShadow: Int64 = -1
+    private var _lsMaxSpotShadow: Int64 = -1
 
     /**
      * program 快路径缓存：Material.id → 上次命中的变体指纹（帧级光照后缀 + 实例化标记 + env 标记）。
@@ -2390,7 +2424,13 @@ protected class BgfxBackend <: IReleasable {
         // 3. 纹理路径必然需要 UV（uv_pars_vertex/uv_vertex 的 #ifdef USE_UV 包裹 vUv 赋值，
         //    不传则 v_uv 未声明，texture 采样路径编译失败。二分测试已确认 USE_UV 不是
         //    fcpp work buffer overflow 根因——根因是 23 个 UV varying 被大 #if 块全量激活）
-        if (flags.size > 0) {
+        var hasTextureFlag = false
+        for (flag in flags) {
+            if (flag != "COLOR") {
+                hasTextureFlag = true
+            }
+        }
+        if (hasTextureFlag) {
             allDefs.add("USE_UV=1")
         }
         // 4. 重建数组（Array<String>，指针转换由 compileBgfx 内部完成）

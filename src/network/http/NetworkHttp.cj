@@ -62,13 +62,26 @@
  */
 package three.network.http
 
+// @attention[wasm] httpclient4cj 依赖 OpenSSL + 原生 socket，浏览器 wasm 运行时
+// 两者都不可用；且 cjc 的 wasm 后端在 -O2 下会在 httpclient4cj.net 的
+// HttpCookieJar.storeCookie 上崩溃（unsupported WASI root publication）。
+// 因此 wasm 目标改走浏览器 fetch 桥（见 NetworkHttpWeb.cj / three_web_http_request），
+// 本文件的 httpclient 相关成员用 @When[os != "WASI"] 屏蔽，公开 API 保持不变。
+@When[os != "WASI"]
 import three._vendor.httpclient4cj.Request
+@When[os != "WASI"]
 import three._vendor.httpclient4cj.Response
+@When[os != "WASI"]
 import three._vendor.httpclient4cj.Call
+@When[os != "WASI"]
 import three._vendor.httpclient4cj.Callback
+@When[os != "WASI"]
 import three._vendor.httpclient4cj.RequestBody
+@When[os != "WASI"]
 import three._vendor.httpclient4cj.RealRequestBody
+@When[os != "WASI"]
 import three._vendor.httpclient4cj.MediaType
+@When[os != "WASI"]
 import three._vendor.httpclient4cj.HttpClient as TpcHttpClient
 import std.collection.*
 import std.io.*
@@ -138,7 +151,7 @@ public class NetworkHttp {
     }
 
     // =========================================================================
-    // 内部转换工具（供 HttpClient 使用）
+    // 内部转换工具（供 HttpClient 使用；wasm 下由 NetworkHttpWeb.cj 提供等价实现）
     // =========================================================================
 
     /**
@@ -150,6 +163,7 @@ public class NetworkHttp {
      * @param[en] req The request description
      * @return[en] The converted underlying request object
      */
+    @When[os != "WASI"]
     internal static func toUnderlying(req: HttpRequest): Request {
         var builder = Request.builder().url(req.url)
         for ((name, value) in req.headers) {
@@ -188,6 +202,7 @@ public class NetworkHttp {
      * @param[en] resp The underlying response object
      * @return[en] The converted HttpResponse
      */
+    @When[os != "WASI"]
     internal static func fromUnderlying(resp: Response): HttpResponse {
         let code = resp.getCode()
         let message = resp.getMessage()
@@ -235,6 +250,7 @@ public class NetworkHttp {
      * @param[en] onFailure Failure callback: (String) -> Unit
      * @return[en] Returns the underlying callback adapter object
      */
+    @When[os != "WASI"]
     internal static func makeCallback(onSuccess: (HttpResponse) -> Unit,
                                       onFailure: (String) -> Unit): Callback {
         return HttpClientCallback(onSuccess, onFailure)
@@ -253,6 +269,7 @@ public class NetworkHttp {
  * @explain[en] A reusable client with configurable connect/read/write timeouts,
  * offering synchronous execute and asynchronous enqueue.
  */
+@When[os != "WASI"]
 public class HttpClient <: IReleasable {
     /**
      * @brief[zh-cn] 底层 httpclient4cj 客户端
@@ -309,11 +326,14 @@ public class HttpClient <: IReleasable {
     /**
      * @brief[zh-cn] 执行请求（同步）
      * @param[zh-cn] req 请求描述
-     * @return[zh-cn] 返回 HTTP 响应
+     * @return[zh-cn] 返回 HTTP 响应（4xx/5xx 也正常返回，不抛异常）
+     * @note[zh-cn] 网络层失败（连接/超时/中止）抛出异常，与 wasm 后端失败语义一致（R4 方案 B）。
      *
      * @brief[en] Executes a request synchronously
      * @param[en] req The request description
-     * @return[en] Returns the HTTP response
+     * @return[en] Returns the HTTP response (4xx/5xx are returned normally, not thrown)
+     * @note[en] Network-layer failures (connection/timeout/abort) throw an exception, matching
+     * the wasm backend failure semantics (R4 option B).
      */
     public func execute(req: HttpRequest): HttpResponse {
         let call = this._inner.newCall(NetworkHttp.toUnderlying(req))
@@ -361,6 +381,7 @@ public class HttpClient <: IReleasable {
  *
  * @brief[en] Internal callback adapter: converts httpclient4cj callbacks to Cangjie closures
  */
+@When[os != "WASI"]
 class HttpClientCallback <: Callback {
     /**
      * @brief[zh-cn] 成功回调

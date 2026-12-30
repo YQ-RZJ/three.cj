@@ -15,6 +15,7 @@ protected package three._vendor.openalsoft4cj.al
  * @brief 启用能力
  * @param capability 能力枚举值（如 AL_SOURCE_SPATIALIZE_SOFT 等）
  */
+@When[os != "WASI"]
 public func alEnable_cj(capability: UInt32): Unit {
     unsafe {
         alEnable(capability)
@@ -25,6 +26,7 @@ public func alEnable_cj(capability: UInt32): Unit {
  * @brief 禁用能力
  * @param capability 能力枚举值
  */
+@When[os != "WASI"]
 public func alDisable_cj(capability: UInt32): Unit {
     unsafe {
         alDisable(capability)
@@ -36,6 +38,7 @@ public func alDisable_cj(capability: UInt32): Unit {
  * @param capability 能力枚举值
  * @return 1 表示启用，0 表示禁用
  */
+@When[os != "WASI"]
 public func alIsEnabled_cj(capability: UInt32): UInt8 {
     unsafe {
         alIsEnabled(capability)
@@ -50,6 +53,7 @@ public func alIsEnabled_cj(capability: UInt32): UInt8 {
  * @brief 设置多普勒因子（全局速度缩放）
  * @param value 多普勒因子（默认 1.0）
  */
+@When[os != "WASI"]
 public func alDopplerFactor_cj(value: Float32): Unit {
     unsafe {
         alDopplerFactor(value)
@@ -60,6 +64,7 @@ public func alDopplerFactor_cj(value: Float32): Unit {
  * @brief 设置多普勒速度（已废弃）
  * @param value 多普勒速度倍数
  */
+@When[os != "WASI"]
 public func alDopplerVelocity_cj(value: Float32): Unit {
     unsafe {
         alDopplerVelocity(value)
@@ -70,6 +75,7 @@ public func alDopplerVelocity_cj(value: Float32): Unit {
  * @brief 设置距离衰减模型
  * @param distanceModel 距离模型（DistanceModel 枚举值 / AL_INVERSE_DISTANCE 等）
  */
+@When[os != "WASI"]
 public func alDistanceModel_cj(distanceModel: UInt32): Unit {
     unsafe {
         alDistanceModel(distanceModel)
@@ -85,6 +91,7 @@ public func alDistanceModel_cj(distanceModel: UInt32): Unit {
  * @param param 查询参数（AL_VENDOR/AL_VERSION/AL_RENDERER/AL_EXTENSIONS）
  * @return C 字符串指针
  */
+@When[os != "WASI"]
 public func alGetString_cj(param: UInt32): CString {
     unsafe {
         alGetString(param)
@@ -96,6 +103,7 @@ public func alGetString_cj(param: UInt32): CString {
  * @param param 查询参数
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetBooleanv_cj(param: UInt32, values: CPointer<UInt8>): Unit {
     unsafe {
         alGetBooleanv(param, values)
@@ -107,6 +115,7 @@ public func alGetBooleanv_cj(param: UInt32, values: CPointer<UInt8>): Unit {
  * @param param 查询参数
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetIntegerv_cj(param: UInt32, values: CPointer<Int32>): Unit {
     unsafe {
         alGetIntegerv(param, values)
@@ -118,6 +127,7 @@ public func alGetIntegerv_cj(param: UInt32, values: CPointer<Int32>): Unit {
  * @param param 查询参数
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetFloatv_cj(param: UInt32, values: CPointer<Float32>): Unit {
     unsafe {
         alGetFloatv(param, values)
@@ -129,6 +139,7 @@ public func alGetFloatv_cj(param: UInt32, values: CPointer<Float32>): Unit {
  * @param param 查询参数
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetDoublev_cj(param: UInt32, values: CPointer<Float64>): Unit {
     unsafe {
         alGetDoublev(param, values)
@@ -140,6 +151,7 @@ public func alGetDoublev_cj(param: UInt32, values: CPointer<Float64>): Unit {
  * @param param 查询参数
  * @return 1 或 0
  */
+@When[os != "WASI"]
 public func alGetBoolean_cj(param: UInt32): UInt8 {
     unsafe {
         alGetBoolean(param)
@@ -151,6 +163,7 @@ public func alGetBoolean_cj(param: UInt32): UInt8 {
  * @param param 查询参数
  * @return 整型值
  */
+@When[os != "WASI"]
 public func alGetInteger_cj(param: UInt32): Int32 {
     unsafe {
         alGetInteger(param)
@@ -162,6 +175,7 @@ public func alGetInteger_cj(param: UInt32): Int32 {
  * @param param 查询参数
  * @return 浮点值
  */
+@When[os != "WASI"]
 public func alGetFloat_cj(param: UInt32): Float32 {
     unsafe {
         alGetFloat(param)
@@ -173,6 +187,7 @@ public func alGetFloat_cj(param: UInt32): Float32 {
  * @param param 查询参数
  * @return 双精度值
  */
+@When[os != "WASI"]
 public func alGetDouble_cj(param: UInt32): Float64 {
     unsafe {
         alGetDouble(param)
@@ -183,6 +198,7 @@ public func alGetDouble_cj(param: UInt32): Float64 {
  * @brief 获取当前上下文最近一次错误码（读取后清除）
  * @return 错误码（ErrorCode 枚举值 / AL_NO_ERROR 等）
  */
+@When[os != "WASI"]
 public func alGetError_cj(): UInt32 {
     unsafe {
         alGetError()
@@ -194,6 +210,7 @@ public func alGetError_cj(): UInt32 {
  * @param extname 扩展名字符串
  * @return 1 存在，0 不存在
  */
+@When[os != "WASI"]
 public func alIsExtensionPresent_cj(extname: CString): UInt8 {
     unsafe {
         alIsExtensionPresent(extname)
@@ -205,6 +222,7 @@ public func alIsExtensionPresent_cj(extname: CString): UInt8 {
  * @param fname 函数名字符串
  * @return 函数指针
  */
+@When[os != "WASI"]
 public func alGetProcAddress_cj(fname: CString): CPointer<Unit> {
     unsafe {
         alGetProcAddress(fname)
@@ -216,6 +234,7 @@ public func alGetProcAddress_cj(fname: CString): CPointer<Unit> {
  * @param ename 枚举名字符串
  * @return 枚举数值
  */
+@When[os != "WASI"]
 public func alGetEnumValue_cj(ename: CString): UInt32 {
     unsafe {
         alGetEnumValue(ename)
@@ -231,6 +250,7 @@ public func alGetEnumValue_cj(ename: CString): UInt32 {
  * @param param 参数标识（AL_GAIN 等）
  * @param value 参数值
  */
+@When[os != "WASI"]
 public func alListenerf_cj(param: UInt32, value: Float32): Unit {
     unsafe {
         alListenerf(param, value)
@@ -244,6 +264,7 @@ public func alListenerf_cj(param: UInt32, value: Float32): Unit {
  * @param value2 第 2 分量
  * @param value3 第 3 分量
  */
+@When[os != "WASI"]
 public func alListener3f_cj(param: UInt32, value1: Float32, value2: Float32, value3: Float32): Unit {
     unsafe {
         alListener3f(param, value1, value2, value3)
@@ -255,6 +276,7 @@ public func alListener3f_cj(param: UInt32, value1: Float32, value2: Float32, val
  * @param param 参数标识（AL_ORIENTATION 等）
  * @param values 数组指针
  */
+@When[os != "WASI"]
 public func alListenerfv_cj(param: UInt32, values: CPointer<Float32>): Unit {
     unsafe {
         alListenerfv(param, values)
@@ -266,6 +288,7 @@ public func alListenerfv_cj(param: UInt32, values: CPointer<Float32>): Unit {
  * @param param 参数标识
  * @param value 参数值
  */
+@When[os != "WASI"]
 public func alListeneri_cj(param: UInt32, value: Int32): Unit {
     unsafe {
         alListeneri(param, value)
@@ -279,6 +302,7 @@ public func alListeneri_cj(param: UInt32, value: Int32): Unit {
  * @param value2 第 2 分量
  * @param value3 第 3 分量
  */
+@When[os != "WASI"]
 public func alListener3i_cj(param: UInt32, value1: Int32, value2: Int32, value3: Int32): Unit {
     unsafe {
         alListener3i(param, value1, value2, value3)
@@ -290,6 +314,7 @@ public func alListener3i_cj(param: UInt32, value1: Int32, value2: Int32, value3:
  * @param param 参数标识
  * @param values 数组指针
  */
+@When[os != "WASI"]
 public func alListeneriv_cj(param: UInt32, values: CPointer<Int32>): Unit {
     unsafe {
         alListeneriv(param, values)
@@ -301,6 +326,7 @@ public func alListeneriv_cj(param: UInt32, values: CPointer<Int32>): Unit {
  * @param param 参数标识
  * @param value 输出值指针
  */
+@When[os != "WASI"]
 public func alGetListenerf_cj(param: UInt32, value: CPointer<Float32>): Unit {
     unsafe {
         alGetListenerf(param, value)
@@ -314,6 +340,7 @@ public func alGetListenerf_cj(param: UInt32, value: CPointer<Float32>): Unit {
  * @param value2 输出第 2 分量
  * @param value3 输出第 3 分量
  */
+@When[os != "WASI"]
 public func alGetListener3f_cj(param: UInt32, value1: CPointer<Float32>, value2: CPointer<Float32>, value3: CPointer<Float32>): Unit {
     unsafe {
         alGetListener3f(param, value1, value2, value3)
@@ -325,6 +352,7 @@ public func alGetListener3f_cj(param: UInt32, value1: CPointer<Float32>, value2:
  * @param param 参数标识
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetListenerfv_cj(param: UInt32, values: CPointer<Float32>): Unit {
     unsafe {
         alGetListenerfv(param, values)
@@ -336,6 +364,7 @@ public func alGetListenerfv_cj(param: UInt32, values: CPointer<Float32>): Unit {
  * @param param 参数标识
  * @param value 输出值指针
  */
+@When[os != "WASI"]
 public func alGetListeneri_cj(param: UInt32, value: CPointer<Int32>): Unit {
     unsafe {
         alGetListeneri(param, value)
@@ -349,6 +378,7 @@ public func alGetListeneri_cj(param: UInt32, value: CPointer<Int32>): Unit {
  * @param value2 输出第 2 分量
  * @param value3 输出第 3 分量
  */
+@When[os != "WASI"]
 public func alGetListener3i_cj(param: UInt32, value1: CPointer<Int32>, value2: CPointer<Int32>, value3: CPointer<Int32>): Unit {
     unsafe {
         alGetListener3i(param, value1, value2, value3)
@@ -360,6 +390,7 @@ public func alGetListener3i_cj(param: UInt32, value1: CPointer<Int32>, value2: C
  * @param param 参数标识
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetListeneriv_cj(param: UInt32, values: CPointer<Int32>): Unit {
     unsafe {
         alGetListeneriv(param, values)
@@ -375,6 +406,7 @@ public func alGetListeneriv_cj(param: UInt32, values: CPointer<Int32>): Unit {
  * @param n 数量
  * @param sources 输出源 ID 数组指针
  */
+@When[os != "WASI"]
 public func alGenSources_cj(n: Int32, sources: CPointer<UInt32>): Unit {
     unsafe {
         alGenSources(n, sources)
@@ -386,6 +418,7 @@ public func alGenSources_cj(n: Int32, sources: CPointer<UInt32>): Unit {
  * @param n 数量
  * @param sources 源 ID 数组指针
  */
+@When[os != "WASI"]
 public func alDeleteSources_cj(n: Int32, sources: CPointer<UInt32>): Unit {
     unsafe {
         alDeleteSources(n, sources)
@@ -397,6 +430,7 @@ public func alDeleteSources_cj(n: Int32, sources: CPointer<UInt32>): Unit {
  * @param source 源 ID
  * @return 1 有效，0 无效
  */
+@When[os != "WASI"]
 public func alIsSource_cj(source: UInt32): UInt8 {
     unsafe {
         alIsSource(source)
@@ -409,6 +443,7 @@ public func alIsSource_cj(source: UInt32): UInt8 {
  * @param param 参数标识（AL_PITCH/AL_GAIN 等）
  * @param value 参数值
  */
+@When[os != "WASI"]
 public func alSourcef_cj(source: UInt32, param: UInt32, value: Float32): Unit {
     unsafe {
         alSourcef(source, param, value)
@@ -423,6 +458,7 @@ public func alSourcef_cj(source: UInt32, param: UInt32, value: Float32): Unit {
  * @param value2 第 2 分量
  * @param value3 第 3 分量
  */
+@When[os != "WASI"]
 public func alSource3f_cj(source: UInt32, param: UInt32, value1: Float32, value2: Float32, value3: Float32): Unit {
     unsafe {
         alSource3f(source, param, value1, value2, value3)
@@ -435,6 +471,7 @@ public func alSource3f_cj(source: UInt32, param: UInt32, value1: Float32, value2
  * @param param 参数标识
  * @param values 数组指针
  */
+@When[os != "WASI"]
 public func alSourcefv_cj(source: UInt32, param: UInt32, values: CPointer<Float32>): Unit {
     unsafe {
         alSourcefv(source, param, values)
@@ -447,6 +484,7 @@ public func alSourcefv_cj(source: UInt32, param: UInt32, values: CPointer<Float3
  * @param param 参数标识（AL_BUFFER/AL_LOOPING 等）
  * @param value 参数值
  */
+@When[os != "WASI"]
 public func alSourcei_cj(source: UInt32, param: UInt32, value: Int32): Unit {
     unsafe {
         alSourcei(source, param, value)
@@ -461,6 +499,7 @@ public func alSourcei_cj(source: UInt32, param: UInt32, value: Int32): Unit {
  * @param value2 第 2 分量
  * @param value3 第 3 分量
  */
+@When[os != "WASI"]
 public func alSource3i_cj(source: UInt32, param: UInt32, value1: Int32, value2: Int32, value3: Int32): Unit {
     unsafe {
         alSource3i(source, param, value1, value2, value3)
@@ -473,6 +512,7 @@ public func alSource3i_cj(source: UInt32, param: UInt32, value1: Int32, value2: 
  * @param param 参数标识
  * @param values 数组指针
  */
+@When[os != "WASI"]
 public func alSourceiv_cj(source: UInt32, param: UInt32, values: CPointer<Int32>): Unit {
     unsafe {
         alSourceiv(source, param, values)
@@ -485,6 +525,7 @@ public func alSourceiv_cj(source: UInt32, param: UInt32, values: CPointer<Int32>
  * @param param 参数标识
  * @param value 输出值指针
  */
+@When[os != "WASI"]
 public func alGetSourcef_cj(source: UInt32, param: UInt32, value: CPointer<Float32>): Unit {
     unsafe {
         alGetSourcef(source, param, value)
@@ -499,6 +540,7 @@ public func alGetSourcef_cj(source: UInt32, param: UInt32, value: CPointer<Float
  * @param value2 输出第 2 分量
  * @param value3 输出第 3 分量
  */
+@When[os != "WASI"]
 public func alGetSource3f_cj(source: UInt32, param: UInt32, value1: CPointer<Float32>, value2: CPointer<Float32>, value3: CPointer<Float32>): Unit {
     unsafe {
         alGetSource3f(source, param, value1, value2, value3)
@@ -511,6 +553,7 @@ public func alGetSource3f_cj(source: UInt32, param: UInt32, value1: CPointer<Flo
  * @param param 参数标识
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetSourcefv_cj(source: UInt32, param: UInt32, values: CPointer<Float32>): Unit {
     unsafe {
         alGetSourcefv(source, param, values)
@@ -523,6 +566,7 @@ public func alGetSourcefv_cj(source: UInt32, param: UInt32, values: CPointer<Flo
  * @param param 参数标识
  * @param value 输出值指针
  */
+@When[os != "WASI"]
 public func alGetSourcei_cj(source: UInt32, param: UInt32, value: CPointer<Int32>): Unit {
     unsafe {
         alGetSourcei(source, param, value)
@@ -537,6 +581,7 @@ public func alGetSourcei_cj(source: UInt32, param: UInt32, value: CPointer<Int32
  * @param value2 输出第 2 分量
  * @param value3 输出第 3 分量
  */
+@When[os != "WASI"]
 public func alGetSource3i_cj(source: UInt32, param: UInt32, value1: CPointer<Int32>, value2: CPointer<Int32>, value3: CPointer<Int32>): Unit {
     unsafe {
         alGetSource3i(source, param, value1, value2, value3)
@@ -549,6 +594,7 @@ public func alGetSource3i_cj(source: UInt32, param: UInt32, value1: CPointer<Int
  * @param param 参数标识
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetSourceiv_cj(source: UInt32, param: UInt32, values: CPointer<Int32>): Unit {
     unsafe {
         alGetSourceiv(source, param, values)
@@ -559,6 +605,7 @@ public func alGetSourceiv_cj(source: UInt32, param: UInt32, values: CPointer<Int
  * @brief 播放源（设置状态为 AL_PLAYING）
  * @param source 源 ID
  */
+@When[os != "WASI"]
 public func alSourcePlay_cj(source: UInt32): Unit {
     unsafe {
         alSourcePlay(source)
@@ -569,6 +616,7 @@ public func alSourcePlay_cj(source: UInt32): Unit {
  * @brief 停止源（若播放/暂停则置为 AL_STOPPED）
  * @param source 源 ID
  */
+@When[os != "WASI"]
 public func alSourceStop_cj(source: UInt32): Unit {
     unsafe {
         alSourceStop(source)
@@ -579,6 +627,7 @@ public func alSourceStop_cj(source: UInt32): Unit {
  * @brief 回卷源（置为 AL_INITIAL）
  * @param source 源 ID
  */
+@When[os != "WASI"]
 public func alSourceRewind_cj(source: UInt32): Unit {
     unsafe {
         alSourceRewind(source)
@@ -589,6 +638,7 @@ public func alSourceRewind_cj(source: UInt32): Unit {
  * @brief 暂停源（若播放则置为 AL_PAUSED）
  * @param source 源 ID
  */
+@When[os != "WASI"]
 public func alSourcePause_cj(source: UInt32): Unit {
     unsafe {
         alSourcePause(source)
@@ -600,6 +650,7 @@ public func alSourcePause_cj(source: UInt32): Unit {
  * @param n 源数量
  * @param sources 源 ID 数组指针
  */
+@When[os != "WASI"]
 public func alSourcePlayv_cj(n: Int32, sources: CPointer<UInt32>): Unit {
     unsafe {
         alSourcePlayv(n, sources)
@@ -611,6 +662,7 @@ public func alSourcePlayv_cj(n: Int32, sources: CPointer<UInt32>): Unit {
  * @param n 源数量
  * @param sources 源 ID 数组指针
  */
+@When[os != "WASI"]
 public func alSourceStopv_cj(n: Int32, sources: CPointer<UInt32>): Unit {
     unsafe {
         alSourceStopv(n, sources)
@@ -622,6 +674,7 @@ public func alSourceStopv_cj(n: Int32, sources: CPointer<UInt32>): Unit {
  * @param n 源数量
  * @param sources 源 ID 数组指针
  */
+@When[os != "WASI"]
 public func alSourceRewindv_cj(n: Int32, sources: CPointer<UInt32>): Unit {
     unsafe {
         alSourceRewindv(n, sources)
@@ -633,6 +686,7 @@ public func alSourceRewindv_cj(n: Int32, sources: CPointer<UInt32>): Unit {
  * @param n 源数量
  * @param sources 源 ID 数组指针
  */
+@When[os != "WASI"]
 public func alSourcePausev_cj(n: Int32, sources: CPointer<UInt32>): Unit {
     unsafe {
         alSourcePausev(n, sources)
@@ -645,6 +699,7 @@ public func alSourcePausev_cj(n: Int32, sources: CPointer<UInt32>): Unit {
  * @param nb 缓冲数量
  * @param buffers 缓冲 ID 数组指针
  */
+@When[os != "WASI"]
 public func alSourceQueueBuffers_cj(source: UInt32, nb: Int32, buffers: CPointer<UInt32>): Unit {
     unsafe {
         alSourceQueueBuffers(source, nb, buffers)
@@ -657,6 +712,7 @@ public func alSourceQueueBuffers_cj(source: UInt32, nb: Int32, buffers: CPointer
  * @param nb 缓冲数量
  * @param buffers 输出缓冲 ID 数组指针
  */
+@When[os != "WASI"]
 public func alSourceUnqueueBuffers_cj(source: UInt32, nb: Int32, buffers: CPointer<UInt32>): Unit {
     unsafe {
         alSourceUnqueueBuffers(source, nb, buffers)
@@ -672,6 +728,7 @@ public func alSourceUnqueueBuffers_cj(source: UInt32, nb: Int32, buffers: CPoint
  * @param n 数量
  * @param buffers 输出缓冲 ID 数组指针
  */
+@When[os != "WASI"]
 public func alGenBuffers_cj(n: Int32, buffers: CPointer<UInt32>): Unit {
     unsafe {
         alGenBuffers(n, buffers)
@@ -683,6 +740,7 @@ public func alGenBuffers_cj(n: Int32, buffers: CPointer<UInt32>): Unit {
  * @param n 数量
  * @param buffers 缓冲 ID 数组指针
  */
+@When[os != "WASI"]
 public func alDeleteBuffers_cj(n: Int32, buffers: CPointer<UInt32>): Unit {
     unsafe {
         alDeleteBuffers(n, buffers)
@@ -694,6 +752,7 @@ public func alDeleteBuffers_cj(n: Int32, buffers: CPointer<UInt32>): Unit {
  * @param buffer 缓冲 ID
  * @return 1 有效，0 无效
  */
+@When[os != "WASI"]
 public func alIsBuffer_cj(buffer: UInt32): UInt8 {
     unsafe {
         alIsBuffer(buffer)
@@ -708,6 +767,7 @@ public func alIsBuffer_cj(buffer: UInt32): UInt8 {
  * @param size 数据字节数
  * @param samplerate 采样率（Hz）
  */
+@When[os != "WASI"]
 public func alBufferData_cj(buffer: UInt32, format: UInt32, data: CPointer<Unit>, size: Int32, samplerate: Int32): Unit {
     unsafe {
         alBufferData(buffer, format, data, size, samplerate)
@@ -720,6 +780,7 @@ public func alBufferData_cj(buffer: UInt32, format: UInt32, data: CPointer<Unit>
  * @param param 参数标识
  * @param value 参数值
  */
+@When[os != "WASI"]
 public func alBufferf_cj(buffer: UInt32, param: UInt32, value: Float32): Unit {
     unsafe {
         alBufferf(buffer, param, value)
@@ -734,6 +795,7 @@ public func alBufferf_cj(buffer: UInt32, param: UInt32, value: Float32): Unit {
  * @param value2 第 2 分量
  * @param value3 第 3 分量
  */
+@When[os != "WASI"]
 public func alBuffer3f_cj(buffer: UInt32, param: UInt32, value1: Float32, value2: Float32, value3: Float32): Unit {
     unsafe {
         alBuffer3f(buffer, param, value1, value2, value3)
@@ -746,6 +808,7 @@ public func alBuffer3f_cj(buffer: UInt32, param: UInt32, value1: Float32, value2
  * @param param 参数标识
  * @param values 数组指针
  */
+@When[os != "WASI"]
 public func alBufferfv_cj(buffer: UInt32, param: UInt32, values: CPointer<Float32>): Unit {
     unsafe {
         alBufferfv(buffer, param, values)
@@ -758,6 +821,7 @@ public func alBufferfv_cj(buffer: UInt32, param: UInt32, values: CPointer<Float3
  * @param param 参数标识
  * @param value 参数值
  */
+@When[os != "WASI"]
 public func alBufferi_cj(buffer: UInt32, param: UInt32, value: Int32): Unit {
     unsafe {
         alBufferi(buffer, param, value)
@@ -772,6 +836,7 @@ public func alBufferi_cj(buffer: UInt32, param: UInt32, value: Int32): Unit {
  * @param value2 第 2 分量
  * @param value3 第 3 分量
  */
+@When[os != "WASI"]
 public func alBuffer3i_cj(buffer: UInt32, param: UInt32, value1: Int32, value2: Int32, value3: Int32): Unit {
     unsafe {
         alBuffer3i(buffer, param, value1, value2, value3)
@@ -784,6 +849,7 @@ public func alBuffer3i_cj(buffer: UInt32, param: UInt32, value1: Int32, value2: 
  * @param param 参数标识
  * @param values 数组指针
  */
+@When[os != "WASI"]
 public func alBufferiv_cj(buffer: UInt32, param: UInt32, values: CPointer<Int32>): Unit {
     unsafe {
         alBufferiv(buffer, param, values)
@@ -796,6 +862,7 @@ public func alBufferiv_cj(buffer: UInt32, param: UInt32, values: CPointer<Int32>
  * @param param 参数标识
  * @param value 输出值指针
  */
+@When[os != "WASI"]
 public func alGetBufferf_cj(buffer: UInt32, param: UInt32, value: CPointer<Float32>): Unit {
     unsafe {
         alGetBufferf(buffer, param, value)
@@ -810,6 +877,7 @@ public func alGetBufferf_cj(buffer: UInt32, param: UInt32, value: CPointer<Float
  * @param value2 输出第 2 分量
  * @param value3 输出第 3 分量
  */
+@When[os != "WASI"]
 public func alGetBuffer3f_cj(buffer: UInt32, param: UInt32, value1: CPointer<Float32>, value2: CPointer<Float32>, value3: CPointer<Float32>): Unit {
     unsafe {
         alGetBuffer3f(buffer, param, value1, value2, value3)
@@ -822,6 +890,7 @@ public func alGetBuffer3f_cj(buffer: UInt32, param: UInt32, value1: CPointer<Flo
  * @param param 参数标识
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetBufferfv_cj(buffer: UInt32, param: UInt32, values: CPointer<Float32>): Unit {
     unsafe {
         alGetBufferfv(buffer, param, values)
@@ -834,6 +903,7 @@ public func alGetBufferfv_cj(buffer: UInt32, param: UInt32, values: CPointer<Flo
  * @param param 参数标识
  * @param value 输出值指针
  */
+@When[os != "WASI"]
 public func alGetBufferi_cj(buffer: UInt32, param: UInt32, value: CPointer<Int32>): Unit {
     unsafe {
         alGetBufferi(buffer, param, value)
@@ -848,6 +918,7 @@ public func alGetBufferi_cj(buffer: UInt32, param: UInt32, value: CPointer<Int32
  * @param value2 输出第 2 分量
  * @param value3 输出第 3 分量
  */
+@When[os != "WASI"]
 public func alGetBuffer3i_cj(buffer: UInt32, param: UInt32, value1: CPointer<Int32>, value2: CPointer<Int32>, value3: CPointer<Int32>): Unit {
     unsafe {
         alGetBuffer3i(buffer, param, value1, value2, value3)
@@ -860,6 +931,7 @@ public func alGetBuffer3i_cj(buffer: UInt32, param: UInt32, value1: CPointer<Int
  * @param param 参数标识
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetBufferiv_cj(buffer: UInt32, param: UInt32, values: CPointer<Int32>): Unit {
     unsafe {
         alGetBufferiv(buffer, param, values)
@@ -874,6 +946,7 @@ public func alGetBufferiv_cj(buffer: UInt32, param: UInt32, values: CPointer<Int
  * @brief 设置声速
  * @param value 声速（单位/秒，默认 343.3）
  */
+@When[os != "WASI"]
 public func alSpeedOfSound_cj(value: Float32): Unit {
     unsafe {
         alSpeedOfSound(value)
@@ -892,6 +965,7 @@ public func alSpeedOfSound_cj(value: Float32): Unit {
  * @param offset 字节偏移
  * @param length 数据长度（字节）
  */
+@When[os != "WASI"]
 public func alBufferSubDataSOFT_cj(buffer: UInt32, format: UInt32, data: CPointer<Unit>, offset: Int32, length: Int32): Unit {
     unsafe {
         alBufferSubDataSOFT(buffer, format, data, offset, length)
@@ -908,6 +982,7 @@ public func alBufferSubDataSOFT_cj(buffer: UInt32, format: UInt32, data: CPointe
  * @param `type` 样本类型
  * @param data 样本数据指针
  */
+@When[os != "WASI"]
 public func alBufferSamplesSOFT_cj(buffer: UInt32, samplerate: UInt32, internalformat: UInt32, samples: Int32, channels: UInt32, `type`: UInt32, data: CPointer<Unit>): Unit {
     unsafe {
         alBufferSamplesSOFT(buffer, samplerate, internalformat, samples, channels, `type`, data)
@@ -923,6 +998,7 @@ public func alBufferSamplesSOFT_cj(buffer: UInt32, samplerate: UInt32, internalf
  * @param `type` 样本类型
  * @param data 样本数据指针
  */
+@When[os != "WASI"]
 public func alBufferSubSamplesSOFT_cj(buffer: UInt32, offset: Int32, samples: Int32, channels: UInt32, `type`: UInt32, data: CPointer<Unit>): Unit {
     unsafe {
         alBufferSubSamplesSOFT(buffer, offset, samples, channels, `type`, data)
@@ -938,6 +1014,7 @@ public func alBufferSubSamplesSOFT_cj(buffer: UInt32, offset: Int32, samples: In
  * @param `type` 样本类型
  * @param data 输出样本数据指针
  */
+@When[os != "WASI"]
 public func alGetBufferSamplesSOFT_cj(buffer: UInt32, offset: Int32, samples: Int32, channels: UInt32, `type`: UInt32, data: CPointer<Unit>): Unit {
     unsafe {
         alGetBufferSamplesSOFT(buffer, offset, samples, channels, `type`, data)
@@ -949,6 +1026,7 @@ public func alGetBufferSamplesSOFT_cj(buffer: UInt32, offset: Int32, samples: In
  * @param format 采样格式
  * @return 1 支持，0 不支持
  */
+@When[os != "WASI"]
 public func alIsBufferFormatSupportedSOFT_cj(format: UInt32): UInt8 {
     unsafe {
         alIsBufferFormatSupportedSOFT(format)
@@ -961,6 +1039,7 @@ public func alIsBufferFormatSupportedSOFT_cj(format: UInt32): UInt8 {
  * @param param 参数标识
  * @param value 参数值
  */
+@When[os != "WASI"]
 public func alSourcedSOFT_cj(source: UInt32, param: UInt32, value: Float64): Unit {
     unsafe {
         alSourcedSOFT(source, param, value)
@@ -975,6 +1054,7 @@ public func alSourcedSOFT_cj(source: UInt32, param: UInt32, value: Float64): Uni
  * @param value2 第 2 分量
  * @param value3 第 3 分量
  */
+@When[os != "WASI"]
 public func alSource3dSOFT_cj(source: UInt32, param: UInt32, value1: Float64, value2: Float64, value3: Float64): Unit {
     unsafe {
         alSource3dSOFT(source, param, value1, value2, value3)
@@ -987,6 +1067,7 @@ public func alSource3dSOFT_cj(source: UInt32, param: UInt32, value1: Float64, va
  * @param param 参数标识
  * @param values 数组指针
  */
+@When[os != "WASI"]
 public func alSourcedvSOFT_cj(source: UInt32, param: UInt32, values: CPointer<Float64>): Unit {
     unsafe {
         alSourcedvSOFT(source, param, values)
@@ -999,6 +1080,7 @@ public func alSourcedvSOFT_cj(source: UInt32, param: UInt32, values: CPointer<Fl
  * @param param 参数标识
  * @param value 输出值指针
  */
+@When[os != "WASI"]
 public func alGetSourcedSOFT_cj(source: UInt32, param: UInt32, value: CPointer<Float64>): Unit {
     unsafe {
         alGetSourcedSOFT(source, param, value)
@@ -1013,6 +1095,7 @@ public func alGetSourcedSOFT_cj(source: UInt32, param: UInt32, value: CPointer<F
  * @param value2 输出第 2 分量
  * @param value3 输出第 3 分量
  */
+@When[os != "WASI"]
 public func alGetSource3dSOFT_cj(source: UInt32, param: UInt32, value1: CPointer<Float64>, value2: CPointer<Float64>, value3: CPointer<Float64>): Unit {
     unsafe {
         alGetSource3dSOFT(source, param, value1, value2, value3)
@@ -1025,6 +1108,7 @@ public func alGetSource3dSOFT_cj(source: UInt32, param: UInt32, value1: CPointer
  * @param param 参数标识
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetSourcedvSOFT_cj(source: UInt32, param: UInt32, values: CPointer<Float64>): Unit {
     unsafe {
         alGetSourcedvSOFT(source, param, values)
@@ -1037,6 +1121,7 @@ public func alGetSourcedvSOFT_cj(source: UInt32, param: UInt32, values: CPointer
  * @param param 参数标识
  * @param value 参数值
  */
+@When[os != "WASI"]
 public func alSourcei64SOFT_cj(source: UInt32, param: UInt32, value: Int64): Unit {
     unsafe {
         alSourcei64SOFT(source, param, value)
@@ -1051,6 +1136,7 @@ public func alSourcei64SOFT_cj(source: UInt32, param: UInt32, value: Int64): Uni
  * @param value2 第 2 分量
  * @param value3 第 3 分量
  */
+@When[os != "WASI"]
 public func alSource3i64SOFT_cj(source: UInt32, param: UInt32, value1: Int64, value2: Int64, value3: Int64): Unit {
     unsafe {
         alSource3i64SOFT(source, param, value1, value2, value3)
@@ -1063,6 +1149,7 @@ public func alSource3i64SOFT_cj(source: UInt32, param: UInt32, value1: Int64, va
  * @param param 参数标识
  * @param values 数组指针
  */
+@When[os != "WASI"]
 public func alSourcei64vSOFT_cj(source: UInt32, param: UInt32, values: CPointer<Int64>): Unit {
     unsafe {
         alSourcei64vSOFT(source, param, values)
@@ -1075,6 +1162,7 @@ public func alSourcei64vSOFT_cj(source: UInt32, param: UInt32, values: CPointer<
  * @param param 参数标识
  * @param value 输出值指针
  */
+@When[os != "WASI"]
 public func alGetSourcei64SOFT_cj(source: UInt32, param: UInt32, value: CPointer<Int64>): Unit {
     unsafe {
         alGetSourcei64SOFT(source, param, value)
@@ -1089,6 +1177,7 @@ public func alGetSourcei64SOFT_cj(source: UInt32, param: UInt32, value: CPointer
  * @param value2 输出第 2 分量
  * @param value3 输出第 3 分量
  */
+@When[os != "WASI"]
 public func alGetSource3i64SOFT_cj(source: UInt32, param: UInt32, value1: CPointer<Int64>, value2: CPointer<Int64>, value3: CPointer<Int64>): Unit {
     unsafe {
         alGetSource3i64SOFT(source, param, value1, value2, value3)
@@ -1101,6 +1190,7 @@ public func alGetSource3i64SOFT_cj(source: UInt32, param: UInt32, value1: CPoint
  * @param param 参数标识
  * @param values 输出数组指针
  */
+@When[os != "WASI"]
 public func alGetSourcei64vSOFT_cj(source: UInt32, param: UInt32, values: CPointer<Int64>): Unit {
     unsafe {
         alGetSourcei64vSOFT(source, param, values)
@@ -1110,6 +1200,7 @@ public func alGetSourcei64vSOFT_cj(source: UInt32, param: UInt32, values: CPoint
 /**
  * @brief 延迟更新（AL_SOFT_deferred_updates）
  */
+@When[os != "WASI"]
 public func alDeferUpdatesSOFT_cj(): Unit {
     unsafe {
         alDeferUpdatesSOFT()
@@ -1119,6 +1210,7 @@ public func alDeferUpdatesSOFT_cj(): Unit {
 /**
  * @brief 处理挂起的更新（AL_SOFT_deferred_updates）
  */
+@When[os != "WASI"]
 public func alProcessUpdatesSOFT_cj(): Unit {
     unsafe {
         alProcessUpdatesSOFT()
@@ -1131,6 +1223,7 @@ public func alProcessUpdatesSOFT_cj(): Unit {
  * @param index 索引
  * @return C 字符串指针
  */
+@When[os != "WASI"]
 public func alGetStringiSOFT_cj(pname: UInt32, index: Int32): CString {
     unsafe {
         alGetStringiSOFT(pname, index)
@@ -1143,6 +1236,7 @@ public func alGetStringiSOFT_cj(pname: UInt32, index: Int32): CString {
  * @param types 事件类型数组指针
  * @param enable 1 启用，0 禁用
  */
+@When[os != "WASI"]
 public func alEventControlSOFT_cj(count: Int32, types: CPointer<UInt32>, enable: UInt8): Unit {
     unsafe {
         alEventControlSOFT(count, types, enable)
@@ -1154,6 +1248,7 @@ public func alEventControlSOFT_cj(count: Int32, types: CPointer<UInt32>, enable:
  * @param callback 事件回调函数
  * @param userParam 用户数据指针
  */
+@When[os != "WASI"]
 public func alEventCallbackSOFT_cj(callback: CFunc<(UInt32, UInt32, UInt32, Int32, CString, CPointer<Unit>) -> Unit>, userParam: CPointer<Unit>): Unit {
     unsafe {
         alEventCallbackSOFT(callback, userParam)
@@ -1165,6 +1260,7 @@ public func alEventCallbackSOFT_cj(callback: CFunc<(UInt32, UInt32, UInt32, Int3
  * @param pname 参数标识
  * @return 指针值
  */
+@When[os != "WASI"]
 public func alGetPointerSOFT_cj(pname: UInt32): CPointer<Unit> {
     unsafe {
         alGetPointerSOFT(pname)
@@ -1176,6 +1272,7 @@ public func alGetPointerSOFT_cj(pname: UInt32): CPointer<Unit> {
  * @param pname 参数标识
  * @param values 输出指针数组
  */
+@When[os != "WASI"]
 public func alGetPointervSOFT_cj(pname: UInt32, values: CPointer<CPointer<Unit>>): Unit {
     unsafe {
         alGetPointervSOFT(pname, values)
@@ -1190,6 +1287,7 @@ public func alGetPointervSOFT_cj(pname: UInt32, values: CPointer<CPointer<Unit>>
  * @param callback 回调函数
  * @param userptr 用户数据指针
  */
+@When[os != "WASI"]
 public func alBufferCallbackSOFT_cj(buffer: UInt32, format: UInt32, freq: Int32, callback: CFunc<(CPointer<Unit>, CPointer<Unit>, Int32) -> Int32>, userptr: CPointer<Unit>): Unit {
     unsafe {
         alBufferCallbackSOFT(buffer, format, freq, callback, userptr)
@@ -1202,6 +1300,7 @@ public func alBufferCallbackSOFT_cj(buffer: UInt32, format: UInt32, freq: Int32,
  * @param param 参数标识
  * @param ptr 输出指针
  */
+@When[os != "WASI"]
 public func alGetBufferPtrSOFT_cj(buffer: UInt32, param: UInt32, ptr: CPointer<CPointer<Unit>>): Unit {
     unsafe {
         alGetBufferPtrSOFT(buffer, param, ptr)
@@ -1216,6 +1315,7 @@ public func alGetBufferPtrSOFT_cj(buffer: UInt32, param: UInt32, ptr: CPointer<C
  * @param ptr1 输出指针 1
  * @param ptr2 输出指针 2
  */
+@When[os != "WASI"]
 public func alGetBuffer3PtrSOFT_cj(buffer: UInt32, param: UInt32, ptr0: CPointer<CPointer<Unit>>, ptr1: CPointer<CPointer<Unit>>, ptr2: CPointer<CPointer<Unit>>): Unit {
     unsafe {
         alGetBuffer3PtrSOFT(buffer, param, ptr0, ptr1, ptr2)
@@ -1228,6 +1328,7 @@ public func alGetBuffer3PtrSOFT_cj(buffer: UInt32, param: UInt32, ptr0: CPointer
  * @param param 参数标识
  * @param ptr 输出指针数组
  */
+@When[os != "WASI"]
 public func alGetBufferPtrvSOFT_cj(buffer: UInt32, param: UInt32, ptr: CPointer<CPointer<Unit>>): Unit {
     unsafe {
         alGetBufferPtrvSOFT(buffer, param, ptr)

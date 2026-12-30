@@ -327,8 +327,8 @@ public class TestWindow <: WindowEngine {
         let h = this.getHeight()
         println("[init] ThreeRenderer (${w}x${h})...")
         this.renderer.setPixelRatio(Float64(this.getPixelRatio()))
-        if (!this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))) {
-            println("FAIL: ThreeRenderer.initBgfx failed")
+        if (!this.renderer.initialize(hwnd, w, h, options: RendererInitOptions( vsync: true ))) {
+            println("FAIL: ThreeRenderer.initialize failed")
             this.requestClose()
             return
         }
@@ -496,6 +496,7 @@ public class TestWindow <: WindowEngine {
     }
 }
 
+@When[os != "WASI"]
 main(): Int64 {
     println("=== GPU Vertex Stream (Instanced Draw) Test ===")
     // 抓帧时可用环境变量延长运行时间，便于外部工具注入并抓取本测试帧：

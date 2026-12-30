@@ -68,6 +68,14 @@
  * // every frame in the main loop:
  * conn.update()
  * conn.send(...)
+ *
+ * @attention[zh-cn] 原生宿主走真实 TCP（std.net.TcpSocket）；wasm32-wasi 下 std.net
+ * 由 three.cj-cxx 提供，TcpSocket 经宿主 WebSocket 桥转发（对端为 WebSocket 端点），
+ * 收包线程由 wasm pthread Worker 承载（--wasm-threads），组帧/心跳/重连语义不变。
+ * @attention[en] Native hosts use real TCP (std.net.TcpSocket); under wasm32-wasi std.net
+ * is provided by three.cj-cxx and TcpSocket is forwarded through the host WebSocket bridge
+ * (peer is a WebSocket endpoint). The receive thread runs as a wasm pthread worker
+ * (--wasm-threads); framing, heartbeat and reconnect semantics are unchanged.
  */
 package three.network.transport
 

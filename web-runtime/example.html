@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>three.cj web runtime example</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #101018; }
+    #view { display: block; width: 100%; height: 100%; }
+    #hud { position: fixed; left: 12px; top: 12px; color: #e8e8f0;
+           font: 12px/1.45 Consolas, monospace; background: rgba(12,12,22,.75);
+           border: 1px solid #445; padding: 8px 10px; pointer-events: none; }
+    #log { color: #b9c2d0; max-height: 32vh; overflow: hidden; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="hud"><div id="status">loading...</div><pre id="log"></pre></div>
+  <script type="module">
+    import { createThreeWebApp } from "./runtime.js";
+
+    createThreeWebApp({
+      canvas: document.getElementById("view"),
+      // Point this to your application wasm:
+      wasmUrl: "../test/windows/base/target/wasm32-unknown-wasi/release/bin/main.wasm",
+      log: document.getElementById("log"),
+      status: document.getElementById("status"),
+    });
+  </script>
+</body>
+</html>

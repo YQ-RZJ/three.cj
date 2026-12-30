@@ -274,6 +274,9 @@ public class UiContext {
         }
         this._inFrame = true
         let ctxPtr = this._ctx
+        // WASI：把本帧参数交给 imgui_impl_web 垫片（原生为空实现；桥接声明收敛在
+        // _vendor/imgui4cj/imgui/WebBackend.cj 的 imgui_web_begin_frame_cj 包装内）
+        imgui_web_begin_frame_cj(Float32(dt), Float32(width), Float32(height))
         // SDL3 后端 NewFrame：经 execSDL 路由到 SDL 系统线程
         // （内部调用 SDL_GetWindowSize / SDL_GetPerformanceCounter 等）
         SDLDispatcher.execSDL({ =>

@@ -29,7 +29,7 @@
  * maxReconnectDelayMs）、connect / send / sendString / update / release，以及
  * onMessage / onConnected / onDisconnected 三个回调和帧常量（FRAME_PING / FRAME_PONG /
  * FRAME_DATA / MAX_FRAME_SIZE）。
- * 线程模型适配：引擎的 onMessage 在收包线程触发，而 LuaJIT 的 lua_State 非线程安全，
+ * 线程模型适配：引擎的 onMessage 在收包线程触发，而 Lua 状态机的 lua_State 非线程安全，
  * 因此绑定层把「构造字节数组 + 调用 Lua 函数」封装为任务投递到共享的
  * LuaDeferredTaskQueue（process-wide），由 Lua 线程在 update() 中抽干执行——即 onMessage
  * 实际在调用 update 的 Lua 线程上回调，且顺序与到达顺序一致。onConnected /
@@ -45,7 +45,7 @@
  * connect / send / sendString / update / release, the onMessage / onConnected /
  * onDisconnected callbacks and the frame constants (FRAME_PING / FRAME_PONG / FRAME_DATA /
  * MAX_FRAME_SIZE).
- * Threading adaptation: the engine fires onMessage on the receive thread while the LuaJIT
+ * Threading adaptation: the engine fires onMessage on the receive thread while the Lua
  * lua_State is not thread-safe, so the binding posts a task bundling "build the byte array +
  * invoke the Lua function" into a shared LuaDeferredTaskQueue (process-wide); the Lua thread
  * drains it inside update(), meaning onMessage actually fires on the Lua thread calling

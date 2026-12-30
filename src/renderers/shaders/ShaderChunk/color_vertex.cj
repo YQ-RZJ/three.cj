@@ -40,17 +40,17 @@ package three.renderers.shaders.ShaderChunk
 public const color_vertex: String = #"
 #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) || defined( USE_INSTANCING_COLOR ) || defined( USE_BATCHING_COLOR )
 
-	vColor = vec4( 1.0 );
+	vColor = vec4( 1.0, 1.0, 1.0, 1.0 );
 
 #endif
 
 #ifdef USE_COLOR_ALPHA
 
-	vColor *= color;
+	vColor *= a_color0;
 
 #elif defined( USE_COLOR )
 
-	vColor.rgb *= color;
+	vColor.rgb *= a_color0.rgb;
 
 #endif
 

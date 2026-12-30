@@ -674,6 +674,8 @@ vec4  mod(vec4  _a, vec4  _b) { return _a - _b * floor(_a / _b); }
 #	define SAMPLER3D(_name, _reg)       uniform sampler3D _name
 #	define SAMPLERCUBE(_name, _reg)     uniform samplerCube _name
 #	define SAMPLER2DSHADOW(_name, _reg) uniform sampler2DShadow _name
+#	define shadow2D(_sampler, _coord)      texture(_sampler, _coord)
+#	define shadow2DProj(_sampler, _coord)  textureProj(_sampler, _coord)
 
 #	define SAMPLER2DARRAY(_name, _reg)       uniform sampler2DArray _name
 #	define SAMPLER2DMSARRAY(_name, _reg)     uniform sampler2DMSArray _name
@@ -701,6 +703,13 @@ vec4  mod(vec4  _a, vec4  _b) { return _a - _b * floor(_a / _b); }
 #	define textureCubeGrad(_sampler, _coord, _dPdx, _dPdy)          textureGrad(_sampler, _coord, _dPdx, _dPdy)
 #	define texture2DBias(_sampler, _coord, _bias)      texture(_sampler, _coord, _bias)
 #	define textureCubeBias(_sampler, _coord, _bias)    texture(_sampler, _coord, _bias)
+
+vec4 bgfxTexture2DProj(sampler2D _sampler, vec3 _coord) { return textureProj(_sampler, _coord); }
+vec4 bgfxTexture2DProj(sampler2D _sampler, vec4 _coord) { return textureProj(_sampler, _coord); }
+#	define texture2DProj(_sampler, _coord) bgfxTexture2DProj(_sampler, _coord)
+
+float bgfxShadowCube(samplerCubeShadow _sampler, vec4 _coord) { return texture(_sampler, _coord); }
+#	define shadowCube(_sampler, _coord) bgfxShadowCube(_sampler, _coord)
 
 float rcp(float _a) { return 1.0/_a; }
 vec2  rcp(vec2  _a) { return vec2(1.0)/_a; }

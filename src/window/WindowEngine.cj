@@ -44,7 +44,7 @@
  * var renderer: ThreeRenderer
  * override func onInit() {
  * renderer = ThreeRenderer()
- * renderer.initBgfx(this.getNativeWindowHandle(), this.getWidth(), this.getHeight())
+ * renderer.initialize(this.getNativeWindowHandle(), this.getWidth(), this.getHeight())
  * }
  * override func onFrame(dt: Float64) {
  * if (this.isKeyDown(KeyCode.ESCAPE)) { this.requestClose() }
@@ -63,13 +63,13 @@
  * - 本循环内任何时刻读取一致（读快照，不再有读后清 / beginFrame 清 / 互斥锁）；
  * - 边沿状态（pressed/released）与位移/滚轮累积在循环末自动重置。
  * 跨平台原生窗口句柄：通过 SDL 窗口属性（SDL_PROP_WINDOW_*）获取，
- * 供渲染引擎（ThreeRenderer.initBgfx(hwnd, w, h)）绑定窗口。
+ * 供渲染引擎（ThreeRenderer.initialize(hwnd, w, h)）绑定窗口。
  * . Each loop uses a fixed event snapshot: reads are consistent at any
  * moment within a frame (no read-then-clear / beginFrame-clear / mutex), and edge
  * states (pressed/released) plus motion/wheel deltas reset automatically at loop end.
  * The cross-platform native window handle is obtained via SDL window properties
  * (SDL_PROP_WINDOW_*), for binding the window to a renderer
- * (ThreeRenderer.initBgfx(hwnd, w, h)).
+ * (ThreeRenderer.initialize(hwnd, w, h)).
  *
  * @file[en] WindowEngine  Window engine v2: global event dispatcher + per-window independent event queues + lifecycle callbacks
  * @brief[en] Window engine v2: a global event dispatcher, per-window event queues and
@@ -149,13 +149,15 @@ public struct DispatchEvent {
     var b2: Bool = false
     /// 文本输入内容（SDL_EVENT_TEXT_INPUT，UTF-8）
     var text: String = ""
+    /// 手指实例 ID（SDL_EVENT_FINGER_*，多指区分；其它事件为 0）
+    var fingerID: Int64 = 0
 
     /// 构造分发事件（各字段按事件类型复用，未用字段保持默认值）。
     internal init(`type`!: UInt32, windowID!: UInt32,
                   f1!: Float32 = 0.0, f2!: Float32 = 0.0,
                   f3!: Float32 = 0.0, f4!: Float32 = 0.0, f5!: Float32 = 0.0,
                   b1!: Bool = false, b2!: Bool = false,
-                  text!: String = "") {
+                  text!: String = "", fingerID!: Int64 = 0) {
         this.`type` = `type`
         this.windowID = windowID
         this.f1 = f1
@@ -166,6 +168,7 @@ public struct DispatchEvent {
         this.b1 = b1
         this.b2 = b2
         this.text = text
+        this.fingerID = fingerID
     }
 }
 
@@ -231,6 +234,8 @@ internal class SDLDispatcher {
     private static var _sdlExit: Bool = false
     private static var _sdlReady: Bool = false
     private static var _sdlSThread: Option<SThread<Unit>> = None
+    /// WASI 事件泵复用的事件缓冲（避免每帧 malloc/free）
+    private static var _wasiEvPtr: CPointer<SDL_Event> = CPointer<SDL_Event>()
 
     /**
      * 确保 SDL 系统线程已启动并完成 SDL_Init。幂等。
@@ -246,6 +251,7 @@ internal class SDLDispatcher {
      *       host these APIs. Therefore all SDL_Init/PollEvent/window commands are
      *       fixed on this SThread (system thread) — this thread is the "initialization thread".
      */
+    @When[os != "WASI"]
     internal static func ensureStarted(): Unit {
         if (_sdlSThread.isNone()) {
             _sdlExit = false
@@ -261,9 +267,27 @@ internal class SDLDispatcher {
     }
 
     /**
+     * WASI 适配：浏览器主线程不允许阻塞等待（也无法承载阻塞条件变量），
+     * 且 WebGL/事件桥只能在主线程调用，故不建 SDL 系统线程：
+     * SDL_Init 直接在当前（宿主主）线程执行，事件泵由宿主每帧经 pumpEvents() 驱动。
+     */
+    @When[os == "WASI"]
+    internal static func ensureStarted(): Unit {
+        if (!_sdlReady) {
+            _sdlReady = true
+            let initOk = SDL_Init_cj(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD)
+            if (!initOk) {
+                let err = unsafe { if (SDL_GetError_cj().isNull()) { "?" } else { SDL_GetError_cj().toString() } }
+                @LogError(["SDL_Init_cj FAILED (VIDEO|EVENTS|GAMEPAD): " + err])
+            }
+        }
+    }
+
+    /**
      * 提交命令到 SDL 系统线程同步执行（对齐 ThreeRenderer._execBgfx）。
      * 闭包内只能包含对 SDL 的原始调用，禁止嵌套调用其它走 execSDL 的方法（会自我等待死锁）。
      */
+    @When[os != "WASI"]
     internal static func execSDL(cmd: () -> Unit): Unit {
         if (_sdlSThread.isNone()) {
             ensureStarted()
@@ -278,6 +302,36 @@ internal class SDLDispatcher {
         }
         _sdlMtx.unlock()
     }
+
+    /// WASI 适配：所有 SDL 调用都在宿主主线程，命令直接同步执行
+    @When[os == "WASI"]
+    internal static func execSDL(cmd: () -> Unit): Unit {
+        if (!_sdlReady) {
+            ensureStarted()
+        }
+        cmd()
+    }
+
+    /**
+     * WASI 适配：宿主每帧调用一次，把 SDL 事件队列（宿主 webwindow 桥）中的事件
+     * 拉取并按 windowID 投递到各窗口队列。非 WASI 平台由 SDL 系统线程自动泵送，无需调用。
+     */
+    @When[os == "WASI"]
+    internal static func pumpEvents(): Unit {
+        if (!_sdlReady) { return }
+        if (_wasiEvPtr.isNull()) {
+            _wasiEvPtr = unsafe { LibC.malloc<SDL_Event>() }
+            unsafe { _wasiEvPtr.write(SDL_Event()) }
+        }
+        while (SDL_PollEvent_cj(_wasiEvPtr)) {
+            _dispatch(_wasiEvPtr)
+            unsafe { _wasiEvPtr.write(SDL_Event()) }
+        }
+    }
+
+    /// 非 WASI 平台：事件由 SDL 系统线程持续泵送，宿主驱动接口为空操作
+    @When[os != "WASI"]
+    internal static func pumpEvents(): Unit {}
 
     /**
      * @param[zh-cn] windowID SDL 窗口 ID
@@ -302,6 +356,7 @@ internal class SDLDispatcher {
      *
      * 注销窗口：移除映射；末个窗口注销时停止分发器并 SDL_Quit。
      */
+    @When[os != "WASI"]
     internal static func unregister(windowID: UInt32): Unit {
         _registry.remove(windowID)
         let left = _refCount.fetchSub(1)
@@ -310,7 +365,19 @@ internal class SDLDispatcher {
         }
     }
 
+    /// WASI 适配：末个窗口注销时直接 SDL_Quit（无系统线程可停）
+    @When[os == "WASI"]
+    internal static func unregister(windowID: UInt32): Unit {
+        _registry.remove(windowID)
+        let left = _refCount.fetchSub(1)
+        if (left <= 1) {
+            _sdlReady = false
+            SDL_Quit_cj()
+        }
+    }
+
     /// 停止分发线程并 SDL_Quit
+    @When[os != "WASI"]
     private static func _stop(): Unit {
         _sdlMtx.lock()
         _sdlExit = true
@@ -321,6 +388,7 @@ internal class SDLDispatcher {
     }
 
     /// SDL 系统线程主循环：SDL_Init → 命令执行 + 事件泵 → SDL_Quit
+    @When[os != "WASI"]
     private static func _sdlLoop(): Unit {
         // 本线程即"初始化 video 子系统的线程"（SDL3 约束：PollEvent 只能在此线程调用）
         let initOk = SDL_Init_cj(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD)
@@ -449,7 +517,7 @@ internal class SDLDispatcher {
             let evt = unsafe { CPointer<SDL_TouchFingerEvent>(evPtr).read() }
             return DispatchEvent(`type`: t, windowID: windowID,
                                  f1: evt.x, f2: evt.y, f3: evt.dx, f4: evt.dy,
-                                 f5: evt.pressure)
+                                 f5: evt.pressure, fingerID: Int64(evt.fingerID))
         }
         return DispatchEvent(`type`: t, windowID: windowID)
     }
@@ -559,6 +627,10 @@ public open class WindowEngine <: IReleasable {
 
     // ===== 窗口泵线程（仓颉用户态线程，M:N 调度） =====
     private var _pumpThread: Option<Future<Unit>> = None
+    // ===== WASI 宿主驱动状态（浏览器主线程不可阻塞，由宿主 three_app_frame 逐帧调用 stepFrame） =====
+    private var _wasiActive: Bool = false
+    private var _wasiLastWidth: Int32 = 0
+    private var _wasiLastHeight: Int32 = 0
 
     // ===== Gui（ImGui）集成 =====
     /// 是否启用 Gui（由 useGui() 标记；start() 内创建；_windowLoop 内初始化/销毁）
@@ -981,9 +1053,33 @@ public open class WindowEngine <: IReleasable {
         // 4. 启动窗口泵线程（spawn 用户态线程；主线程须 wait() 保持存活，
         //    否则 main 退出会杀死未完成的 spawn 线程）
         this._exitRequested = false
-        this._pumpThread = Some(spawn { => this._windowLoop() })
+        this._startPump()
         this._initialized = true
         return true
+    }
+
+    /// 启动窗口泵线程（native：spawn 用户态线程）
+    @When[os != "WASI"]
+    private func _startPump(): Unit {
+        this._pumpThread = Some(spawn { => this._windowLoop() })
+    }
+
+    /**
+     * WASI 适配：浏览器主线程不可阻塞等待（memory.atomic.wait 在主线程会抛异常），
+     * 且 WebGL/SDL 桥只能在主线程调用，故不建泵线程：
+     * 启动时同步执行初始化（输入提供者 → onInit → Gui），后续帧由宿主每帧调用 stepFrame()。
+     */
+    @When[os == "WASI"]
+    private func _startPump(): Unit {
+        try {
+            this._initCore()
+        } catch (e: Exception) {
+            @LogError(["WindowEngine._startPump: 生命周期回调抛出异常: ${e.message}"])
+            this._snapshot.closeRequested = true
+        }
+        this._wasiLastWidth = this._width
+        this._wasiLastHeight = this._height
+        this._wasiActive = true
     }
 
     /**
@@ -996,8 +1092,141 @@ public open class WindowEngine <: IReleasable {
      * @note[en] Ways to close: user clicks the title bar X / Alt+F4, calling
      * requestClose() inside onFrame, or an external release() call.
      */
+    @When[os != "WASI"]
     public func wait(): Unit {
         if (let Some(t) <- this._pumpThread) { t.get() }
+    }
+
+    /// WASI 适配：无泵线程可等，立即返回（帧由宿主经 stepFrame() 驱动）
+    @When[os == "WASI"]
+    public func wait(): Unit {}
+
+    /**
+     * @brief[zh-cn] 宿主驱动单帧推进（WASI 宿主模型）：执行一帧完整循环并返回是否继续
+     * @param[zh-cn] deltaMs 本帧时间步长（毫秒，宿主提供；<=0 时取 1/60 秒）
+     * @explain[zh-cn] 浏览器/Node 宿主每帧调用（three_app_frame）。内部依次执行：
+     * 事件泵 → 快照 → 尺寸变化回调 → onFrame（读固定快照）→ Gui 渲染提交 → 重置；
+     * 检测到关闭请求（用户关闭 / requestClose() / release() / 回调异常）时
+     * 自动执行完整清理（onClose → 销毁窗口 → onDestroy）并返回 false。
+     * 非 WASI 平台由窗口泵线程自动驱动，本方法为空操作（恒返回 false）。
+     * @return[zh-cn] true=窗口仍存活继续推进；false=已关闭并完成清理
+     *
+     * @brief[en] Host-driven single-frame step (WASI host model): runs one full loop
+     * iteration and returns whether to continue
+     * @param[en] deltaMs Frame time step in milliseconds supplied by the host
+     * (falls back to 1/60 s when <= 0)
+     * @explain[en] Called once per frame by the browser/Node host (three_app_frame).
+     * On close request (user close / requestClose() / release() / callback exception)
+     * performs full teardown (onClose -> destroy window -> onDestroy) and returns false.
+     * On non-WASI platforms the pump thread drives the loop and this is a no-op.
+     * @return[en] true if the window is still alive; false if closed and torn down
+     */
+    @When[os == "WASI"]
+    public func stepFrame(deltaMs: Float64): Bool {
+        if (!this._wasiActive || this._exitRequested || this._snapshot.closeRequested) {
+            this._finishWasi()
+            return false
+        }
+        // ① 各 Provider 帧开始
+        for (p in this._providers) {
+            p.beginFrame()
+        }
+        // ② 宿主事件泵 → 本窗口队列 → 快照
+        SDLDispatcher.pumpEvents()
+        this._drainQueue()
+        // ②a 尺寸变化 → onResize
+        if (this._width != this._wasiLastWidth || this._height != this._wasiLastHeight) {
+            this._wasiLastWidth = this._width
+            this._wasiLastHeight = this._height
+            if (let Some(f) <- this._bindOnResize) { f(this._width, this._height) } else { this.onResize(this._width, this._height) }
+        }
+        if (this._snapshot.closeRequested || this._exitRequested) {
+            this._finishWasi()
+            return false
+        }
+        // ③ 帧时钟
+        let dt = if (deltaMs > 0.0) { deltaMs / 1000.0 } else { 1.0 / 60.0 }
+        this._frameDeltaTime = dt
+        this._elapsedTime += dt
+        // ③a Gui 新帧
+        if (let Some(ctx) <- this._gui) {
+            if (ctx.initialized) {
+                this._updatePixelRatio()
+                ctx.setPixelRatio(this._pixelRatio)
+                ctx.newFrame(dt, this._width, this._height)
+            }
+        }
+        // ③ 用户帧回调
+        var frameFailed = false
+        try {
+            AssetManager.pumpShared()
+            if (let Some(f) <- this._bindOnFrame) { f(dt) } else { this.onFrame(dt) }
+        } catch (e: Exception) {
+            frameFailed = true
+            @LogError(["WindowEngine.stepFrame: onFrame 抛出异常: ${e.message}; 请求关闭窗口"])
+        }
+        if (frameFailed) {
+            this.requestClose()
+            this._finishWasi()
+            return false
+        }
+        // ③b Gui 渲染提交
+        if (let Some(ctx) <- this._gui) {
+            if (ctx.initialized) {
+                if (let Some(execFn) <- this._execBgfx) {
+                    let vw = this._width
+                    let vh = this._height
+                    let gfxBackend = this._gfxBackend
+                    execFn({ =>
+                        ctx.render(vw, vh, gfxBackend)
+                    })
+                } else {
+                    @LogWarn(["Gui enabled but no renderer bound (call bindRenderer in onInit)"])
+                }
+            }
+        }
+        // ④ 循环末重置
+        this._snapshot.resetForNextFrame()
+        for (p in this._providers) {
+            p.endFrame()
+        }
+        // onFrame 内调用 requestClose() 时在本帧末完成收尾
+        if (this._snapshot.closeRequested || this._exitRequested) {
+            this._finishWasi()
+            return false
+        }
+        return true
+    }
+
+    /**
+     * @brief[zh-cn] 宿主驱动单帧推进（非 WASI：空操作）
+     * @param[zh-cn] deltaMs 本帧时间步长（毫秒，宿主提供；本平台忽略）
+     * @explain[zh-cn] 非 WASI 平台由窗口泵线程自动驱动，本方法恒返回 false；
+     * 与 WASI 变体保持同签名，便于调用方两端共用同一份宿主适配代码。
+     * @return[zh-cn] 恒返回 false
+     *
+     * @brief[en] Host-driven single-frame step (non-WASI: no-op)
+     * @param[en] deltaMs Frame time step in milliseconds supplied by the host (ignored here)
+     * @explain[en] On non-WASI platforms the window pump thread drives the loop and this method always
+     * returns false; it keeps the same signature as the WASI variant so callers can share one host adapter.
+     * @return[en] Always false
+     */
+    @When[os != "WASI"]
+    public func stepFrame(deltaMs: Float64): Bool {
+        return false
+    }
+
+    /// WASI 收尾：完成清理并标记不再活动（幂等）
+    @When[os == "WASI"]
+    private func _finishWasi(): Unit {
+        if (!this._wasiActive) { return }
+        this._wasiActive = false
+        this._initialized = false
+        try {
+            this._teardown()
+        } catch (e: Exception) {
+            @LogError(["WindowEngine._finishWasi: 清理异常: ${e.message}"])
+        }
     }
 
     /**
@@ -1022,12 +1251,23 @@ public open class WindowEngine <: IReleasable {
      * @explain[en] Requests exit and waits for the window pump thread to finish
      * (including onClose/onDestroy).
      */
+    @When[os != "WASI"]
     public open func release(): Bool {
         if (!this._initialized && this._pumpThread.isNone()) { return true }
         this._exitRequested = true
         this._snapshot.closeRequested = true
         this.wait()
         this._initialized = false
+        return true
+    }
+
+    /// WASI 适配：无泵线程可等，直接同步完成清理（onClose → 销毁窗口 → onDestroy）
+    @When[os == "WASI"]
+    public open func release(): Bool {
+        if (!this._wasiActive) { return true }
+        this._exitRequested = true
+        this._snapshot.closeRequested = true
+        this._finishWasi()
         return true
     }
 
@@ -1065,6 +1305,7 @@ public open class WindowEngine <: IReleasable {
     // 窗口泵线程（每窗口独立循环）
     // =========================================================================
 
+    @When[os != "WASI"]
     private func _windowLoop(): Unit {
         // onInit/onFrame 抛出的异常不能让本线程直接退出，否则窗口/SDL 资源全部泄漏；
         // 统一捕获后继续走下面的清理流程（与 onFrame 异常处理一致）
@@ -1074,6 +1315,11 @@ public open class WindowEngine <: IReleasable {
             @LogError(["WindowEngine._windowLoop: 生命周期回调抛出异常: ${e.message}"])
             this.requestClose()
         }
+        this._teardown()
+    }
+
+    /// 生命周期清理（native 泵线程退出 / WASI 宿主驱动关闭共用）
+    private func _teardown(): Unit {
         // 清理所有输入提供者
         for (p in this._providers) {
             p.release()
@@ -1097,7 +1343,8 @@ public open class WindowEngine <: IReleasable {
         if (let Some(f) <- this._bindOnDestroy) { f() } else { this.onDestroy() }
     }
 
-    private func _windowLoopCore(): Unit {
+    /// 生命周期初始化（native 泵线程 / WASI 宿主驱动共用）：输入提供者 → onInit → Gui
+    private func _initCore(): Unit {
         // 初始化所有输入提供者
         for (p in this._providers) {
             p.`init`()
@@ -1118,6 +1365,11 @@ public open class WindowEngine <: IReleasable {
                 }
             }
         }
+    }
+
+    @When[os != "WASI"]
+    private func _windowLoopCore(): Unit {
+        this._initCore()
         var lastTime = MonoTime.now()
         // 帧率节流的帧起点（循环末尾刷新，作为下一帧的基准）
         var lastFrameStart = MonoTime.now()
@@ -2266,12 +2518,19 @@ public open class WindowEngine <: IReleasable {
         let props = SDL_GetWindowProperties_cj(win)
         return this._propPointer(props, SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER)
     }
+    // WASI（浏览器 WebGL）：没有原生窗口句柄；bgfx 把 0 当 headless 模式会拒绝
+    // 非零 backbuffer 尺寸，而 WebGL 后端忽略 nwh，返回非零哨兵走正常渲染路径。
+    @When[os == "WASI"]
+    private func _getNativeHandle(win: SDL_Window): UIntNative {
+        return 1
+    }
     // 兜底：跨平台获取原生窗口句柄（通过 SDL 窗口属性）
     @When[
         os != "Windows" &&
         (os != "Linux" || (env != "android" && env != "ohos")) &&
         os != "macOS" &&
-        os != "iOS"
+        os != "iOS" &&
+        os != "WASI"
     ]
     private func _getNativeHandle(win: SDL_Window): UIntNative {
         let props = SDL_GetWindowProperties_cj(win)

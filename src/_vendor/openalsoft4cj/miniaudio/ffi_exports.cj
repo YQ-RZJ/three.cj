@@ -44,7 +44,7 @@ public func ma_decode_memory_cj(
     ppPCMFramesOut: CPointer<CPointer<Unit>>
 ): Int32 {
     unsafe {
-        ma_decode_memory(pData, dataSize, pConfig, pFrameCountOut, ppPCMFramesOut)
+        ma_decode_memory(pData, UIntNative(dataSize), pConfig, pFrameCountOut, ppPCMFramesOut)
     }
 }
 
@@ -129,7 +129,7 @@ public func ma_decoder_init_memory_cj(
     pDecoder: CPointer<Unit>
 ): Int32 {
     unsafe {
-        ma_decoder_init_memory(pData, dataSize, pConfig, pDecoder)
+        ma_decoder_init_memory(pData, UIntNative(dataSize), pConfig, pDecoder)
     }
 }
 
@@ -305,7 +305,7 @@ public func ma_decoder_get_data_format_cj(
     channelMapCap: UInt64
 ): Int32 {
     unsafe {
-        ma_decoder_get_data_format(pDecoder, pFormat, pChannels, pSampleRate, pChannelMap, channelMapCap)
+        ma_decoder_get_data_format(pDecoder, pFormat, pChannels, pSampleRate, pChannelMap, UIntNative(channelMapCap))
     }
 }
 

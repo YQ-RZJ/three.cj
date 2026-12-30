@@ -210,6 +210,21 @@ protected class BgfxMemory {
     }
 
     /**
+     * @brief[zh-cn] 写入单个 UInt32 值到指定偏移（用于 sampler 数组的 stage 值等）
+     * @param[zh-cn] index 元素索引
+     * value UInt32 值
+     *
+     * @brief[en] Writes a single UInt32 value at the given offset (used for sampler-array stage values)
+     * @param[en] index Element index
+     * value The UInt32 value
+     */
+    public func writeUInt32(index: Int64, value: UInt32): Unit {
+        unsafe {
+            CPointer<UInt32>(this.mem.read().data).write(index, value)
+        }
+    }
+
+    /**
      * @brief[zh-cn] 读取指定偏移的 Float32 值
      * @param[zh-cn] index 元素索引
      * @return[zh-cn] Float32

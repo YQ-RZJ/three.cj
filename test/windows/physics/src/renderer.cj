@@ -50,7 +50,7 @@ void main()
     float ambient = 0.25;
 
     // 冷色调网格
-    vec3 gridColor = v_color * (ambient + diff * 0.5);
+    vec3 gridColor = v_color.rgb * (ambient + diff * 0.5);
     gl_FragColor = vec4(gridColor, 1.0);
 }
 """

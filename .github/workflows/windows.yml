@@ -3,44 +3,62 @@ name: three-windows
 on:
   workflow_dispatch:
     inputs:
-      product-type:
-        description: "产物类型，留空=全量（动态+静态都编译）；可填 dynamic（仅动态）或 static（仅静态）"
+      release-tag:
+        description: "发布目标 tag（手动触发时填写，如 v1.4.0-cjcj；产物上传到该 GitHub Release；留空=不上传）"
         required: false
         default: ""
-      cangjie-url:
-        description: "仓颉 SDK（windows-x64 zip）下载链接，留空=使用默认 1.2.0 SDK"
+      product-type:
+        description: "产物类型：默认 static（本分支 cjcj 静态产物；wasm32-wasi 固定 static）"
         required: false
-        default: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-windows-x64-1.2.0.zip&objectKey=6ab1eafae4bd101f57762f5e"
+        default: "static"
+      cjcj-url:
+        description: "cjcj 原生工具链（windows-x64 zip）下载链接"
+        required: false
+        default: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-windows-x64.zip"
+      cjcj-wasm-url:
+        description: "cjcj-wasm 工具链（windows-x64 wasm zip）下载链接"
+        required: false
+        default: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-windows-x64-wasm.zip"
       native-libs-url-x86_64:
-        description: "cxx 静态库包（windows/x86_64 release static zip），留空=使用默认"
+        description: "cxx cjcj 静态库包（windows/x86_64 release static zip）"
         required: false
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-windows-x86_64-release-static.zip"
-      native-libs-url-arm64-v8a:
-        description: "cxx 静态库包（windows/arm64-v8a release static zip）"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-windows-x86_64-release-static.zip"
+      native-libs-wasm-url:
+        description: "cxx wasm 静态库包（native-libs-wasm-wasm32-wasi-release-static.zip）"
         required: false
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-windows-arm64-v8a-release-static.zip"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj-wasm/native-libs-wasm-wasm32-wasi-release-static.zip"
+      native-libs-host-url:
+        description: "cxx cjcj 宿主（windows/x86_64）静态库包：wasm 构建的宏包按宿主编译链接"
+        required: false
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-windows-x86_64-release-static.zip"
+      opt-level:
+        description: "wasm：透传 cjpm --opt-level（默认 0：绕过 cjc wasm 后端 -O2 崩溃）"
+        required: false
+        default: "0"
+      jobs:
+        description: "并行编译任务数"
+        required: false
+        default: "4"
       arches:
-        description: "架构，逗号分隔：x86_64（留空=x86_64；arm64-v8a 无官方 SDK，暂不可用）"
+        description: "架构，逗号分隔：x86_64,wasm32-wasi（留空=全部）"
         required: false
-        default: "x86_64"
+        default: ""
   push:
-    tags: ["v*"]
-  pull_request:
-    types: [closed]
-    branches: [main]
+    tags: ["v*-cjcj", "v*-cjcj-wasm"]
 
-# push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
+# push 触发时没有 workflow_dispatch inputs，默认值在这里兜底
 env:
-  CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-windows-x64-1.2.0.zip&objectKey=6ab1eafae4bd101f57762f5e"
-  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-windows-x86_64-release-static.zip"
-  NATIVE_LIBS_URL_ARM64_V8A: ""
+  CJCJ_URL: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-windows-x64.zip"
+  CJCJ_WASM_URL: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-windows-x64-wasm.zip"
+  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-windows-x86_64-release-static.zip"
+  NATIVE_LIBS_WASM_URL: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj-wasm/native-libs-wasm-wasm32-wasi-release-static.zip"
+  NATIVE_LIBS_HOST_URL: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-windows-x86_64-release-static.zip"
 
 permissions:
   contents: read
 
 jobs:
   config:
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     outputs:
       arches: ${{ steps.set.outputs.arches }}
@@ -48,15 +66,14 @@ jobs:
       - id: set
         run: |
           V="${{ inputs.arches }}"
-          if [ -z "$V" ]; then V="x86_64"; fi
+          if [ -z "$V" ]; then V="x86_64,wasm32-wasi"; fi
           echo "arches=[$(echo "$V" | awk -F',' '{for(i=1;i<=NF;i++){gsub(/ /,"",$i); printf "%s\"%s\"", (i>1?",":""), $i}}')]" >> "$GITHUB_OUTPUT"
 
   build:
     needs: config
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     name: ${{ matrix.arch }}
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     defaults:
       run:
         shell: bash
@@ -67,41 +84,106 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Resolve native libs URL
+      # cjcj 构建的 Windows 链接需要 libz.a（cjpm.toml windows 段 -lz，cjcj SDK 未自带），
+      # cjpm.exe 运行还需要 libwinpthread-1.dll（cjcj SDK 未自带）——均由 MSYS2 包提供
+      - name: Install MSYS2 zlib (libz.a + libwinpthread-1.dll)
+        uses: msys2/setup-msys2@v2
+        with:
+          update: false
+          msystem: MINGW64
+          install: >-
+            mingw-w64-x86_64-zlib
+            mingw-w64-x86_64-libwinpthread
+
+      # 在 MSYS2 shell 内用 /mingw64 前缀定位库文件，避免依赖安装路径
+      - name: Stage libz.a + libwinpthread-1.dll
+        shell: msys2 {0}
         run: |
-          case "${{ matrix.arch }}" in
-            x86_64)    URL="${{ inputs.native-libs-url-x86_64 || env.NATIVE_LIBS_URL_X86_64 }}" ;;
-            arm64-v8a) URL="${{ inputs.native-libs-url-arm64-v8a || env.NATIVE_LIBS_URL_ARM64_V8A }}" ;;
-          esac
+          set -e
+          RT="$(cygpath -u "$RUNNER_TEMP")"
+          mkdir -p "$RT/zlib" "$RT/winpthread"
+          cp /mingw64/lib/libz.a "$RT/zlib/libz.a"
+          cp /mingw64/bin/libwinpthread-1.dll "$RT/winpthread/libwinpthread-1.dll"
+          {
+            echo "ZDIR=$(cygpath -w "$RT/zlib")"
+            echo "WPDIR=$(cygpath -w "$RT/winpthread")"
+          } >> "$(cygpath -u "$GITHUB_ENV")"
+          ls -l "$RT/zlib/libz.a" "$RT/winpthread/libwinpthread-1.dll"
+
+      # ---- 原生（x86_64）SDK ----
+      - name: Install cjcj SDK
+        if: matrix.arch != 'wasm32-wasi'
+        shell: pwsh
+        run: |
+          $url = "${{ inputs.cjcj-url || env.CJCJ_URL }}"
+          Invoke-WebRequest -Uri $url -OutFile cjcj-sdk.zip
+          Expand-Archive cjcj-sdk.zip -DestinationPath C:\cjcj-sdk -Force
+          $cjc = Get-ChildItem C:\cjcj-sdk -Recurse -Filter "cjc.exe" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Directory.Name -eq "bin" } | Select-Object -First 1
+          if (-not $cjc) { Write-Error "未在 cjcj SDK 包中找到 bin/cjc.exe"; exit 1 }
+          $cjcHome = $cjc.Directory.Parent.FullName
+          "CANGJIE_HOME=$cjcHome" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "cjcj SDK: $cjcHome"
+
+      # ---- wasm32-wasi：cjcj-wasm SDK ----
+      - name: Install cjcj-wasm SDK
+        if: matrix.arch == 'wasm32-wasi'
+        shell: pwsh
+        run: |
+          $url = "${{ inputs.cjcj-wasm-url || env.CJCJ_WASM_URL }}"
+          Invoke-WebRequest -Uri $url -OutFile cjcj-wasm-sdk.zip
+          Expand-Archive cjcj-wasm-sdk.zip -DestinationPath C:\cjcj-wasm-sdk -Force
+          $sysroot = Get-ChildItem C:\cjcj-wasm-sdk -Recurse -Directory -Filter "wasi-sysroot" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Parent.Name -eq "third_party" } | Select-Object -First 1
+          if (-not $sysroot) { Write-Error "未在 cjcj-wasm 包中找到 third_party/wasi-sysroot"; exit 1 }
+          $cjcHome = $sysroot.Parent.Parent.FullName
+          "CANGJIE_HOME=$cjcHome" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "cjcj-wasm SDK: $cjcHome"
+
+      - name: Resolve native libs URL
+        if: matrix.arch != 'wasm32-wasi'
+        run: |
+          URL="${{ inputs.native-libs-url-x86_64 || env.NATIVE_LIBS_URL_X86_64 }}"
           if [ -z "$URL" ]; then echo "[ERROR] 架构 ${{ matrix.arch }} 未提供 native-libs-url"; exit 1; fi
           echo "NATIVE_URL=$URL" >> "$GITHUB_ENV"
-          # 宏包在宿主（windows x64）平台编译链接，需要宿主平台静态库
-          echo "HOST_URL=${{ inputs.native-libs-url-x86_64 || env.NATIVE_LIBS_URL_X86_64 }}" >> "$GITHUB_ENV"
 
-      - name: Install Cangjie SDK
+      - name: Resolve wasm libs URLs
+        if: matrix.arch == 'wasm32-wasi'
         run: |
-          # Windows 自带 tar.exe（bsdtar）可直接解 zip，runner 上无 unzip；
-          # Git Bash 的 tar 是 GNU tar（不能解 zip，且把 D: 当远程主机），
-          # 必须显式调用 System32 的 bsdtar，参数保持 Windows 风格路径
-          curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/cangjie-sdk.zip" "${{ inputs.cangjie-url || env.CANGJIE_URL }}"
-          mkdir -p /c/cangjie-sdk
-          /c/Windows/System32/tar.exe -xf "$RUNNER_TEMP/cangjie-sdk.zip" -C "C:/cangjie-sdk"
-          CJ_DIR=$(dirname "$(find /c/cangjie-sdk -maxdepth 3 -name envsetup.sh | head -1)")
-          test -n "$CJ_DIR" || { echo "[ERROR] 未找到 envsetup.sh"; exit 1; }
-          echo "CANGJIE_HOME=$CJ_DIR" >> "$GITHUB_ENV"
-          echo "$CJ_DIR/bin" >> "$GITHUB_PATH"
+          WURL="${{ inputs.native-libs-wasm-url || env.NATIVE_LIBS_WASM_URL }}"
+          HURL="${{ inputs.native-libs-host-url || env.NATIVE_LIBS_HOST_URL }}"
+          if [ -z "$WURL" ] || [ -z "$HURL" ]; then
+            echo "[ERROR] 未提供 native-libs-wasm-url / native-libs-host-url"; exit 1
+          fi
+          echo "NATIVE_WASM_URL=$WURL" >> "$GITHUB_ENV"
+          echo "NATIVE_HOST_URL=$HURL" >> "$GITHUB_ENV"
 
-      - name: Build three
+      - name: Build three (cjcj)
+        if: matrix.arch != 'wasm32-wasi'
         run: |
-          source "$CANGJIE_HOME/envsetup.sh"
-          cjc -v
           python .github/scripts/build_three.py \
-            --product-type "${{ inputs.product-type }}" \
+            --product-type "${{ inputs.product-type || 'static' }}" \
             --platform windows --arch ${{ matrix.arch }} \
             --native-url "$NATIVE_URL" \
-            --host-url "$HOST_URL" --host-tag WIN_X64
+            --extra-lib-dir "$ZDIR" \
+            --winpthread-dir "$WPDIR" \
+            --jobs "${{ inputs.jobs || '4' }}"
+
+      - name: Build three (wasm32-wasi)
+        if: matrix.arch == 'wasm32-wasi'
+        run: |
+          python .github/scripts/build_three.py \
+            --product-type static \
+            --platform wasm --arch wasm32-wasi \
+            --native-url "$NATIVE_WASM_URL" \
+            --host-url "$NATIVE_HOST_URL" --host-tag WIN_X64 \
+            --extra-lib-dir "$ZDIR" \
+            --winpthread-dir "$WPDIR" \
+            --opt-level "${{ inputs.opt-level || '0' }}" \
+            --jobs "${{ inputs.jobs || '4' }}"
 
       - name: Upload shared zip
+        if: matrix.arch != 'wasm32-wasi'
         uses: actions/upload-artifact@v4
         with:
           name: three-windows-${{ matrix.arch }}-shared
@@ -110,6 +192,7 @@ jobs:
           retention-days: 30
 
       - name: Upload static zip
+        if: matrix.arch != 'wasm32-wasi'
         uses: actions/upload-artifact@v4
         with:
           name: three-windows-${{ matrix.arch }}-static
@@ -117,9 +200,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+      - name: Upload wasm static zip
+        if: matrix.arch == 'wasm32-wasi'
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-wasm-wasm32-wasi-static
+          path: dist/*-static.zip
+          if-no-files-found: error
+          retention-days: 30
+
   release:
     needs: build
-    if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+    if: (github.event_name == 'push' && startsWith(github.ref_name, 'v')) || inputs.release-tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -130,11 +222,11 @@ jobs:
           merge-multiple: true
           path: release-assets
 
-      - name: Publish release (直接上传各静态/动态库 zip，不再套总包)
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: three.cj ${{ github.ref_name }}
+          tag_name: ${{ inputs.release-tag || github.ref_name }}
+          name: three.cj ${{ inputs.release-tag || github.ref_name }}
           files: release-assets/*.zip
           generate_release_notes: true
           fail_on_unmatched_files: true

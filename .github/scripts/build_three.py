@@ -1,21 +1,30 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-build_three.py — three.cj CI 统一构建脚本（GitHub Actions 用）
+build_three.py — three.cj cjcj 分支 CI 构建脚本（cjcj 原生 / cjcj-wasm）
 
-流程（对齐消费侧 README 的本地构建步骤）：
-  1. 下载 cxx 侧（three.cj-cxx）已打包好的静态库压缩包，解出
-     <os>/<arch>/release/static 下的 .a/.lib 平铺进 three.cj/libs/；
-  2. 设置 cjpm.toml link-option 引用的环境变量：
-       EXTEND_LIBS_PATH_<TAG>=<repo>/libs    EXTEND_LINK_OPTION_<TAG>=""
-  3. 第一次 `cjpm build --target <triple>`（预期链接失败，忽略错误——
-     但编译会产出依赖包归档 target/release/<pkg>/*.a）；
-  4. 运行 scripts/gen_exclude_rsp.py 刷新 exclude.rsp / symbols_elf.map，
-     解决导出符号冲突；
-  5. 再次 `cjpm build --target <triple>`（最多重试 MAX_BUILD_RETRY 次）；
-  6. 收集 target/release/three 全部产物打包为 dist/three-<os>-<arch>.zip。
+本分支只面向 cjcj 工具链（cjcj 自举编译器 SDK / cjcj-wasm SDK），产物为静态库包：
+  * 原生平台：libs-cjcj/ 放 cxx cjcj 分支静态库；交叉编译时宿主宏包静态库放 libs-host/；
+  * wasm（cjcj-wasm）：libs-wasm/ 放 cxx wasm 静态库（含 std.net.cjo），
+    宿主宏包静态库放 libs-host/；
+  * cjcj 构建环境：过滤 PATH 中旧仓颉/msys2/mingw 条目、注入 libwinpthread-1.dll、
+    cjHeapSize，Windows 链接追加 SDK mingw lib 与 libz.a 目录（cjpm.toml 含 -lz），
+    Linux 链接追加 gcc 库目录（libstdc++.a/libgcc_eh.a）。
 
-用法（在已 source 仓颉 SDK envsetup.sh 的环境中）：
+流程：
+  1. 下载 cxx 静态库包，把 <os>/<arch>/release/static 下的 .a/.lib（wasm 含 .cjo）
+     平铺进 libs-cjcj/ 或 libs-wasm/；
+  2. 设置 cjpm.toml link-option 引用的环境变量（EXTEND_LIBS_PATH_<TAG> 等）；
+  3. `cjpm clean` 清掉历史 target，避免跨架构/跨配置旧产物混入；
+  4. 需要符号控制文件的平台（windows/linux/ohos/android）：写占位 exclude.rsp /
+     symbols_elf.map → 第一次 `cjpm build`（产出依赖包归档）→
+     scripts/gen_exclude_rsp.py 刷新 → `cjpm clean` → `cjpm update`；
+  5. 正式 `cjpm build --target <triple> -j N`（最多重试 MAX_BUILD_RETRY 次；
+     wasm 透传 --opt-level，默认 0）；
+  6. 打包 dist/three-<os>-<arch>-static.zip（模块目录 + three-deps.a + MANIFEST.txt；
+     wasm 另附 std.net.cjo）。
+
+用法（CANGJIE_HOME 指向 cjcj / cjcj-wasm SDK 根目录）：
     python3 build_three.py --platform linux --arch x86_64 \
         --native-url https://.../native-libs-linux-x86_64-release-static.tar.gz
 """
@@ -67,10 +76,31 @@ PLATFORMS = {
         "arm64-v8a": ("aarch64-linux-android", "ANDROID_ARM64"),
         # x86_64 不支持：SDK 无 linux_android_x86_64_cjnative 模块
     }),
+    "wasm": ("wasm", {
+        "wasm32-wasi": ("wasm32-unknown-wasi", "WASM"),
+    }),
+}
+
+# 宿主（宏包编译链接）环境变量 TAG -> (cxx 包内 os 目录, arch)
+HOST_TAG_TO_OS_ARCH = {
+    "WIN_X64": ("windows", "x86_64"),
+    "WIN_ARM64": ("windows", "arm64-v8a"),
+    "LINUX_X64": ("linux", "x86_64"),
+    "LINUX_ARM64": ("linux", "arm64-v8a"),
+    "MACOS_X64": ("macos", "x86_64"),
+    "MACOS_ARM64": ("macos", "arm64-v8a"),
 }
 
 LIB_EXTS = (".a", ".lib")
 MAX_BUILD_RETRY = 2  # 第 3 步后的正式编译允许的最大重试次数
+
+# cjcj 构建环境
+PATH_BLOCKLIST = ("cangjie", ".cjpm", "msys64", "mingw")
+COMPILER_HEAP = {"wasm": "8GB"}
+DEFAULT_HEAP = "4GB"
+DEFAULT_JOBS = 4
+# link-option 引用 exclude.rsp / symbols_elf.map 的平台（需先生成再正式编译）
+RSP_PLATFORMS = ("windows", "linux", "ohos", "android")
 
 
 def log(msg):
@@ -94,16 +124,17 @@ def extract(archive, dest):
 
 
 def install_native_libs(url, os_dir, arch, libs_dir, dynamic_sdl3=False):
-    """下载 cxx 产物包，把 release/static 的静态库平铺进 libs/。
+    """下载 cxx 产物包，把 release/static 的静态库平铺进 libs_dir。
 
-    dynamic_sdl3（ohos 特例）：SDL3 链接动态库版本——跳过 libSDL3.a
-    （防止 -lSDL3 命中静态版），并复制包内的 libSDL3.so 进 libs/。
+    wasm 产物包内还带 std.net.cjo（cjcj-wasm 的 wasm32-wasi 目标缺 std.net），
+    一并平铺。dynamic_sdl3（ohos 特例）：SDL3 链接动态库版本——跳过 libSDL3.a
+    （防止 -lSDL3 命中静态版），并复制包内的 libSDL3.so 进 libs_dir。
     """
     if not url:
         sys.exit("error: --native-url 未提供（workflow 输入 native-libs-url-* 为空）")
     os.makedirs(libs_dir, exist_ok=True)
     for f in os.listdir(libs_dir):
-        if f.lower().endswith(LIB_EXTS) or f == "libSDL3.so":
+        if f.lower().endswith(LIB_EXTS) or f == "libSDL3.so" or f.endswith(".cjo"):
             os.remove(os.path.join(libs_dir, f))
 
     tmp = tempfile.mkdtemp(prefix="native-libs-")
@@ -134,6 +165,9 @@ def install_native_libs(url, os_dir, arch, libs_dir, dynamic_sdl3=False):
                 if fn.lower().endswith(LIB_EXTS):
                     shutil.copy2(os.path.join(root, fn), os.path.join(libs_dir, fn))
                     n += 1
+                elif fn.endswith(".cjo"):
+                    shutil.copy2(os.path.join(root, fn), os.path.join(libs_dir, fn))
+                    log("已复制接口文件 %s -> %s" % (fn, libs_dir))
         log("已安装 %d 个静态库 -> %s" % (n, libs_dir))
         if n == 0:
             sys.exit("error: 静态库包解压后为空: %s" % url)
@@ -158,6 +192,113 @@ def write_placeholder_link_files(libs_dir):
     if not os.path.exists(rsp_path):
         with open(rsp_path, "w", encoding="ascii", newline="\n") as f:
             f.write("")
+
+
+def sdk_home():
+    """cjcj / cjcj-wasm SDK 根目录（CANGJIE_HOME）。"""
+    home = os.environ.get("CANGJIE_HOME", "")
+    if not home or not os.path.isdir(home):
+        sys.exit("error: CANGJIE_HOME 未设置或不存在（应为 cjcj / cjcj-wasm SDK 根目录）: %r"
+                 % home)
+    return os.path.abspath(home)
+
+
+def _sdk_prepend_dirs(sdk):
+    """cjcj SDK 内需要前置进 PATH 的目录（只返回实际存在的）。"""
+    dirs = []
+    for base in (os.path.join(sdk, "runtime", "lib"), os.path.join(sdk, "lib")):
+        if os.path.isdir(base):
+            for name in sorted(os.listdir(base)):
+                d = os.path.join(base, name)
+                if os.path.isdir(d):
+                    dirs.append(d)
+    for segs in (("bin",), ("tools", "bin"), ("tools", "lib"),
+                 ("third_party", "llvm", "bin"), ("third_party", "python")):
+        dirs.append(os.path.join(sdk, *segs))
+    return [d for d in dirs if os.path.isdir(d)]
+
+
+def gcc_lib_dir():
+    """Linux：gcc 的 C++ 运行库目录（libstdc++.a / libgcc_eh.a 所在）。"""
+    if not sys.platform.startswith("linux"):
+        return ""
+    for cc in ("cc", "gcc"):
+        if not shutil.which(cc):
+            continue
+        out = subprocess.run([cc, "-print-file-name=libstdc++.a"],
+                             capture_output=True, text=True).stdout.strip()
+        if out.endswith("libstdc++.a") and os.path.isfile(out):
+            return os.path.dirname(out)
+    return ""
+
+
+def host_std_module_dir(sdk):
+    """cjcj SDK 中宿主平台 std 模块目录（含 std.deriving / std.ast 等宏包）。
+
+    CANGJIE_PATH 一旦设置就替代 SDK 默认模块搜索路径；wasm 构建需要把
+    std.net.cjo 所在目录加入 CANGJIE_PATH，同时必须保留宿主 std 目录，
+    否则宿主侧宏包（如 three.utils.log）会报找不到 std.deriving / std.ast。
+    """
+    mods = os.path.join(sdk, "modules")
+    if not os.path.isdir(mods):
+        return None
+    if os.name == "nt":
+        prefixes = ("windows_",)
+    elif sys.platform == "darwin":
+        prefixes = ("darwin_",)
+    elif sys.platform.startswith("linux"):
+        prefixes = ("linux_",)
+    else:
+        return None
+    for name in sorted(os.listdir(mods)):
+        if name.startswith(prefixes) and os.path.isdir(os.path.join(mods, name, "std")):
+            return os.path.join(mods, name, "std")
+    return None
+
+
+def link_option_for(tag, sdk, extra_lib_dirs=()):
+    """各平台 EXTEND_LINK_OPTION_<TAG> 的取值（cjpm.toml 以 ${...} 展开）。
+
+    windows：SDK mingw lib（libc++/libunwind）+ 附加库目录（libz.a，cjpm.toml 含 -lz）；
+    linux  ：gcc 库目录（-l:libstdc++.a / -l:libgcc_eh.a）；
+    其余（macos/ohos/ios/android/wasm）：空。
+    """
+    if tag.startswith("WIN"):
+        dirs = [os.path.join(sdk, "third_party", "mingw", "lib")]
+        dirs += [os.path.abspath(d) for d in extra_lib_dirs if d]
+        return " ".join("-L" + d for d in dirs if os.path.isdir(d))
+    if tag.startswith("LINUX"):
+        d = gcc_lib_dir()
+        return ("-L" + d) if d else ""
+    return ""
+
+
+def cjcj_env(platform, extra_lib_dirs=(), winpthread_dir=None):
+    """构造 cjcj 构建环境：干净 PATH + CANGJIE_HOME + cjHeapSize。"""
+    sdk = sdk_home()
+    env = dict(os.environ)
+    raw_path = env.get("PATH") or env.get("Path") or ""
+    parts = [p for p in raw_path.split(os.pathsep)
+             if p and not any(b in p.lower() for b in PATH_BLOCKLIST)]
+    prepend = []
+    if winpthread_dir:
+        prepend.append(os.path.abspath(winpthread_dir))
+    prepend += _sdk_prepend_dirs(sdk)
+    user_home = env.get("USERPROFILE") or env.get("HOME") or ""
+    if user_home:
+        parts.append(os.path.join(user_home, ".cjpm", "bin"))
+    env["PATH"] = os.pathsep.join(prepend + parts)
+    env.pop("Path", None)
+    env["CANGJIE_HOME"] = sdk
+    env.setdefault("cjHeapSize", COMPILER_HEAP.get(platform, DEFAULT_HEAP))
+    if sys.platform.startswith("linux"):
+        # Linux 下 cjc/cjpm 依赖 SDK 内动态库，经 LD_LIBRARY_PATH 暴露
+        old = env.get("LD_LIBRARY_PATH", "")
+        lib_dirs = [d for d in (os.path.join(sdk, "bin"),
+                                os.path.join(sdk, "tools", "lib"))
+                    if os.path.isdir(d)]
+        env["LD_LIBRARY_PATH"] = os.pathsep.join(lib_dirs + ([old] if old else []))
+    return env
 
 
 def find_nm():
@@ -299,7 +440,8 @@ def set_output_type(original_text, ptype):
     return pattern.sub('output-type = "%s"' % ptype, original_text, count=1)
 
 
-def merge_static_products(env, toolchain_found=None, toolchain_missing=None):
+def merge_static_products(env, toolchain_found=None, toolchain_missing=None,
+                          libs_dir=None):
     """方案二 v2：three-deps.a 仅合并下载压缩包解出的依赖 .a（libs/*.a）。
 
     - 仓颉模块归档（target/release/<pkg>/*.a，如 libthree.core.math.a、
@@ -310,9 +452,10 @@ def merge_static_products(env, toolchain_found=None, toolchain_missing=None):
     - 统一用 llvm-ar MRI 脚本（ADDLIB 逐个加入，同名成员全保留，
       规避 ar rcs 追加覆盖；Mac/iOS 也不用 libtool 以免重名随机取舍）；
     - 校验：合并后成员数 == 各输入成员数之和。
+    libs_dir 默认 <root>/libs（cjcj 分支传 libs-cjcj / libs-wasm）。
     返回 (three-deps.a 路径, MANIFEST 文本)。
     """
-    libs_dir = os.path.join(ROOT, "libs")
+    libs_dir = libs_dir or os.path.join(ROOT, "libs")
     merge_inputs = []   # (路径, 成员数)
     if os.path.isdir(libs_dir):
         for fn in sorted(os.listdir(libs_dir)):
@@ -457,7 +600,22 @@ def collect_static_modules(triple):
             for mod, files in modules.items()}
 
 
+def resolve_cmd(cmd, env):
+    """在传入 env 的 PATH 中解析可执行文件。
+
+    Windows 上 CreateProcess 只在父进程 PATH 中查找可执行文件，不读取
+    subprocess 传入的 env PATH（cjcj SDK 未加入 GITHUB_PATH 时会找不到 cjpm）。
+    """
+    if not cmd or os.path.dirname(cmd[0]):
+        return cmd
+    found = shutil.which(cmd[0], path=env.get("PATH") or env.get("Path"))
+    if found:
+        return [found] + cmd[1:]
+    return cmd
+
+
 def run(cmd, env, ignore=False):
+    cmd = resolve_cmd(cmd, env)
     log("$ " + " ".join(cmd))
     proc = subprocess.run(cmd, env=env, cwd=ROOT)
     if proc.returncode != 0 and not ignore:
@@ -466,10 +624,10 @@ def run(cmd, env, ignore=False):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="three.cj CI 构建编排")
+    ap = argparse.ArgumentParser(description="three.cj cjcj 分支构建编排（cjcj 原生 / cjcj-wasm）")
     ap.add_argument("--platform", required=True, choices=sorted(PLATFORMS))
     ap.add_argument("--arch", required=True,
-                    choices=["x86_64", "arm64-v8a",
+                    choices=["x86_64", "arm64-v8a", "wasm32-wasi",
                              "simulator-arm64", "simulator-x86_64"])
     ap.add_argument("--native-url", required=True,
                     help="cxx 侧静态库包下载地址（native-libs-<os>-<arch>-release-static）")
@@ -482,22 +640,60 @@ def main():
                     help="ohos 特例：SDL3 动态库来源的下载链接——native-libs "
                          "release shared 库包（tar.gz/zip，从中提取 libSDL3.so）；"
                          "也兼容直接的 .so 文件链接")
-    ap.add_argument("--product-type", default="",
+    ap.add_argument("--product-type", default="static",
                     choices=["", "dynamic", "static", "both"],
-                    help="产物类型：dynamic=动态库（现状）；static=静态库"
-                         "（主包 output-type 切 static，依赖 .a 合并为 "
-                         "three-deps.a）；留空或 both=两种都编译")
+                    help="产物类型：本分支默认 static（cjpm.toml output-type=static）；"
+                         "wasm 固定 static；留空=static；both=两种都编译")
+    ap.add_argument("--jobs", type=int, default=DEFAULT_JOBS,
+                    help="并行编译任务数（cjpm -j，默认 %d）" % DEFAULT_JOBS)
+    ap.add_argument("--opt-level", default="0",
+                    help="wasm：透传 cjpm --opt-level（默认 0，绕过 cjc wasm 后端 -O2 崩溃）")
+    ap.add_argument("--extra-lib-dir", action="append", default=[],
+                    help="Windows 链接附加 -L 目录（提供 SDK 未自带的 libz.a 等，可重复）")
+    ap.add_argument("--winpthread-dir", default=None,
+                    help="Windows：含 libwinpthread-1.dll 的目录（cjpm.exe 运行依赖）")
     args = ap.parse_args()
 
     os_dir, arch_map = PLATFORMS[args.platform]
     if args.arch not in arch_map:
         sys.exit("error: 平台 %s 不支持架构 %s" % (args.platform, args.arch))
     triple, tag = arch_map[args.arch]
-    libs_dir = os.path.join(ROOT, "libs")
-    env = dict(os.environ)
+    libs_dir = os.path.join(
+        ROOT, "libs-wasm" if args.platform == "wasm" else "libs-cjcj")
+    env = cjcj_env(args.platform, args.extra_lib_dir, args.winpthread_dir)
+    sdk = env["CANGJIE_HOME"]
     env["EXTEND_LIBS_PATH_" + tag] = libs_dir
-    env["EXTEND_LINK_OPTION_" + tag] = ""
+    env["EXTEND_LINK_OPTION_" + tag] = link_option_for(tag, sdk, args.extra_lib_dir)
+    log("CANGJIE_HOME=%s" % sdk)
     log("EXTEND_LIBS_PATH_%s=%s" % (tag, libs_dir))
+    if env["EXTEND_LINK_OPTION_" + tag]:
+        log("EXTEND_LINK_OPTION_%s=%s" % (tag, env["EXTEND_LINK_OPTION_" + tag]))
+    if args.platform == "wasm":
+        # cjcj-wasm 的 wasm32-wasi 缺 std.net：libs-wasm/std.net.cjo 供 import 解析；
+        # 同时保留宿主 std 目录（std.deriving / std.ast 等宏包）
+        cangjie_path = [libs_dir]
+        host_std = host_std_module_dir(sdk)
+        if host_std:
+            cangjie_path.append(host_std)
+        if env.get("CANGJIE_PATH"):
+            cangjie_path.append(env["CANGJIE_PATH"])
+        env["CANGJIE_PATH"] = os.pathsep.join(cangjie_path)
+        env.setdefault("EXTEND_LINK_OPTION_WASM", "")
+        log("CANGJIE_PATH=%s" % env["CANGJIE_PATH"])
+
+    if args.platform in ("macos", "ios") and not env.get("SDKROOT"):
+        # cjc 通过 SDKROOT 环境变量确定 -syslibroot；未设置时传空串，
+        # 链接器（Xcode ld）找不到 libc++ 与系统框架。ios 的宏包也在
+        # macOS 宿主上链接，同样需要 macOS SDK。
+        try:
+            sdkroot = subprocess.check_output(
+                ["xcrun", "--show-sdk-path"], text=True).strip()
+        except Exception as e:
+            sdkroot = ""
+            log("WARN: 获取 SDKROOT 失败: %s" % e)
+        if sdkroot:
+            env["SDKROOT"] = sdkroot
+            log("SDKROOT=%s" % sdkroot)
 
     # 1. 安装 cxx 静态库（ohos：SDL3 走动态库版本）
     # ios 变体→cxx 包内目录名映射（cxx 侧 dist 命名）：
@@ -551,29 +747,29 @@ def main():
                 sys.exit("error: --host-tag 需与 --host-url 同时提供")
             host_libs_dir = os.path.join(ROOT, "libs-host")
             env["EXTEND_LIBS_PATH_" + args.host_tag] = host_libs_dir
-            env["EXTEND_LINK_OPTION_" + args.host_tag] = ""
+            env["EXTEND_LINK_OPTION_" + args.host_tag] = link_option_for(
+                args.host_tag, sdk, args.extra_lib_dir)
             log("EXTEND_LIBS_PATH_%s=%s（宏包宿主链接）" % (args.host_tag, host_libs_dir))
-            # 宿主平台：取宏包所需的 darwin/linux/windows 静态库；
-            # 宏包只链接不运行，平台产物目录名按 host 推断（ios 宿主=macos）
-            host_os = {"ios": "macos"}.get(args.platform, os_dir)
-            install_native_libs(args.host_url, host_os,
-                                {"ios": "arm64-v8a"}.get(args.arch, args.arch),
-                                host_libs_dir)
+            if env["EXTEND_LINK_OPTION_" + args.host_tag]:
+                log("EXTEND_LINK_OPTION_%s=%s"
+                    % (args.host_tag, env["EXTEND_LINK_OPTION_" + args.host_tag]))
+            # 宿主平台：取宏包所需的 windows/linux/macos 静态库（按 host tag 推断）
+            host_os, host_arch = HOST_TAG_TO_OS_ARCH.get(args.host_tag, (None, None))
+            if not host_os:
+                host_os = {"ios": "macos"}.get(args.platform, os_dir)
+                host_arch = {"ios": "arm64-v8a"}.get(args.arch, args.arch)
+            install_native_libs(args.host_url, host_os, host_arch, host_libs_dir)
             host_installed = True
 
-    # 2. 刷新依赖，确保本地依赖归档与 cjpm.toml 一致
+    # 2. 清理历史 target（避免跨架构/跨配置旧产物混入），刷新依赖
+    run(["cjpm", "clean"], env, ignore=True)
     log("cjpm update ...")
     run(["cjpm", "update"], env, ignore=False)
 
-    # 2b. 首次编译前写占位 version-script/rsp：交叉编译时首次链接若因
-    #     map 缺失立刻中断，依赖包归档编不完整，gen_exclude_rsp 只能
-    #     扫到极少数包（ohos 实测 map 仅 0.0KB、只含 fastjson）
-    write_placeholder_link_files(libs_dir)
-    if host_installed:
-        write_placeholder_link_files(os.path.join(ROOT, "libs-host"))
-
-    # 3-6. 按产物类型循环编译与收集（留空=全量，两种都编译）
-    ptype_input = args.product_type or "both"
+    # 3-6. 按产物类型循环编译与收集（本分支默认 static；wasm 固定 static）
+    ptype_input = args.product_type or "static"
+    if args.platform == "wasm" and ptype_input != "static":
+        sys.exit("error: wasm 仅支持 static 产物（--product-type=%s）" % ptype_input)
     types = ["dynamic", "static"] if ptype_input == "both" \
         else [ptype_input]
     toml_path = os.path.join(ROOT, "cjpm.toml")
@@ -586,8 +782,9 @@ def main():
                      os.path.join(ROOT, "target", "release", "three")]
     dist_dir = os.path.join(ROOT, "dist")
     os.makedirs(dist_dir, exist_ok=True)
-    build_cmd = ["cjpm", "build", "--target", triple]
-    first_overall = True
+    build_cmd = ["cjpm", "build", "--target", triple, "-j", str(args.jobs)]
+    if args.platform == "wasm" and args.opt_level:
+        build_cmd += ["--opt-level", str(args.opt_level)]
 
     for ptype in types:
         # 3a. 强制切换 cjpm.toml 主包 output-type（不依赖 toml 当前值：
@@ -604,30 +801,38 @@ def main():
                 shutil.rmtree(target_dir)
             log("已清空 target/（静态构建从零开始）")
 
-        # 3b. 第一次编译：产出依赖包归档，链接失败属预期，忽略；
-        #     仅整体第一次编译带 -V（回显 cjc 命令行，便于诊断工具链问题）
-        log("第一次编译（允许失败，仅产出依赖归档%s）..."
-            % ("，-V 回显命令行" if first_overall else ""))
-        run(build_cmd + (["-V"] if first_overall else []), env, ignore=True)
-
-        # 4. 刷新 exclude.rsp / symbols_elf.map（目标平台 libs/）
-        run([sys.executable, os.path.join(HERE, "..", "..", "scripts", "gen_exclude_rsp.py"),
-             "--nm", find_nm()], env, ignore=True)
-
-        # 4b. 宿主库目录单独生成一份（宏包链接时 --version-script 指向 libs-host/）
+        # 3b. 写占位 rsp/map（下载包不含符号控制文件；占位让首次链接跑过
+        #     宏插件，把依赖包归档都产出，gen_exclude_rsp 才能扫全）
+        write_placeholder_link_files(libs_dir)
         if host_installed:
-            run([sys.executable, os.path.join(HERE, "..", "..", "scripts", "gen_exclude_rsp.py"),
+            write_placeholder_link_files(os.path.join(ROOT, "libs-host"))
+
+        # 4. 需要符号控制文件的平台：第一次编译产出依赖归档 →
+        #    gen_exclude_rsp 刷新 exclude.rsp / symbols_elf.map →
+        #    clean + update 后正式编译（残留产物会让 lld 报 symbol was replaced）
+        if args.platform in RSP_PLATFORMS:
+            log("第一次编译（产出依赖包归档）...")
+            run(build_cmd, env, ignore=True)
+
+            run([sys.executable, os.path.join(ROOT, "scripts", "gen_exclude_rsp.py"),
                  "--nm", find_nm(),
-                 "--libs-dir", os.path.join(ROOT, "libs-host"),
-                 "--output", os.path.join(ROOT, "libs-host", "exclude.rsp"),
-                 "--map-output", os.path.join(ROOT, "libs-host", "symbols_elf.map")],
+                 "--libs-dir", libs_dir,
+                 "--output", os.path.join(libs_dir, "exclude.rsp"),
+                 "--map-output", os.path.join(libs_dir, "symbols_elf.map")],
                 env, ignore=True)
 
-        # 4c. 仅 Windows：清理首轮失败残留的产物后再正式编译——残留的
-        #     .o/.dll 会让 lld 报 "_CGP... was replaced"（符号被旧产物
-        #     替换）。其它平台无此问题，clean 会拖慢全量重编，跳过。
-        if args.platform == "windows":
+            # 宿主库目录单独生成一份（宏包链接时引用 libs-host/ 下的控制文件）
+            if host_installed:
+                host_libs_dir = os.path.join(ROOT, "libs-host")
+                run([sys.executable, os.path.join(ROOT, "scripts", "gen_exclude_rsp.py"),
+                     "--nm", find_nm(),
+                     "--libs-dir", host_libs_dir,
+                     "--output", os.path.join(host_libs_dir, "exclude.rsp"),
+                     "--map-output", os.path.join(host_libs_dir, "symbols_elf.map")],
+                    env, ignore=True)
+
             run(["cjpm", "clean"], env, ignore=False)
+            run(["cjpm", "update"], env, ignore=False)
 
         # 5. 正式编译（重试直到成功）
         for attempt in range(1, MAX_BUILD_RETRY + 2):
@@ -692,10 +897,20 @@ def main():
                 tc_found, tc_missing = find_toolchain_libs(
                     args.platform, args.arch, triple, env, libs_dir)
                 out_a, manifest_path = merge_static_products(
-                    env, toolchain_found=tc_found, toolchain_missing=tc_missing)
+                    env, toolchain_found=tc_found, toolchain_missing=tc_missing,
+                    libs_dir=libs_dir)
                 z.write(out_a, "three-deps.a")
                 z.write(manifest_path, "MANIFEST.txt")
                 n += 2
+                # wasm：附带 std.net.cjo（cjcj-wasm 的 wasm32-wasi 缺 std.net，
+                # 下游编译期需把它加入 CANGJIE_PATH 才能 import std.net.*）
+                if args.platform == "wasm":
+                    std_net = os.path.join(libs_dir, "std.net.cjo")
+                    if os.path.isfile(std_net):
+                        z.write(std_net, "std.net.cjo")
+                        n += 1
+                    else:
+                        log("WARN: %s 不存在，wasm 产物包未附带 std.net.cjo" % std_net)
             # ohos 特例：SDL3 链接动态库版本，产物包需附带 libSDL3.so
             if args.platform == "ohos":
                 sdl3_so = os.path.join(libs_dir, "libSDL3.so")
@@ -705,7 +920,6 @@ def main():
                 else:
                     log("WARN: %s 不存在，产物包未附带 libSDL3.so" % sdl3_so)
         log("DONE[%s]: %s (%d 个文件)" % (ptype, out_zip, n))
-        first_overall = False
 
     # 还原 cjpm.toml 原文（避免本地/后续步骤残留切换状态）
     with open(toml_path, "w", encoding="utf-8", newline="\n") as f:

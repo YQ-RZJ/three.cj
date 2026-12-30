@@ -34,6 +34,7 @@ package three.resource.loader
 import three.core._interfaces.ILoadResult
 import three.resource.cache.*
 import three.renderers.textures.Source
+import three.renderers.textures.DataTexture
 import three.utils.log.*
 import three.utils.log.macros.*
 import three.utils.memory.AutoFreePtr
@@ -97,7 +98,7 @@ public class ImageLoader <: Loader {
         try {
             this.manager.itemStart(resolvedUrl)
 
-            let bytes = File.readFrom(resolvedUrl)
+            let bytes = readResourceBytes(resolvedUrl)
 
             
             let source = _decodeImage(bytes)
@@ -116,6 +117,28 @@ public class ImageLoader <: Loader {
             // itemError 内部已计入完成，勿再调用 itemEnd（否则重复计数）
             this.manager.itemError(resolvedUrl)
             onError(e.toString())
+        }
+    }
+
+    /**
+     * @param[zh-cn] bytes 图片文件原始字节（PNG/JPEG/BMP/TGA 等）
+     * @return[zh-cn] 解码成功返回 RGBA8 的 DataTexture（可挂 `MeshBasicMaterial.map`），失败返回 None
+     *
+     * @brief[en] Decode raw image bytes into a DataTexture (RGBA8) usable as a material map
+     * @param[en] bytes Raw image bytes (PNG/JPEG/BMP/TGA etc.)
+     * @return[en] A DataTexture on success, None on decode failure
+     *
+     * @explain[zh-cn] 供无法访问引擎内部 bimg 的宿主/上层用 VFS 字节直接加载贴图：
+     * 内部复用 `_decodeImage`（bimg 解码为 RGBA8），再构造 DataTexture。不触达 GPU，
+     * 由渲染后端在材质绑定时按 `texture.image` 上传。
+     * @explain[en] Lets upper layers that cannot touch the engine's internal bimg load a
+     * texture from raw bytes: reuses `_decodeImage` (bimg → RGBA8) then builds a DataTexture.
+     * No GPU access here; the render backend uploads `texture.image` when binding the material.
+     */
+    public func loadFromBytes(bytes: Array<UInt8>): Option<DataTexture> {
+        match (this._decodeImage(bytes)) {
+            case Some(src) => Some(DataTexture(src.data, src.width, src.height))
+            case None => None
         }
     }
 

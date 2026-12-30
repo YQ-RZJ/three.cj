@@ -21,6 +21,7 @@ import three.renderers.geometry.*
 import three.renderers.cameras.*
 import three.renderers.ThreeRenderer
 import three.resource.loader.GltfLoader
+import three.resource.loader.readResourceBytes
 import three.renderers.lights.*
 
 /// 创建场景、相机和灯光
@@ -72,9 +73,8 @@ private func loadGLBModel(camera: PerspectiveCamera): Group {
 
     println("  加载 GLB 模型...")
     let loader = GltfLoader()
-    let filePath = FsPath("res/glTF.glb")
     let bytesResult: Option<Array<UInt8>> = try {
-        Some(File.readFrom(filePath))
+        Some(readResourceBytes("res/glTF.glb"))
     } catch (e: Exception) {
         println("  读取 GLB 文件失败: ${e.toString()}")
         None

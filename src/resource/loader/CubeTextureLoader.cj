@@ -88,8 +88,7 @@ public class CubeTextureLoader <: Loader {
             let url = urls[i]
             try {
                 let fullPath = if (this.path != "") { this.path + "/" + url } else { url }
-                let filePath = Path(fullPath)
-                let bytes = File.readFrom(filePath)
+                let bytes = readResourceBytes(fullPath)
                 images.add(bytes)
                 this.manager.itemEnd(url)
                 onProgress(i + 1)

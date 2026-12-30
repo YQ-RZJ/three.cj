@@ -86,5 +86,19 @@ public func installGltfLoader(vm: LuaVM): Unit {
             }
             []
     }
+    // ===== 内存字节 → Group（glb/gltf，失败返回 nil） =====
+    b.method("loadFromBytes") {
+        ref, args =>
+            var out = LuaValue.Nil
+            try {
+                let basePath = prebindStr(args, 1)
+                out = prebindRegister(
+                    ref.cast<GltfLoader>().loadFromBytes(prebindBytes(vm, args, 0), basePath: basePath),
+                    "three.scene.scenegraph.Group")
+            } catch (_: Exception) {
+                out = LuaValue.Nil
+            }
+            [out]
+    }
     b.install(vm)
 }

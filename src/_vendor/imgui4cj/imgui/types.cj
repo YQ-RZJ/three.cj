@@ -77,6 +77,40 @@ public struct ImVec4 {
     }
 }
 
+/// ImRect_c：两个 ImVec2 组成的最小/最大矩形（用于 cimgui 按值返回）
+@C
+public struct ImRect {
+    public var min: ImVec2
+    public var max: ImVec2
+
+    public init() {
+        this.min = ImVec2()
+        this.max = ImVec2()
+    }
+}
+
+/// ImColor_c：内部只有一个 ImVec4（用于 cimgui 按值返回）
+@C
+public struct ImColor {
+    public var value: ImVec4
+
+    public init() {
+        this.value = ImVec4()
+    }
+}
+
+/// ImVec2i_c：整数二维向量（用于 cimgui 按值返回）
+@C
+public struct ImVec2i {
+    public var x: Int32
+    public var y: Int32
+
+    public init() {
+        this.x = 0
+        this.y = 0
+    }
+}
+
 
 // =============================================================================
 // ImGuiWindowFlags（对应 imgui.h ImGuiWindowFlags_）

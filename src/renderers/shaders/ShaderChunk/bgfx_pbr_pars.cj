@@ -41,23 +41,6 @@ package three.renderers.shaders.ShaderChunk
  */
 public const bgfx_pbr_pars: String = #"
 
-// Schlick 菲涅尔近似
-vec3 F_Schlick(vec3 f0, float f90, float dotVH)
-{
-    float x = clamp(1.0 - dotVH, 0.0, 1.0);
-    float x2 = x * x;
-    float x5 = x * x2 * x2;
-    return f0 + (vec3_splat(f90) - f0) * x5;
-}
-
-// GGX 法线分布函数 (Trowbridge-Reitz)
-float D_GGX(float alpha, float dotNH)
-{
-    float a2 = alpha * alpha;
-    float denom = dotNH * dotNH * (a2 - 1.0) + 1.0;
-    return a2 / (3.14159 * denom * denom);
-}
-
 // Smith 可见性函数 (GGX 关联形式)
 float V_SmithGGXCorrelated(float alpha, float dotNL, float dotNV)
 {
@@ -65,12 +48,6 @@ float V_SmithGGXCorrelated(float alpha, float dotNL, float dotNV)
     float gv = dotNL * sqrt(a2 + (1.0 - a2) * dotNV * dotNV);
     float gl = dotNV * sqrt(a2 + (1.0 - a2) * dotNL * dotNL);
     return 0.5 / max(gv + gl, 0.0001);
-}
-
-// Lambert 漫反射 BRDF
-vec3 BRDF_Lambert(vec3 diffuseColor)
-{
-    return diffuseColor * (1.0 / 3.14159);
 }
 
 // 环境 BRDF 预积分（EnvironmentBRDF + DFGLUT）
@@ -102,39 +79,6 @@ vec3 getShIrradianceAt(vec3 normal)
     result += shCoefficients[8].xyz * 0.429043 * (x * x - y * y);
 
     return result;
-}
-
-// DFG 预积分近似（Karis/Unreal 移动端拟合，无需查表）
-vec2 DFGApprox(vec3 normal, vec3 viewDir, float roughness)
-{
-    float dotNV = saturate(dot(normal, viewDir));
-    vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
-    vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
-    vec4 r = roughness * c0 + c1;
-    float a004 = min(r.x * r.x, exp2(-9.28 * dotNV)) * r.x + r.y;
-    vec2 fab = vec2(-1.04, 1.04) * a004 + r.zw;
-    return fab;
-}
-
-// 多散射能量补偿 computeMultiscattering
-//   由 DFG 预积分给出单散射能量 Ess 与多散射能量 Ems，粗糙度→0 时 fab→(1,0)（Ems→0，
-//   镜面无多散射补偿），粗糙度→1 时 Ems 显著（能量补偿生效）。
-//   此前实现忽略 roughness（Ess 恒为 0.6~1.0 区间的经验值），使光滑金属也叠加了一份
-//   "模糊环境辐照度 × multiScatter"，把清晰的镜面反射淹没 → 反射颜色/形状失真。
-void computeMultiscattering(vec3 normal, vec3 viewDir, vec3 specularColor, float specularF90, float roughness, inout vec3 singleScatter, inout vec3 multiScatter)
-{
-    vec2 fab = DFGApprox(normal, viewDir, roughness);
-
-    vec3 Fr = specularColor;
-    vec3 FssEss = Fr * fab.x + vec3_splat(specularF90) * fab.y;
-
-    float Ess = fab.x + fab.y;
-    float Ems = 1.0 - Ess;
-
-    vec3 Favg = Fr + (vec3_splat(1.0) - Fr) * 0.047619;
-    vec3 Fms = FssEss * Favg / max(vec3_splat(1.0) - Ems * Favg, vec3_splat(0.001));
-    singleScatter += FssEss;
-    multiScatter += Fms * Ems;
 }
 
 // 切线空间基构建 getTangentFrame

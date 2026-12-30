@@ -25,8 +25,8 @@ _publish_.bat
 *.dmp
 *.lock
 *.drawio.bkp
-libs/*
-!libs/.gitkeep
+libs*/*
+!libs*/.gitkeep
 /*.exe
 *.onnx
 *-lock.json5

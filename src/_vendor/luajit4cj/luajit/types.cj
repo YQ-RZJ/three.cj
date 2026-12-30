@@ -1,7 +1,7 @@
 /**
  * @file luajit4cj.luajit 类型定义
- * @brief Lua/LuaJIT 核心 API 的枚举与类型定义
- * @explain 本文件包含 lua.h / lauxlib.h / luajit.h 中的枚举类型。
+ * @brief Lua 5.5.1 核心 API 的枚举与类型定义
+ * @explain 本文件包含 lua.h / lauxlib.h 中的枚举与结构体类型。
  *         仓颉枚举是引用类型，不满足 CType 约束，不能直接用作 foreign
  *         函数参数/返回值类型。foreign 函数使用底层整数表示（Int32 / UInt32），
  *         调用方通过 `EnumType.value()` 与 `EnumType.fromValue(i32)` 转换。
@@ -118,7 +118,7 @@ public enum LuaStatus {
 
 /**
  * @brief GC 操作码（lua_gc 的 what 参数）
- * @explain 对应 lua.h 中 LUA_GCSTOP ~ LUA_GCISRUNNING。
+ * @explain 对应 Lua 5.5.1 lua.h 中 LUA_GCSTOP ~ LUA_GCPARAM。
  */
 public enum GcOption {
     /** @brief 停止 GC（LUA_GCSTOP = 0） */
@@ -131,14 +131,16 @@ public enum GcOption {
     | Count
     /** @brief 返回当前内存使用量余数（字节）（LUA_GCCOUNTB = 4） */
     | CountB
-    /** @brief 执行增量 GC 步骤（LUA_GCSTEP = 5） */
+    /** @brief 执行 GC 步骤（LUA_GCSTEP = 5） */
     | Step
-    /** @brief 设置 GC 间歇率（LUA_GCSETPAUSE = 6） */
-    | SetPause
-    /** @brief 设置 GC 步进倍率（LUA_GCSETSTEPMUL = 7） */
-    | SetStepMul
-    /** @brief 返回 GC 是否运行（LUA_GCISRUNNING = 9） */
+    /** @brief 返回 GC 是否运行（LUA_GCISRUNNING = 6） */
     | IsRunning
+    /** @brief 切换分代模式（LUA_GCGEN = 7） */
+    | Gen
+    /** @brief 切换增量模式（LUA_GCINC = 8） */
+    | Inc
+    /** @brief 设置/读取 GC 参数（LUA_GCPARAM = 9） */
+    | Param
 
     public func value(): Int32 {
         match (this) {
@@ -148,9 +150,10 @@ public enum GcOption {
             case Count => 3
             case CountB => 4
             case Step => 5
-            case SetPause => 6
-            case SetStepMul => 7
-            case IsRunning => 9
+            case IsRunning => 6
+            case Gen => 7
+            case Inc => 8
+            case Param => 9
         }
     }
 
@@ -162,85 +165,18 @@ public enum GcOption {
             case 3 => Count
             case 4 => CountB
             case 5 => Step
-            case 6 => SetPause
-            case 7 => SetStepMul
-            case 9 => IsRunning
+            case 6 => IsRunning
+            case 7 => Gen
+            case 8 => Inc
+            case 9 => Param
             case _ => Stop
         }
     }
 }
 
 /**
- * @brief LuaJIT 模式操作码（luaJIT_setmode 的 mode 参数低 8 位）
- * @explain 对应 luajit.h 中 LUAJIT_MODE_ENGINE ~ LUAJIT_MODE_MAX。
- */
-public enum JitMode {
-    /** @brief 设置 JIT 引擎模式（LUAJIT_MODE_ENGINE = 0） */
-    | Engine
-    /** @brief 设置调试模式（LUAJIT_MODE_DEBUG = 1） */
-    | Debug
-    /** @brief 改变函数模式（LUAJIT_MODE_FUNC = 2） */
-    | Func
-    /** @brief 递归子函数原型（LUAJIT_MODE_ALLFUNC = 3） */
-    | AllFunc
-    /** @brief 仅改变子函数（LUAJIT_MODE_ALLSUBFUNC = 4） */
-    | AllSubFunc
-    /** @brief 刷新已编译 trace（LUAJIT_MODE_TRACE = 5） */
-    | Trace
-    /** @brief 设置 C 函数包装模式（LUAJIT_MODE_WRAPCFUNC = 0x10） */
-    | WrapCFunc
-
-    public func value(): Int32 {
-        match (this) {
-            case Engine => 0
-            case Debug => 1
-            case Func => 2
-            case AllFunc => 3
-            case AllSubFunc => 4
-            case Trace => 5
-            case WrapCFunc => 0x10
-        }
-    }
-
-    /** @brief 从 Int32 转换回枚举值 */
-    public static func fromValue(v: Int32): JitMode {
-        match (v) {
-            case 0 => Engine
-            case 1 => Debug
-            case 2 => Func
-            case 3 => AllFunc
-            case 4 => AllSubFunc
-            case 5 => Trace
-            case 0x10 => WrapCFunc
-            case _ => Engine
-        }
-    }
-}
-
-/**
- * @brief LuaJIT 模式标志位（与 JitMode 按位或）
- * @explain 对应 luajit.h 中 LUAJIT_MODE_OFF / ON / FLUSH。
- */
-public enum JitModeFlag {
-    /** @brief 关闭（LUAJIT_MODE_OFF = 0x0000） */
-    | Off
-    /** @brief 开启（LUAJIT_MODE_ON = 0x0100） */
-    | On
-    /** @brief 刷新（LUAJIT_MODE_FLUSH = 0x0200） */
-    | Flush
-
-    public func value(): Int32 {
-        match (this) {
-            case Off => 0x0000
-            case On => 0x0100
-            case Flush => 0x0200
-        }
-    }
-}
-
-/**
  * @brief Debug 事件码（lua_Hook 回调的 event 参数）
- * @explain 对应 lua.h 中 LUA_HOOKCALL ~ LUA_HOOKTAILRET。
+ * @explain 对应 lua.h 中 LUA_HOOKCALL ~ LUA_HOOKTAILCALL。
  */
 public enum HookEvent {
     /** @brief 函数调用（LUA_HOOKCALL = 0） */
@@ -251,8 +187,8 @@ public enum HookEvent {
     | Line
     /** @brief 计数触发（LUA_HOOKCOUNT = 3） */
     | Count
-    /** @brief 尾调用返回（LUA_HOOKTAILRET = 4） */
-    | TailReturn
+    /** @brief 尾调用（LUA_HOOKTAILCALL = 4） */
+    | TailCall
 
     public func value(): Int32 {
         match (this) {
@@ -260,7 +196,7 @@ public enum HookEvent {
             case Return => 1
             case Line => 2
             case Count => 3
-            case TailReturn => 4
+            case TailCall => 4
         }
     }
 }
@@ -313,7 +249,7 @@ public struct luaL_Reg {
 }
 
 /**
- * @brief Lua 调试信息结构（lua.h 的 lua_Debug）
+ * @brief Lua 调试信息结构（lua.h 的 lua_Debug，Lua 5.5.1 布局）
  * @explain 对应 C 的 lua_Debug，由 lua_getstack / lua_getinfo 填充。
  *   short_src 为 char[LUA_IDSIZE]，LUA_IDSIZE = 60。
  */
@@ -329,18 +265,32 @@ public struct lua_Debug {
     public var what: CString
     /** @brief (S) 源码位置描述 */
     public var source: CString
+    /** @brief (S) 源码长度 */
+    public var srclen: UIntNative = 0
     /** @brief (l) 当前行号 */
     public var currentline: Int32 = 0
-    /** @brief (u) upvalue 数量 */
-    public var nups: Int32 = 0
     /** @brief (S) 定义起始行 */
     public var linedefined: Int32 = 0
     /** @brief (S) 定义结束行 */
     public var lastlinedefined: Int32 = 0
+    /** @brief (u) upvalue 数量 */
+    public var nups: UInt8 = 0
+    /** @brief (u) 参数数量 */
+    public var nparams: UInt8 = 0
+    /** @brief (u) 是否变参函数 */
+    public var isvararg: Int8 = 0
+    /** @brief (t) 额外参数数量 */
+    public var extraargs: UInt8 = 0
+    /** @brief (t) 是否尾调用 */
+    public var istailcall: Int8 = 0
+    /** @brief (r) 首个转移值的索引 */
+    public var ftransfer: Int32 = 0
+    /** @brief (r) 转移值的数量 */
+    public var ntransfer: Int32 = 0
     /** @brief (S) 短源码描述，char[LUA_IDSIZE] */
     public var short_src = VArray<UInt8, $60>(repeat: 0)
     /** @brief 私有字段：激活函数索引 */
-    public var i_ci: Int32 = 0
+    public var i_ci: CPointer<Unit> = CPointer<Unit>()
 
     public init() {
         this.name = CString(CPointer<UInt8>())
@@ -348,28 +298,4 @@ public struct lua_Debug {
         this.what = CString(CPointer<UInt8>())
         this.source = CString(CPointer<UInt8>())
     }
-}
-
-/**
- * @brief 字符串缓冲区（lauxlib.h 的 luaL_Buffer）
- * @explain 对应 C 的：
- *   typedef struct luaL_Buffer {
- *     char *p; lua_State *L; int lvl; char buffer[LUAL_BUFFERSIZE];
- *   } luaL_Buffer;
- *   注意：LUAL_BUFFERSIZE 取决于平台 BUFSIZ（mingw 为 512），
- *   此结构体通常配合 luaL_buffinit / luaL_addlstring / luaL_pushresult 使用，
- *   一般无需直接访问内部字段。
- */
-@C
-public struct luaL_Buffer {
-    /** @brief 当前缓冲区写指针 */
-    public var p: CPointer<UInt8> = CPointer<UInt8>()
-    /** @brief 栈上字符串数量（level） */
-    public var lvl: Int32 = 0
-    /** @brief Lua 状态机指针 */
-    public var L: CPointer<Unit> = CPointer<Unit>()
-    /** @brief 缓冲区本体，char[LUAL_BUFFERSIZE] */
-    public var buffer = VArray<UInt8, $512>(repeat: 0)
-
-    public init() {}
 }

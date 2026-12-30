@@ -85,9 +85,9 @@ public class PerfRenderWindow <: WindowEngine {
         let h = this.getHeight()
         @LogInfo(["perf", "【1/4】初始化 ThreeRenderer（绑定窗口 ${hwnd}，${w}x${h}）..."])
         this.renderer.setPixelRatio(Float64(this.getPixelRatio()))
-        let rok = this.renderer.initBgfx(hwnd, w, h)
+        let rok = this.renderer.initialize(hwnd, w, h)
         if (!rok) {
-            @LogError(["perf", "ThreeRenderer.initBgfx 失败！"])
+            @LogError(["perf", "ThreeRenderer.initialize 失败！"])
             this.requestClose()
             return
         }
@@ -230,6 +230,7 @@ public class PerfRenderWindow <: WindowEngine {
     }
 }
 
+@When[os != "WASI"]
 main(): Int64 {
     @LogInfo(["perf", "=== three4cj 真实渲染路径性能测试 ==="])
 

@@ -140,12 +140,12 @@ IncidentLight directLight;
 		getPointLightInfo( pointLight, geometryPosition, directLight );
 
 		#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
-		if ( i < NUM_POINT_LIGHT_SHADOWS )
-		{
-			directLight.color *= ( directLight.visible && receiveShadow.x > 0.5 ) ? getPointShadow( pointShadowMap[i], shadowMapSize.xy, shadowParams.x, u_pointShadowParams[i].x, shadowParams.w, vec4( geometryPosition - u_pointShadowLightPos[i].xyz, 1.0 ), u_pointShadowNearFar[i].x, u_pointShadowNearFar[i].y ) : 1.0;
-		}
+		// bgfx4cj: GLSL ES 3.00 禁止动态索引 sampler 数组；编译前按配置的最大点光源阴影数
+		//           （NUM_POINT_LIGHT_SHADOWS_MAX）展开为常量下标 if/else-if 分派（ShadowLightDispatch）。
+		// @bgfx-shadow-dispatch-begin point
+			directLight.color *= ( directLight.visible && receiveShadow.x > 0.5 ) ? getPointShadow( pointShadowMap[{i}], shadowMapSize.xy, shadowParams.x, u_pointShadowParams[{i}].x, shadowParams.w, vec4( geometryPosition - u_pointShadowLightPos[{i}].xyz, 1.0 ), u_pointShadowNearFar[{i}].x, u_pointShadowNearFar[{i}].y ) : 1.0;
+		// @bgfx-shadow-dispatch-end
 		#endif
-
 		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 
 	}
@@ -177,23 +177,22 @@ IncidentLight directLight;
 		getSpotLightInfo( spotLight, geometryPosition, directLight );
 
 		#if ( NUM_SPOT_LIGHT_MAPS > 0 )
-		// bgfx4cj: spotLightMap 数组按光源顺序，动态下标访问（当前 NUM_SPOT_LIGHT_MAPS=0 时整段裁剪）
-		if ( i < NUM_SPOT_LIGHT_MAPS )
-		{
+		// bgfx4cj: GLSL ES 3.00 禁止动态索引 sampler 数组；编译前按配置的最大聚光灯阴影数
+		//           （NUM_SPOT_LIGHT_SHADOWS_MAX）展开为常量下标 if/else-if 分派（ShadowLightDispatch）。
+		// @bgfx-shadow-dispatch-begin spotMap
 			spotLightCoord = vSpotLightCoord.xyz / vSpotLightCoord.w;
 			inSpotLightMap = all( lessThan( abs( spotLightCoord * 2. - 1. ), vec3_splat(1.0) ) );
-			spotColor = texture2D( spotLightMap[ i ], spotLightCoord.xy );
+			spotColor = texture2D( spotLightMap[{i}], spotLightCoord.xy );
 			directLight.color = inSpotLightMap ? directLight.color * spotColor.rgb : directLight.color;
-		}
+		// @bgfx-shadow-dispatch-end
 		#endif
-
 		#if defined( USE_SHADOWMAP ) && NUM_SPOT_LIGHT_SHADOWS > 0
-		if ( i < NUM_SPOT_LIGHT_SHADOWS )
-		{
-			directLight.color *= ( directLight.visible && receiveShadow.x > 0.5 ) ? getShadow( spotShadowMap[i], shadowMapSize.xy, shadowParams.x, u_spotShadowParams[i].x, shadowParams.w, vSpotLightCoord ) : 1.0;
-		}
+		// bgfx4cj: GLSL ES 3.00 禁止动态索引 sampler 数组；编译前按配置的最大聚光灯阴影数
+		//           （NUM_SPOT_LIGHT_SHADOWS_MAX）展开为常量下标 if/else-if 分派（ShadowLightDispatch）。
+		// @bgfx-shadow-dispatch-begin spot
+			directLight.color *= ( directLight.visible && receiveShadow.x > 0.5 ) ? getShadow( spotShadowMap[{i}], shadowMapSize.xy, shadowParams.x, u_spotShadowParams[{i}].x, shadowParams.w, vSpotLightCoord ) : 1.0;
+		// @bgfx-shadow-dispatch-end
 		#endif
-
 		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 
 	}
@@ -217,12 +216,12 @@ IncidentLight directLight;
 		getDirectionalLightInfo( directionalLight, directLight );
 
 		#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-		if ( i < NUM_DIR_LIGHT_SHADOWS )
-		{
-			directLight.color *= ( directLight.visible && receiveShadow.x > 0.5 ) ? getShadow( directionalShadowMap[i], shadowMapSize.xy, shadowParams.x, u_dirShadowParams[i].x, shadowParams.w, vDirectionalShadowCoord ) : 1.0;
-		}
+		// bgfx4cj: GLSL ES 3.00 禁止动态索引 sampler 数组；编译前按配置的最大方向光阴影数
+		//           （NUM_DIR_LIGHT_SHADOWS_MAX）展开为常量下标 if/else-if 分派（ShadowLightDispatch）。
+		// @bgfx-shadow-dispatch-begin dir
+			directLight.color *= ( directLight.visible && receiveShadow.x > 0.5 ) ? getShadow( directionalShadowMap[{i}], shadowMapSize.xy, shadowParams.x, u_dirShadowParams[{i}].x, shadowParams.w, vDirectionalShadowCoord ) : 1.0;
+		// @bgfx-shadow-dispatch-end
 		#endif
-
 		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 
 	}

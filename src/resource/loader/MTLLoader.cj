@@ -93,8 +93,7 @@ public class MTLLoader <: Loader {
         try {
             this.manager.itemStart(url)
             let fullPath = if (this.path != "") { this.path + "/" + url } else { url }
-            let filePath = Path(fullPath)
-            let bytes = File.readFrom(filePath)
+            let bytes = readResourceBytes(fullPath)
             let text = String.fromUtf8(bytes)
             let creator = this.parse(text, this.resourcePath)
             this.manager.itemEnd(url)

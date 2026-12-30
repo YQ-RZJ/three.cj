@@ -50,6 +50,7 @@ import three.renderers.shaders.ShaderChunk.*
 import three.renderers.shaders.ShaderChunks
 import three.renderers.shaders.{ShaderCompiler, ShaderCompileJob}
 import three.renderers.shaders.SamplerStages
+import three.renderers.shaders.ShadowLightDispatch
 import three.renderers.shaders.BGFX_SHADER_SOURCE
 
 /**
@@ -130,12 +131,18 @@ public let SHADER_PLATFORM: String = "osx"
 @When[os == "macOS" || os == "iOS"]
 public let SHADER_PROFILE: String = "metal"
 
+// WASI / WebGL2: OpenGLES → ESSL 300
+@When[os == "WASI"]
+public let SHADER_PLATFORM: String = "android"
+@When[os == "WASI"]
+public let SHADER_PROFILE: String = "300_es"
+
 // 兜底：其他平台 → SPIR-V
 @When[os != "Windows" && (os != "Linux" || (env != "gnu" && env != "android" && env != "ohos")) && os != "macOS" &&
-    os != "iOS"]
+    os != "iOS" && os != "WASI"]
 public let SHADER_PLATFORM: String = "windows"
 @When[os != "Windows" && (os != "Linux" || (env != "gnu" && env != "android" && env != "ohos")) && os != "macOS" &&
-    os != "iOS"]
+    os != "iOS" && os != "WASI"]
 public let SHADER_PROFILE: String = "spirv"
 
 // ===== 着色器语言宏定义（跨平台） =====
@@ -156,9 +163,12 @@ public let SHADER_LANGUAGE_DEFINE: String = "BGFX_SHADER_LANGUAGE_ESSL=300"
 // macOS / iOS: Metal
 @When[os == "macOS" || os == "iOS"]
 public let SHADER_LANGUAGE_DEFINE: String = "BGFX_SHADER_LANGUAGE_METAL=1"
+// WASI / WebGL2 → ESSL 300
+@When[os == "WASI"]
+public let SHADER_LANGUAGE_DEFINE: String = "BGFX_SHADER_LANGUAGE_ESSL=300"
 // 兜底：其他平台 → SPIR-V
 @When[os != "Windows" && (os != "Linux" || (env != "gnu" && env != "android" && env != "ohos")) && os != "macOS" &&
-    os != "iOS"]
+    os != "iOS" && os != "WASI"]
 public let SHADER_LANGUAGE_DEFINE: String = "BGFX_SHADER_LANGUAGE_SPIRV=1"
 
 /**
@@ -263,7 +273,7 @@ protected class ShaderProgram <: IShaderProgram {
         this.varyingDef = varyingDef
         // 延迟 resolve：构造函数只保存源码，不执行昂贵的 ShaderChunks.resolve()
         // 字符串处理（ShaderLibs.initialize() 注册 19 个 shader 会串行耗时 ~3 秒，
-        // 阻塞 initBgfx 首帧——OHOS 上黑屏/系统开屏持续显示）。resolve 延迟到
+        // 阻塞 initialize 首帧——OHOS 上黑屏/系统开屏持续显示）。resolve 延迟到
         // 首次 get()/compileBgfx() 时按需执行（_ensureResolved 幂等），只 resolve
         // 场景实际用到的 shader，行为不变。
         this.vertexShaderBgfx = ""
@@ -556,7 +566,7 @@ protected class ShaderProgram <: IShaderProgram {
 
     // 延迟 resolve（幂等）：源码未解析时执行完整解析（替换 bgfx_shader.sh 内联 +
     // chunk resolve + 占位符注入，即构造函数原逻辑）。构造函数不再立即 resolve，
-    // 避免 ShaderLibs.initialize() 全量注册耗时（OHOS initBgfx 首帧黑屏 ~3 秒的根因）；
+    // 避免 ShaderLibs.initialize() 全量注册耗时（OHOS initialize 首帧黑屏 ~3 秒的根因）；
     // 首次 get()/compileBgfx() 时按需触发，只 resolve 场景实际用到的 shader。
     // protected：内部方法不对 API 层公开；ShaderLibs.get()（同包跨类）与 createVariant
     //（同类静态）均可访问。
@@ -637,6 +647,10 @@ protected class ShaderProgram <: IShaderProgram {
         } else {
             this.vertexShaderBgfx
         }
+        // 阴影 sampler 常量下标分派：按本次编译 defines 中的 NUM_*_LIGHT_SHADOWS_MAX
+        // 把 chunk 中的模板块展开为对应数量的常量下标分支（GLSL ES 3.00 禁止动态索引 sampler）。
+        let compiledVS = ShadowLightDispatch.expand(instancingVS, extraDefines)
+        let compiledFS = ShadowLightDispatch.expand(this.fragmentShaderBgfx, extraDefines)
 
         // 使用着色器自带的 varying def（.sc 格式）或默认 def（旧版 chunk 格式）
         var varyingDef = if (this.varyingDef != "") {
@@ -741,7 +755,7 @@ protected class ShaderProgram <: IShaderProgram {
         // 在 info 档位下输出会被丢弃（@LogDebug 编译期裁剪），扫描却是无条件执行的
         // → 纯浪费。故整段诊断以 debug 档位为开关，info 档位直接跳过。
         if (@LogLevelEnabled(4)) {
-            let vsSrc = instancingVS
+            let vsSrc = compiledVS
             let vsDebug = if (vsSrc.size > 100) {
                 vsSrc[0..100]
             } else {
@@ -758,7 +772,7 @@ protected class ShaderProgram <: IShaderProgram {
             }
 
             // FS 诊断：打印方向光循环相关片段
-            let fsSrc = this.fragmentShaderBgfx
+            let fsSrc = compiledFS
             let fsLines = fsSrc.split("\n")
             for (li in 0..fsLines.size) {
                 let line = fsLines[li]
@@ -774,7 +788,7 @@ protected class ShaderProgram <: IShaderProgram {
         // 编译顶点着色器和片段着色器（并行提交，利用 ShaderCompiler 并发加速）
         // 准备 VS 和 FS 各自的编译参数
         // VS 用实例化注入后的源码（非实例化变体时与 vertexShaderBgfx 相同）
-        let vsSrcBytes = instancingVS.toArray()
+        let vsSrcBytes = compiledVS.toArray()
         let vsSrcHolder = AutoFreePtr<UInt8>(unsafe { LibC.malloc<UInt8>(count: Int64(vsSrcBytes.size + 1)) })
         let vsSrcPtr = vsSrcHolder.get()
         unsafe {
@@ -783,7 +797,7 @@ protected class ShaderProgram <: IShaderProgram {
             }
             (vsSrcPtr + Int64(vsSrcBytes.size)).write(0u8)
         }
-        let fsSrcBytes = this.fragmentShaderBgfx.toArray()
+        let fsSrcBytes = compiledFS.toArray()
         let fsSrcHolder = AutoFreePtr<UInt8>(unsafe { LibC.malloc<UInt8>(count: Int64(fsSrcBytes.size + 1)) })
         let fsSrcPtr = fsSrcHolder.get()
         unsafe {
@@ -938,6 +952,9 @@ protected class ShaderLibs {
         let basicVS = """
 $input a_position
 $input a_texcoord0
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$input a_color0
+#endif
 #if defined( USE_UV ) || defined( USE_ANISOTROPY )
 $output v_uv
 #endif
@@ -1028,6 +1045,9 @@ $output v_clipPosition
 #if defined( USE_ALPHAHASH )
 $output v_position
 #endif
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$output v_color
+#endif
 
 #include <bgfx_shader.sh>
 
@@ -1042,6 +1062,7 @@ $output v_position
 void main()
 {
     #include <uv_vertex>
+    #include <color_vertex>
     #include <begin_vertex>
     #include <project_vertex>
     #include <logdepthbuf_vertex>
@@ -1145,6 +1166,9 @@ $input v_clipPosition
 #if defined( USE_ALPHAHASH )
 $input v_position
 #endif
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$input v_color
+#endif
 
 #include <bgfx_shader.sh>
 
@@ -1211,6 +1235,8 @@ void main()
         let basicVaryingDef = """
 vec3 a_position : POSITION;
 vec2 a_texcoord0 : TEXCOORD0;
+vec4 a_color0 : COLOR0;
+vec4 v_color : TEXCOORD1 = vec4(0.0, 0.0, 0.0, 0.0);
 vec3 v_worldPos : TEXCOORD0 = vec3(0.0, 0.0, 0.0);
 vec3 v_viewPos : TEXCOORD2 = vec3(0.0, 0.0, 0.0);
 vec2 v_uv : TEXCOORD3 = vec2(0.0, 0.0);
@@ -1254,6 +1280,9 @@ vec2 v_thicknessMapUv : TEXCOORD14 = vec2(0.0, 0.0);
 $input a_position
 $input a_normal
 $input a_texcoord0
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$input a_color0
+#endif
 #if defined( USE_UV ) || defined( USE_ANISOTROPY )
 $output v_uv
 #endif
@@ -1380,6 +1409,7 @@ uniform mat3 u_normalMatrix;
 void main()
 {
     #include <uv_vertex>
+    #include <color_vertex>
     #include <beginnormal_vertex>
     #include <defaultnormal_vertex>
     #include <normal_vertex>
@@ -1608,6 +1638,7 @@ void main()
 vec3 a_position : POSITION;
 vec3 a_normal : NORMAL;
 vec2 a_texcoord0 : TEXCOORD0;
+vec4 a_color0 : COLOR0;
 vec3 v_worldPos : TEXCOORD0 = vec3(0.0, 0.0, 0.0);
 vec3 v_viewPos : TEXCOORD2 = vec3(0.0, 0.0, 0.0);
 vec3 v_normal : TEXCOORD1 = vec3(0.0, 0.0, 0.0);
@@ -1623,7 +1654,6 @@ vec3 v_position : TEXCOORD11 = vec3(0.0, 0.0, 0.0);
 vec4 v_color : TEXCOORD12 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vSpotLightCoord : TEXCOORD13 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vDirectionalShadowCoord : TEXCOORD14 = vec4(0.0, 0.0, 0.0, 0.0);
- = vec4(0.0, 0.0, 0.0, 0.0);
 // UV map varyings — 与主要 varyings 互斥复用槽位
 vec2 v_mapUv : TEXCOORD4 = vec2(0.0, 0.0);
 vec2 v_alphaMapUv : TEXCOORD5 = vec2(0.0, 0.0);
@@ -1664,6 +1694,9 @@ vec2 v_thicknessMapUv : TEXCOORD14 = vec2(0.0, 0.0);
 $input a_position
 $input a_normal
 $input a_texcoord0
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$input a_color0
+#endif
 #if defined( USE_UV ) || defined( USE_ANISOTROPY )
 $output v_uv
 #endif
@@ -1790,6 +1823,7 @@ uniform mat3 u_normalMatrix;
 void main()
 {
     #include <uv_vertex>
+    #include <color_vertex>
     #include <beginnormal_vertex>
     #include <defaultnormal_vertex>
     #include <normal_vertex>
@@ -2020,6 +2054,7 @@ void main()
 vec3 a_position : POSITION;
 vec3 a_normal : NORMAL;
 vec2 a_texcoord0 : TEXCOORD0;
+vec4 a_color0 : COLOR0;
 vec3 v_worldPos : TEXCOORD0 = vec3(0.0, 0.0, 0.0);
 vec3 v_normal : TEXCOORD1 = vec3(0.0, 0.0, 0.0);
 vec3 v_viewPos : TEXCOORD2 = vec3(0.0, 0.0, 0.0);
@@ -2035,7 +2070,6 @@ vec3 v_position : TEXCOORD11 = vec3(0.0, 0.0, 0.0);
 vec4 v_color : TEXCOORD12 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vSpotLightCoord : TEXCOORD13 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vDirectionalShadowCoord : TEXCOORD14 = vec4(0.0, 0.0, 0.0, 0.0);
- = vec4(0.0, 0.0, 0.0, 0.0);
 // UV map varyings — 运行时互斥于主要 varyings（同 TEXCOORD 编号但不同时激活），
 // 此处单独列一份，实际由 shader 的 $output/$input #if 守卫决定激活哪些。
 vec2 v_mapUv : TEXCOORD4 = vec2(0.0, 0.0);
@@ -2071,6 +2105,9 @@ vec2 v_thicknessMapUv : TEXCOORD14 = vec2(0.0, 0.0);
 $input a_position
 $input a_normal
 $input a_texcoord0
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$input a_color0
+#endif
 #if defined( USE_UV ) || defined( USE_ANISOTROPY )
 $output v_uv
 #endif
@@ -2439,6 +2476,7 @@ void main()
 vec3 a_position : POSITION;
 vec3 a_normal : NORMAL;
 vec2 a_texcoord0 : TEXCOORD0;
+vec4 a_color0 : COLOR0;
 vec3 v_worldPos : TEXCOORD0 = vec3(0.0, 0.0, 0.0);
 vec3 v_normal : TEXCOORD1 = vec3(0.0, 0.0, 0.0);
 vec3 v_viewPos : TEXCOORD2 = vec3(0.0, 0.0, 0.0);
@@ -2453,7 +2491,6 @@ vec3 v_position : TEXCOORD11 = vec3(0.0, 0.0, 0.0);
 vec4 v_color : TEXCOORD12 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vSpotLightCoord : TEXCOORD13 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vDirectionalShadowCoord : TEXCOORD14 = vec4(0.0, 0.0, 0.0, 0.0);
- = vec4(0.0, 0.0, 0.0, 0.0);
 // UV map varyings — 与主要 varyings 互斥复用槽位
 vec2 v_mapUv : TEXCOORD4 = vec2(0.0, 0.0);
 vec2 v_alphaMapUv : TEXCOORD5 = vec2(0.0, 0.0);
@@ -2773,9 +2810,18 @@ vec3 a_position : POSITION;
         let pointsVS = """
 $input a_position
 #include <bgfx_shader.sh>
+uniform vec4 u_pointSize;
 void main()
 {
-    gl_Position = mul(u_modelViewProj, vec4(a_position, 1.0));
+    vec4 worldPos = mul(u_model[0], vec4(a_position, 1.0));
+    vec4 clip = mul(u_viewProj, worldPos);
+    gl_Position = clip;
+#if BGFX_SHADER_LANGUAGE_GLSL
+    // GL/WebGL 必须写 gl_PointSize；未写时按 1px 渲染（点云几乎不可见）。
+    // clip.w 即视空间深度（透视投影），按 three.js points.vert 做透视缩放并限幅。
+    float pointScale = u_viewRect.w * 0.5;
+    gl_PointSize = clamp(u_pointSize.x * (pointScale / max(clip.w, 0.0001)), 1.0, 64.0);
+#endif
 }
 """
         let pointsFS = """
@@ -3076,11 +3122,16 @@ void main()
 {
     vec4 worldPos = mul(u_model[0], vec4(a_position, 1.0));
     vec4 shadowCoord = mul(directionalShadowMatrix, worldPos);
-    // 把阴影 UV (xy in [0,1]) 直接作为 NDC 位置（映射 [-1,1]）
-    // 注意：directionalShadowMatrix 内含 bias 的 D3D11 Y-flip（-0.5），
-    // 经过 round-trip ([0,1] → [-1,1]) 后 Y 被翻转。此处 negate Y 抵消，
-    // 使最终方向与 lightViewProj 直接输出的 clip space 一致。
-    gl_Position = vec4(shadowCoord.x * 2.0 - 1.0, -(shadowCoord.y * 2.0 - 1.0), 0.0, 1.0);
+    // 把阴影 UV (xy in [0,1]) 直接作为 NDC 位置（映射 [-1,1]），方向与 lightViewProj 的 clip space 一致。
+    // bias 的 Y 符号随后端纹理原点约定：D3D/Metal/Vulkan 用 -0.5（UV.y 与 NDC y 反向，需 negate 抵消）；
+    // GL/WebGL 用 +0.5（UV.y 与 NDC y 同向，不取反）。此前无条件 negate 会让 GL 下投影 UV 垂直翻转。
+    float projX = shadowCoord.x * 2.0 - 1.0;
+    float projY = shadowCoord.y * 2.0 - 1.0;
+#if BGFX_SHADER_LANGUAGE_GLSL
+    gl_Position = vec4(projX, projY, 0.0, 1.0);
+#else
+    gl_Position = vec4(projX, -projY, 0.0, 1.0);
+#endif
 }
 """
         let shadowprojFS = """
@@ -3125,19 +3176,14 @@ $input v_worldPos, v_worldNormal
 
 #include <bgfx_shader.sh>
 
-SAMPLER2D(directionalShadowMap, 0);
+SAMPLER2DSHADOW(directionalShadowMap, 0);
 uniform mat4 directionalShadowMatrix;
 uniform vec4 shadowParams;
 
-float textureShadow(sampler2D shadow, vec3 uvw, float threshold)
+float textureShadow(vec2 uv, float refDepth)
 {
-    float storedDepth = texture2D(shadow, uvw.xy).x;
-    // refDepth > storedDepth + threshold 才算在阴影中（caster 自身覆盖片元 storedDepth ≈ refDepth，
-    // 阈值过小会 self-shadow acne 表现为白色区斑马纹；用 shadowParams.z 作为阈值）
-    if (uvw.z > storedDepth + threshold) {
-        return 0.0;  // 在阴影中
-    }
-    return 1.0;  // 不在阴影中
+    // 阴影贴图是开启硬件比较的 sampler2DShadow；直接 hardware compare 采样（LEQUAL）。
+    return shadow2D(directionalShadowMap, vec3(uv, refDepth));
 }
 
 void main()
@@ -3165,7 +3211,7 @@ void main()
     for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
             vec2 offset = vec2(float(x), float(y)) * texelSize;
-            shadow += textureShadow(directionalShadowMap, vec3(uvw.xy + offset, refDepth), threshold);
+            shadow += textureShadow(uvw.xy + offset, refDepth);
         }
     }
     shadow /= 9.0;
@@ -3205,7 +3251,13 @@ SAMPLER2D(shadowBlitSampler, __STAGE_SHADOW_BLIT__);
 
 void main()
 {
-    vec4 c = texture2D(shadowBlitSampler, v_blitUV);
+    // GL/WebGL 的 FBO 纹理 t=0 在底部（与 D3D/Metal/Vulkan 的 v=0 在顶部相反），
+    // blit 全屏四边形的 v=0 在屏幕顶部，需翻转 V 才能正立显示阴影深度图。
+    vec2 uv = v_blitUV;
+#if BGFX_SHADER_LANGUAGE_GLSL
+    uv.y = 1.0 - uv.y;
+#endif
+    vec4 c = texture2D(shadowBlitSampler, uv);
     gl_FragColor = c;
 }
 """

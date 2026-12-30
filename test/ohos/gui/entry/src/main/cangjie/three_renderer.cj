@@ -74,7 +74,7 @@ public class ImGuiWindow <: WindowEngine {
         let h = if (rh > 0i32) { rh } else { this.getHeight() }
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let rok = this.renderer.initBgfx(hwnd, w, h)
+        let rok = this.renderer.initialize(hwnd, w, h)
         if (!rok) {
             this.requestClose()
             return

@@ -45,7 +45,7 @@ void main()
     float rim = 1.0 - max(dot(normal, vec3(0.0, 0.0, 1.0)), 0.0);
     rim = pow(rim, 3.0) * 0.4;
 
-    vec3 litColor = v_color * (ambient + diff * 0.7) + vec3_splat(rim);
+    vec3 litColor = v_color.rgb * (ambient + diff * 0.7) + vec3_splat(rim);
     gl_FragColor = vec4(litColor, 1.0);
 }
 """

@@ -8,7 +8,7 @@ package test_gui
  *      同时验证未声明 ui 时 gui accessor 返回 None
  *   2. 测试 2（ui + renderWith）：声明 ui 体，每帧自动执行（NewFrame..Render 之间），
  *      控件经 three.window.ui 组件类声明；窗口保持打开，由用户手动关闭（点 X）
- *   3. 两个窗口均验证 renderWith 的自动化：initBgfx（含 pixelRatio 同步）、onResize 的
+ *   3. 两个窗口均验证 renderWith 的自动化：initialize（含 pixelRatio 同步）、onResize 的
  *      setPixelRatio/setSize、onClose 的 release 均由 Window 自动完成，测试代码不重复声明
  * @note 仓颉 lambda 不能捕获可变局部变量，故帧计数/累计时间/滑条值/计数器等
  *       可变状态封装为测试类的成员字段（闭包捕获对象引用，字段可合法读写）。
@@ -35,6 +35,13 @@ import three.utils.log.*
 import three.utils.log.macros.*
 import three.utils.memory.PtrArray
 import three.window.ui.*
+import three.network.http.*
+
+@When[os == "WASI"]
+private let _CJK_FONT_FROM_HTTP = true
+
+@When[os != "WASI"]
+private let _CJK_FONT_FROM_HTTP = false
 
 // =============================================================================
 // CJK 字体加载（中文显示修复）
@@ -57,6 +64,9 @@ func loadCjkFont(): Bool {
     cfg.setSizePixels(18.0)
     cfg.setOversampleH(1)
     cfg.setOversampleV(1)
+    if (_CJK_FONT_FROM_HTTP) {
+        return loadCjkFontFromHttp(cfg, ranges)
+    }
     for (path in ["res/simhei.ttf", "../res/simhei.ttf"]) {
         println("  [font] 正在加载: ${path} ...")
         let font = UiFontAtlas.addFontFromFileTTF(path, 18.0, fontConfig: cfg, glyphRanges: ranges)
@@ -72,6 +82,49 @@ func loadCjkFont(): Bool {
     }
     println("  [font] 未找到 res/simhei.ttf，中文将显示为 ?")
     return false
+}
+
+/**
+ * WASI: fetch the font through the browser HTTP bridge, then add it from
+ * memory because the browser has no process working-directory file access.
+ */
+func loadCjkFontFromHttp(cfg: UiFontConfig, ranges: UiGlyphRanges): Bool {
+    try {
+        println("  [font] 正在通过 HTTP 加载: res/simhei.ttf ...")
+        let resp = NetworkHttp.execute(HttpRequest.get("res/simhei.ttf"))
+        if (!resp.isSuccess) {
+            println("  [font] HTTP 加载失败: status=${resp.code}")
+            return false
+        }
+        match (resp.bodyBytes) {
+            case Some(bytes) =>
+                if (bytes.size == 0) {
+                    println("  [font] HTTP 字体为空")
+                    return false
+                }
+                let data = UiFontData(bytes)
+                let font = UiFontAtlas.addFontFromMemoryTTF(
+                    data,
+                    18.0,
+                    fontConfig: cfg,
+                    glyphRanges: ranges
+                )
+                if (!font.isLoaded()) {
+                    println("  [font] 内存字体解析失败")
+                    return false
+                }
+                UiFontAtlas.setDefaultFont(font)
+                let ok = UiFontAtlas.build()
+                println("  [font] HTTP 图集构建完成: ${ok}")
+                return ok
+            case None =>
+                println("  [font] HTTP 响应没有二进制正文")
+                return false
+        }
+    } catch (e: Exception) {
+        println("  [font] HTTP 字体加载异常: ${e}")
+        return false
+    }
 }
 
 // =============================================================================
@@ -90,7 +143,7 @@ class NoUiWindowTest {
     var frame: Int64 = 0
     var t: Float64 = 0.0
 
-    func run(): Bool {
+    func start(): ?Window {
         let win = Window(title: "No ImGui", width: 640, height: 480) { w =>
             w.renderWith(this.renderer, options: RendererInitOptions( vsync: true ))
             w.onInit({ =>
@@ -134,10 +187,18 @@ class NoUiWindowTest {
         }
         if (!win.show()) {
             println("  窗口创建失败!")
-            return false
+            return None
         }
-        win.wait()
-        return true
+        return Some(win)
+    }
+
+    func run(): Bool {
+        match (start()) {
+            case Some(win) =>
+                win.wait()
+                return true
+            case None => return false
+        }
     }
 }
 
@@ -157,7 +218,7 @@ class UiWindowTest {
     var sliderVal: Float32 = 0.5
     var counter: Int32 = 0
 
-    func run(): Bool {
+    func start(): ?Window {
         let win = Window(title: "ImGui Test", width: 800, height: 600) { w =>
             w.renderWith(this.renderer, options: RendererInitOptions( vsync: true ))
             // 字体加载须在 Gui 上下文初始化后、首个 NewFrame 前（onInit 时 ImGui 上下文不存在）
@@ -217,10 +278,18 @@ class UiWindowTest {
         }
         if (!win.show()) {
             println("  窗口创建失败!")
-            return false
+            return None
         }
-        win.wait()
-        return true
+        return Some(win)
+    }
+
+    func run(): Bool {
+        match (start()) {
+            case Some(win) =>
+                win.wait()
+                return true
+            case None => return false
+        }
     }
 }
 
@@ -246,7 +315,7 @@ class CustomWidgetsTest {
     var sliderVal: Float32 = 0.35
     var ringVal: Float32 = 0.0
 
-    func run(): Bool {
+    func start(): ?Window {
         let win = Window(title: "Custom Widgets Demo", width: 800, height: 600) { w =>
             w.renderWith(this.renderer, options: RendererInitOptions( vsync: true ))
             // 字体加载须在 Gui 上下文初始化后、首个 NewFrame 前（onInit 时 ImGui 上下文不存在）
@@ -317,10 +386,18 @@ class CustomWidgetsTest {
         }
         if (!win.show()) {
             println("  窗口创建失败!")
-            return false
+            return None
         }
-        win.wait()
-        return true
+        return Some(win)
+    }
+
+    func run(): Bool {
+        match (start()) {
+            case Some(win) =>
+                win.wait()
+                return true
+            case None => return false
+        }
     }
 }
 
@@ -328,6 +405,7 @@ class CustomWidgetsTest {
 // 主入口
 // =============================================================================
 
+@When[os != "WASI"]
 main(): Int64 {
     println("=== test_gui：声明式 Window 集成测试 ===")
     println("")

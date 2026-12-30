@@ -320,6 +320,20 @@ public class AudioContext <: IReleasable {
     }
 
     /**
+     * WASI（浏览器主线程）：Atomics.wait 不可用，主线程不能阻塞等待音频线程；
+     * 音频命令改为在调用线程内联执行（WebAudio 桥本身无线程亲和性）。
+     */
+    @When[os == "WASI"]
+    private func _inlineAudio(): Bool {
+        return true
+    }
+
+    @When[os != "WASI"]
+    private func _inlineAudio(): Bool {
+        return false
+    }
+
+    /**
      * @brief[zh-cn] 音频线程主循环：批量排空命令、下发变换，无事可做时睡在信号量上
      * @explain[zh-cn] 与旧实现（单槽 + 条件变量、逐条命令一次锁/唤醒）相比：
      * - 命令一次排空整批，整批结束后 advanceBy(n) 推进完成序号（唤醒次数降为批次数）；
@@ -408,6 +422,11 @@ public class AudioContext <: IReleasable {
             cmd()
             return
         }
+        if (this._inlineAudio()) {
+            if (this._audioExit.load()) { return }
+            cmd()
+            return
+        }
         let seq = this._enqueue(cmd)
         if (seq == 0) { return }
         // 同步等待：完成序号追上我这条命令后返回
@@ -491,6 +510,11 @@ public class AudioContext <: IReleasable {
      */
     public func postAudio(cmd: () -> Unit): Unit {
         if (this._isAudioThread()) {
+            cmd()
+            return
+        }
+        if (this._inlineAudio()) {
+            if (this._audioExit.load()) { return }
             cmd()
             return
         }
@@ -595,6 +619,10 @@ public class AudioContext <: IReleasable {
         slot._version.fetchAdd(1)
         this._hasPendingTransform.store(true)
         this._audioWake.signal()
+        // WASI 无音频线程循环，内联模式下立即下发变换
+        if (this._inlineAudio() && !this._audioExit.load()) {
+            this._applyPendingTransforms()
+        }
     }
 
     /**

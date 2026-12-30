@@ -1214,23 +1214,29 @@ public class BgfxShadowPass {
                 }
             }
         }
+        // 与 _buildLightDefines 中的 NUM_*_LIGHT_SHADOWS 保持一致：仅绑定前 max*Shadows 个 slot。
+        // 否则 sampler 数组元素数（shader 用 clamped define 声明）与实际绑定的 stage 数不一致，
+        // 且动态阴影段（stage 0..7）越界会覆盖材质纹理 stage。
+        let maxDir = backend.maxDirShadows
+        let maxSpot = backend.maxSpotShadows
+        let maxPoint = backend.maxPointShadows
         for (lid in lightIds) {
             if (let Some(slot) <- this._shadowSlots.get(lid)) {
                 // 区分类型：cube → point；2D 中按 texture 是否带 cube 标记再次区分
                 if (slot.isCube) {
-                    cache.pointSlots.add(slot)
+                    if (cache.pointSlots.size < maxPoint) { cache.pointSlots.add(slot) }
                 } else {
                     // 这里无法直接区分 directional/spot，需通过 _shadowSlotKind 查询
                     if (let Some(kind) <- this._shadowSlotKind.get(lid)) {
                         if (kind == "dir") {
-                            cache.dirSlots.add(slot)
+                            if (cache.dirSlots.size < maxDir) { cache.dirSlots.add(slot) }
                         } else if (kind == "spot") {
-                            cache.spotSlots.add(slot)
+                            if (cache.spotSlots.size < maxSpot) { cache.spotSlots.add(slot) }
                         } else {
-                            cache.dirSlots.add(slot)
+                            if (cache.dirSlots.size < maxDir) { cache.dirSlots.add(slot) }
                         }
                     } else {
-                        cache.dirSlots.add(slot)
+                        if (cache.dirSlots.size < maxDir) { cache.dirSlots.add(slot) }
                     }
                 }
             }
@@ -1384,11 +1390,21 @@ public class BgfxShadowPass {
         let cmpFlags = BgfxConstants.SAMPLER_COMPARE_LEQUAL | BgfxConstants.SAMPLER_MIN_ANISOTROPIC | BgfxConstants.SAMPLER_MAG_ANISOTROPIC
 
         // ===== 1. 方向光阴影（stage 0..numDir-1）=====
+        // GL/WebGL 下 sampler 数组每个元素都需要独立的 texture unit 编号：
+        // bgfx_set_texture(stage, samplerUniform, ...) 只会把 stage 写进数组第 0 个元素，
+        // 多次调用会覆盖元素 0 且元素 1..N-1 保持默认 0（GL 中 sampler 类型冲突 → draw INVALID_OPERATION）。
+        // 因此绑定纹理时传无效 sampler 句柄，随后用一次 set_uniform 写入整个 stage 值数组。
         if (dirSlots.size > 0) {
             let numDir = UInt16(dirSlots.size)
+            let noDirSampler = UniformHandle()
             for (i in 0..dirSlots.size) {
-                bgfx_set_texture_cj(UInt8(UInt32(i)), cache.dirSampler, dirSlots[i].texture, cache.dirSamplerFlags)
+                bgfx_set_texture_cj(UInt8(UInt32(i)), noDirSampler, dirSlots[i].texture, cache.dirSamplerFlags)
             }
+            let dirStageMem = this._bindMem(UInt32(dirSlots.size * 4))
+            for (i in 0..dirSlots.size) {
+                dirStageMem.writeUInt32(Int64(i), UInt32(i))
+            }
+            bgfx_set_uniform_cj(cache.dirSampler, unsafe { CPointer<Unit>(dirStageMem.data()) }, numDir)
             let smMem = this._bindMem(UInt32(dirSlots.size * 64))
             for (i in 0..cache.dirMats.size) {
                 smMem.writeFloat(Int64(i), cache.dirMats[i])
@@ -1405,9 +1421,15 @@ public class BgfxShadowPass {
         if (spotSlots.size > 0) {
             let numSpot = UInt16(spotSlots.size)
             let spotStageBase = dirSlots.size
+            let noSpotSampler = UniformHandle()
             for (i in 0..spotSlots.size) {
-                bgfx_set_texture_cj(UInt8(UInt32(spotStageBase) + UInt32(i)), cache.spotSampler, spotSlots[i].texture, UInt32(cmpFlags))
+                bgfx_set_texture_cj(UInt8(UInt32(spotStageBase) + UInt32(i)), noSpotSampler, spotSlots[i].texture, UInt32(cmpFlags))
             }
+            let spotStageMem = this._bindMem(UInt32(spotSlots.size * 4))
+            for (i in 0..spotSlots.size) {
+                spotStageMem.writeUInt32(Int64(i), UInt32(spotStageBase) + UInt32(i))
+            }
+            bgfx_set_uniform_cj(cache.spotSampler, unsafe { CPointer<Unit>(spotStageMem.data()) }, numSpot)
             let smMem = this._bindMem(UInt32(spotSlots.size * 64))
             for (i in 0..cache.spotMats.size) {
                 smMem.writeFloat(Int64(i), cache.spotMats[i])
@@ -1424,9 +1446,15 @@ public class BgfxShadowPass {
         if (pointSlots.size > 0) {
             let numPoint = UInt16(pointSlots.size)
             let pointStageBase = dirSlots.size + spotSlots.size
+            let noPointSampler = UniformHandle()
             for (i in 0..pointSlots.size) {
-                bgfx_set_texture_cj(UInt8(UInt32(pointStageBase) + UInt32(i)), cache.pointSampler, pointSlots[i].texture, UInt32(cmpFlags))
+                bgfx_set_texture_cj(UInt8(UInt32(pointStageBase) + UInt32(i)), noPointSampler, pointSlots[i].texture, UInt32(cmpFlags))
             }
+            let pointStageMem = this._bindMem(UInt32(pointSlots.size * 4))
+            for (i in 0..pointSlots.size) {
+                pointStageMem.writeUInt32(Int64(i), UInt32(pointStageBase) + UInt32(i))
+            }
+            bgfx_set_uniform_cj(cache.pointSampler, unsafe { CPointer<Unit>(pointStageMem.data()) }, numPoint)
             let plpMem = this._bindMem(UInt32(pointSlots.size * 16))
             for (i in 0..cache.pointLightPos.size) {
                 plpMem.writeFloat(Int64(i), cache.pointLightPos[i])

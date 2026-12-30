@@ -20,6 +20,7 @@ protected package three._vendor.sdl4cj.sdl
  * @return SDL_Thread 线程指针（null 表示失败）
  * @note 后两个线程回调参数传 null（SDL_CreateThread 宏内部使用，仓颉侧无需提供）
  */
+@When[os != "WASI"]
 public func SDL_CreateThread_cj(fn: SDL_ThreadFunction, name: CString, data: CPointer<Unit>): SDL_Thread {
     return unsafe {
         SDL_CreateThreadRuntime(fn, name, data, CPointer<Unit>(), CPointer<Unit>())
@@ -33,6 +34,7 @@ public func SDL_CreateThread_cj(fn: SDL_ThreadFunction, name: CString, data: CPo
  * @note 支持通过属性指定线程名（SDL_PROP_THREAD_CREATE_NAME_STRING）、
  *       栈大小（SDL_PROP_THREAD_CREATE_STACKSIZE_NUMBER）等，创建后需 SDL_DestroyProperties 释放属性集合
  */
+@When[os != "WASI"]
 public func SDL_CreateThreadWithProperties_cj(props: UInt32): SDL_Thread {
     return unsafe {
         SDL_CreateThreadWithPropertiesRuntime(props, CPointer<Unit>(), CPointer<Unit>())
@@ -44,6 +46,7 @@ public func SDL_CreateThreadWithProperties_cj(props: UInt32): SDL_Thread {
  * @param thread 线程指针
  * @return CString 名称（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetThreadName_cj(thread: SDL_Thread): CString {
     return unsafe {
         SDL_GetThreadName(thread)
@@ -54,6 +57,7 @@ public func SDL_GetThreadName_cj(thread: SDL_Thread): CString {
  * @brief 获取当前线程 ID
  * @return UInt64 线程 ID
  */
+@When[os != "WASI"]
 public func SDL_GetCurrentThreadID_cj(): UInt64 {
     return unsafe {
         SDL_GetCurrentThreadID()
@@ -65,6 +69,7 @@ public func SDL_GetCurrentThreadID_cj(): UInt64 {
  * @param thread 线程指针
  * @return UInt64 线程 ID
  */
+@When[os != "WASI"]
 public func SDL_GetThreadID_cj(thread: SDL_Thread): UInt64 {
     return unsafe {
         SDL_GetThreadID(thread)
@@ -76,6 +81,7 @@ public func SDL_GetThreadID_cj(thread: SDL_Thread): UInt64 {
  * @param thread 线程指针
  * @param status 输出线程退出码指针（可为 null）
  */
+@When[os != "WASI"]
 public func SDL_WaitThread_cj(thread: SDL_Thread, status: CPointer<Int32>): Unit {
     unsafe {
         SDL_WaitThread(thread, status)
@@ -86,6 +92,7 @@ public func SDL_WaitThread_cj(thread: SDL_Thread, status: CPointer<Int32>): Unit
  * @brief 分离线程（自动回收资源）
  * @param thread 线程指针
  */
+@When[os != "WASI"]
 public func SDL_DetachThread_cj(thread: SDL_Thread): Unit {
     unsafe {
         SDL_DetachThread(thread)
@@ -100,6 +107,7 @@ public func SDL_DetachThread_cj(thread: SDL_Thread): Unit {
  * @brief 创建互斥锁
  * @return SDL_Mutex 互斥锁指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreateMutex_cj(): SDL_Mutex {
     return unsafe {
         SDL_CreateMutex()
@@ -110,6 +118,7 @@ public func SDL_CreateMutex_cj(): SDL_Mutex {
  * @brief 锁定互斥锁（阻塞）
  * @param mutex 互斥锁指针
  */
+@When[os != "WASI"]
 public func SDL_LockMutex_cj(mutex: SDL_Mutex): Unit {
     unsafe {
         SDL_LockMutex(mutex)
@@ -121,6 +130,7 @@ public func SDL_LockMutex_cj(mutex: SDL_Mutex): Unit {
  * @param mutex 互斥锁指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_TryLockMutex_cj(mutex: SDL_Mutex): Bool {
     return unsafe {
         SDL_TryLockMutex(mutex)
@@ -131,6 +141,7 @@ public func SDL_TryLockMutex_cj(mutex: SDL_Mutex): Bool {
  * @brief 解锁互斥锁
  * @param mutex 互斥锁指针
  */
+@When[os != "WASI"]
 public func SDL_UnlockMutex_cj(mutex: SDL_Mutex): Unit {
     unsafe {
         SDL_UnlockMutex(mutex)
@@ -141,6 +152,7 @@ public func SDL_UnlockMutex_cj(mutex: SDL_Mutex): Unit {
  * @brief 销毁互斥锁
  * @param mutex 互斥锁指针
  */
+@When[os != "WASI"]
 public func SDL_DestroyMutex_cj(mutex: SDL_Mutex): Unit {
     unsafe {
         SDL_DestroyMutex(mutex)
@@ -155,6 +167,7 @@ public func SDL_DestroyMutex_cj(mutex: SDL_Mutex): Unit {
  * @brief 创建读写锁
  * @return SDL_RWLock 读写锁指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreateRWLock_cj(): SDL_RWLock {
     return unsafe {
         SDL_CreateRWLock()
@@ -165,6 +178,7 @@ public func SDL_CreateRWLock_cj(): SDL_RWLock {
  * @brief 以读模式锁定读写锁（阻塞，可多个读者）
  * @param rwlock 读写锁指针
  */
+@When[os != "WASI"]
 public func SDL_LockRWLockForReading_cj(rwlock: SDL_RWLock): Unit {
     unsafe {
         SDL_LockRWLockForReading(rwlock)
@@ -175,6 +189,7 @@ public func SDL_LockRWLockForReading_cj(rwlock: SDL_RWLock): Unit {
  * @brief 以写模式锁定读写锁（阻塞，独占）
  * @param rwlock 读写锁指针
  */
+@When[os != "WASI"]
 public func SDL_LockRWLockForWriting_cj(rwlock: SDL_RWLock): Unit {
     unsafe {
         SDL_LockRWLockForWriting(rwlock)
@@ -186,6 +201,7 @@ public func SDL_LockRWLockForWriting_cj(rwlock: SDL_RWLock): Unit {
  * @param rwlock 读写锁指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_TryLockRWLockForReading_cj(rwlock: SDL_RWLock): Bool {
     return unsafe {
         SDL_TryLockRWLockForReading(rwlock)
@@ -197,6 +213,7 @@ public func SDL_TryLockRWLockForReading_cj(rwlock: SDL_RWLock): Bool {
  * @param rwlock 读写锁指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_TryLockRWLockForWriting_cj(rwlock: SDL_RWLock): Bool {
     return unsafe {
         SDL_TryLockRWLockForWriting(rwlock)
@@ -207,6 +224,7 @@ public func SDL_TryLockRWLockForWriting_cj(rwlock: SDL_RWLock): Bool {
  * @brief 解锁读写锁
  * @param rwlock 读写锁指针
  */
+@When[os != "WASI"]
 public func SDL_UnlockRWLock_cj(rwlock: SDL_RWLock): Unit {
     unsafe {
         SDL_UnlockRWLock(rwlock)
@@ -217,6 +235,7 @@ public func SDL_UnlockRWLock_cj(rwlock: SDL_RWLock): Unit {
  * @brief 销毁读写锁
  * @param rwlock 读写锁指针
  */
+@When[os != "WASI"]
 public func SDL_DestroyRWLock_cj(rwlock: SDL_RWLock): Unit {
     unsafe {
         SDL_DestroyRWLock(rwlock)
@@ -232,6 +251,7 @@ public func SDL_DestroyRWLock_cj(rwlock: SDL_RWLock): Unit {
  * @param initial_value 初始计数值
  * @return SDL_Semaphore 信号量指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreateSemaphore_cj(initial_value: UInt32): SDL_Semaphore {
     return unsafe {
         SDL_CreateSemaphore(initial_value)
@@ -242,6 +262,7 @@ public func SDL_CreateSemaphore_cj(initial_value: UInt32): SDL_Semaphore {
  * @brief 销毁信号量
  * @param sem 信号量指针
  */
+@When[os != "WASI"]
 public func SDL_DestroySemaphore_cj(sem: SDL_Semaphore): Unit {
     unsafe {
         SDL_DestroySemaphore(sem)
@@ -252,6 +273,7 @@ public func SDL_DestroySemaphore_cj(sem: SDL_Semaphore): Unit {
  * @brief 等待信号量（阻塞，计数值减一）
  * @param sem 信号量指针
  */
+@When[os != "WASI"]
 public func SDL_WaitSemaphore_cj(sem: SDL_Semaphore): Unit {
     unsafe {
         SDL_WaitSemaphore(sem)
@@ -263,6 +285,7 @@ public func SDL_WaitSemaphore_cj(sem: SDL_Semaphore): Unit {
  * @param sem 信号量指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_TryWaitSemaphore_cj(sem: SDL_Semaphore): Bool {
     return unsafe {
         SDL_TryWaitSemaphore(sem)
@@ -275,6 +298,7 @@ public func SDL_TryWaitSemaphore_cj(sem: SDL_Semaphore): Bool {
  * @param timeoutMS 超时毫秒数
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_WaitSemaphoreTimeout_cj(sem: SDL_Semaphore, timeoutMS: Int32): Bool {
     return unsafe {
         SDL_WaitSemaphoreTimeout(sem, timeoutMS)
@@ -285,6 +309,7 @@ public func SDL_WaitSemaphoreTimeout_cj(sem: SDL_Semaphore, timeoutMS: Int32): B
  * @brief 发送信号量（计数值加一）
  * @param sem 信号量指针
  */
+@When[os != "WASI"]
 public func SDL_SignalSemaphore_cj(sem: SDL_Semaphore): Unit {
     unsafe {
         SDL_SignalSemaphore(sem)
@@ -299,6 +324,7 @@ public func SDL_SignalSemaphore_cj(sem: SDL_Semaphore): Unit {
  * @brief 创建条件变量
  * @return SDL_Condition 条件变量指针（null 表示失败）
  */
+@When[os != "WASI"]
 public func SDL_CreateCondition_cj(): SDL_Condition {
     return unsafe {
         SDL_CreateCondition()
@@ -309,6 +335,7 @@ public func SDL_CreateCondition_cj(): SDL_Condition {
  * @brief 销毁条件变量
  * @param cond 条件变量指针
  */
+@When[os != "WASI"]
 public func SDL_DestroyCondition_cj(cond: SDL_Condition): Unit {
     unsafe {
         SDL_DestroyCondition(cond)
@@ -319,6 +346,7 @@ public func SDL_DestroyCondition_cj(cond: SDL_Condition): Unit {
  * @brief 唤醒一个等待线程
  * @param cond 条件变量指针
  */
+@When[os != "WASI"]
 public func SDL_SignalCondition_cj(cond: SDL_Condition): Unit {
     unsafe {
         SDL_SignalCondition(cond)
@@ -329,6 +357,7 @@ public func SDL_SignalCondition_cj(cond: SDL_Condition): Unit {
  * @brief 唤醒所有等待线程
  * @param cond 条件变量指针
  */
+@When[os != "WASI"]
 public func SDL_BroadcastCondition_cj(cond: SDL_Condition): Unit {
     unsafe {
         SDL_BroadcastCondition(cond)
@@ -341,6 +370,7 @@ public func SDL_BroadcastCondition_cj(cond: SDL_Condition): Unit {
  * @param mutex 互斥锁指针
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_WaitCondition_cj(cond: SDL_Condition, mutex: SDL_Mutex): Bool {
     return unsafe {
         SDL_WaitCondition(cond, mutex)
@@ -354,6 +384,7 @@ public func SDL_WaitCondition_cj(cond: SDL_Condition, mutex: SDL_Mutex): Bool {
  * @param timeoutMS 超时毫秒数
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_WaitConditionTimeout_cj(cond: SDL_Condition, mutex: SDL_Mutex, timeoutMS: Int32): Bool {
     return unsafe {
         SDL_WaitConditionTimeout(cond, mutex, timeoutMS)
@@ -367,6 +398,7 @@ public func SDL_WaitConditionTimeout_cj(cond: SDL_Condition, mutex: SDL_Mutex, t
  * @param destructor 析构函数指针（暂以 CPointer<Unit> 占位，可传 null）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetTLS_cj(id: UInt32, value: CPointer<Unit>, destructor: CPointer<Unit>): Bool {
     return unsafe {
         SDL_SetTLS(id, value, destructor)
@@ -378,6 +410,7 @@ public func SDL_SetTLS_cj(id: UInt32, value: CPointer<Unit>, destructor: CPointe
  * @param id TLS 键 ID
  * @return CPointer<Unit> 存储的指针值（未设置返回 null）
  */
+@When[os != "WASI"]
 public func SDL_GetTLS_cj(id: UInt32): CPointer<Unit> {
     return unsafe {
         SDL_GetTLS(id)
@@ -387,6 +420,7 @@ public func SDL_GetTLS_cj(id: UInt32): CPointer<Unit> {
 /**
  * @brief 清理当前线程的全部线程局部存储
  */
+@When[os != "WASI"]
 public func SDL_CleanupTLS_cj(): Unit {
     unsafe {
         SDL_CleanupTLS()
@@ -398,6 +432,7 @@ public func SDL_CleanupTLS_cj(): Unit {
  * @param priority 线程优先级（SDL_THREAD_PRIORITY_*）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetCurrentThreadPriority_cj(priority: Int32): Bool {
     return unsafe {
         SDL_SetCurrentThreadPriority(priority)
@@ -409,6 +444,7 @@ public func SDL_SetCurrentThreadPriority_cj(priority: Int32): Bool {
  * @param thread 线程指针
  * @return Int32 线程状态（SDL_THREAD_*）
  */
+@When[os != "WASI"]
 public func SDL_GetThreadState_cj(thread: CPointer<Unit>): Int32 {
     return unsafe {
         SDL_GetThreadState(thread)

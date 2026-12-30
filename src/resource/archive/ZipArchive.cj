@@ -58,6 +58,7 @@ package three.resource.archive
 
 import std.collection.*
 import std.fs.*
+import three.resource.loader.readResourceBytes
 import three.utils.memory.AutoFreePtr
 import three.utils.log.*
 import three.utils.log.macros.*
@@ -327,7 +328,7 @@ public class ZipArchive {
      */
     public static func loadFromFile(path: String): Option<ZipArchive> {
         try {
-            let bytes = File.readFrom(path)
+            let bytes = readResourceBytes(path)
             return ZipArchive.loadFromBytes(bytes)
         } catch (e: Exception) {
             @LogError(["archive", "ZIP 文件读取失败 path=${path}: ${e}"])

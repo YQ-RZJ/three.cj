@@ -136,7 +136,7 @@ public class FileLoader <: Loader {
             this.manager.itemStart(resolvedUrl)
 
             // 读取文件内容
-            let bytes = File.readFrom(resolvedUrl)
+            let bytes = readResourceBytes(resolvedUrl)
 
             // 根据 responseType 转换数据
             

@@ -62,9 +62,9 @@ public class TestWindow <: WindowEngine {
         @LogInfo(["ibl", "【2/5】初始化 ThreeRenderer（绑定窗口 ${hwnd}，${w}x${h}）..."])
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let ok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
+        let ok = this.renderer.initialize(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!ok) {
-            @LogError(["ibl", "ThreeRenderer.initBgfx 失败！"])
+            @LogError(["ibl", "ThreeRenderer.initialize 失败！"])
             this.requestClose()
             return
         }
@@ -142,6 +142,7 @@ public class TestWindow <: WindowEngine {
     }
 }
 
+@When[os != "WASI"]
 main(): Int64 {
     @LogInfo(["ibl", "=== IBL/PBR 环境贴图工作流（PMREM CubeUV + 六色天空盒 + 金属反射球）==="])
 

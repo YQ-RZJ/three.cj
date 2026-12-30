@@ -93,8 +93,7 @@ public class OBJLoader <: Loader {
         try {
             this.manager.itemStart(url)
             let fullPath = if (this.path != "") { this.path + "/" + url } else { url }
-            let filePath = Path(fullPath)
-            let bytes = File.readFrom(filePath)
+            let bytes = readResourceBytes(fullPath)
             let text = String.fromUtf8(bytes)
             let group = this.parse(text)
             this.manager.itemEnd(url)

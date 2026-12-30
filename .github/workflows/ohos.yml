@@ -3,64 +3,64 @@ name: three-ohos
 on:
   workflow_dispatch:
     inputs:
-      product-type:
-        description: "产物类型，留空=全量（动态+静态都编译）；可填 dynamic（仅动态）或 static（仅静态）"
+      release-tag:
+        description: "发布目标 tag（手动触发时填写，如 v1.4.0-cjcj；产物上传到该 GitHub Release；留空=不上传）"
         required: false
         default: ""
-      cangjie-url:
-        description: "仓颉 SDK（linux-x64-ohos tar.gz）下载链接，如 cangjie-sdk-linux-x64-ohos-1.2.0.tar.gz"
-        required: true
-        default: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-linux-x64-ohos-1.2.0.tar.gz&objectKey=6ab1e9f0e4bd101f57762f58"
+      product-type:
+        description: "产物类型：默认 static（本分支 cjcj 静态产物）"
+        required: false
+        default: "static"
+      cjcj-url:
+        description: "cjcj 工具链（linux-x64-ohos tar.gz）"
+        required: false
+        default: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-linux-x64-ohos.tar.gz"
       ohos-sdk-url:
-        description: "OHOS SDK（含 native 组件的 windows_linux 大包）下载地址，如华为云 6.1-LTS ohos-sdk-windows_linux-public.tar.gz"
-        required: true
-        default: "https://repo.huaweicloud.com/harmonyos/os/6.1-LTS/ohos-sdk-windows_linux-public.tar.gz"
+        description: "OHOS SDK（含 native 组件的 windows_linux 大包）下载地址，默认对齐 cxx cjcj 侧锁定的 5.0.1-Release"
+        required: false
+        default: "https://repo.huaweicloud.com/openharmony/os/5.0.1-Release/ohos-sdk-windows_linux-public.tar.gz"
       native-libs-url-x86_64:
-        description: "cxx 静态库包（ohos/x86_64 release static tar.gz）"
-        required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-x86_64-release-static.tar.gz"
+        description: "cxx cjcj 静态库包（ohos/x86_64 release static tar.gz）"
+        required: false
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ohos-x86_64-release-static.tar.gz"
       native-libs-url-arm64-v8a:
-        description: "cxx 静态库包（ohos/arm64-v8a release static tar.gz）"
-        required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-arm64-v8a-release-static.tar.gz"
+        description: "cxx cjcj 静态库包（ohos/arm64-v8a release static tar.gz）"
+        required: false
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ohos-arm64-v8a-release-static.tar.gz"
       native-libs-url-host:
         description: "宏包宿主链接用的静态库包（linux/x86_64 release static tar.gz）"
-        required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-x86_64-release-static.tar.gz"
+        required: false
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-linux-x86_64-release-static.tar.gz"
       native-libs-shared-url-x86_64:
         description: "ohos/x86_64 动态库包（release shared tar.gz，从中提取 libSDL3.so）"
-        required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-x86_64-release-shared.tar.gz"
+        required: false
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ohos-x86_64-release-shared.tar.gz"
       native-libs-shared-url-arm64-v8a:
         description: "ohos/arm64-v8a 动态库包（release shared tar.gz，从中提取 libSDL3.so）"
-        required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-arm64-v8a-release-shared.tar.gz"
+        required: false
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ohos-arm64-v8a-release-shared.tar.gz"
       arches:
         description: "架构，逗号分隔：arm64-v8a,x86_64（留空=全部）"
         required: false
         default: ""
   push:
-    tags: ["v*"]
-  pull_request:
-    types: [closed]
-    branches: [main]
+    tags: ["v*-cjcj"]
 
-# push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
+# push 触发时没有 workflow_dispatch inputs，默认值在这里兜底
 env:
-  CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-linux-x64-ohos-1.2.0.tar.gz&objectKey=6ab1e9f0e4bd101f57762f58"
-  OHOS_SDK_URL: "https://repo.huaweicloud.com/harmonyos/os/6.1-LTS/ohos-sdk-windows_linux-public.tar.gz"
-  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-x86_64-release-static.tar.gz"
-  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-arm64-v8a-release-static.tar.gz"
-  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-x86_64-release-static.tar.gz"
-  NATIVE_LIBS_SHARED_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-x86_64-release-shared.tar.gz"
-  NATIVE_LIBS_SHARED_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-arm64-v8a-release-shared.tar.gz"
+  CJCJ_URL: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-linux-x64-ohos.tar.gz"
+  OHOS_SDK_URL: "https://repo.huaweicloud.com/openharmony/os/5.0.1-Release/ohos-sdk-windows_linux-public.tar.gz"
+  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ohos-x86_64-release-static.tar.gz"
+  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ohos-arm64-v8a-release-static.tar.gz"
+  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-linux-x86_64-release-static.tar.gz"
+  NATIVE_LIBS_SHARED_URL_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ohos-x86_64-release-shared.tar.gz"
+  NATIVE_LIBS_SHARED_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-ohos-arm64-v8a-release-shared.tar.gz"
 
 permissions:
   contents: read
 
 jobs:
   config:
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     outputs:
       arches: ${{ steps.set.outputs.arches }}
@@ -73,10 +73,9 @@ jobs:
 
   build:
     needs: config
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     name: ${{ matrix.arch }}
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
@@ -112,15 +111,18 @@ jobs:
           test -n "$NATIVE_DIR" || { echo "[ERROR] native 组件内未找到 sysroot"; exit 1; }
           echo "DEVECO_OH_NATIVE_HOME=$(cd "$NATIVE_DIR" && pwd)" >> "$GITHUB_ENV"
 
-      - name: Install Cangjie SDK (ohos variant)
+      - name: Install cjcj SDK (ohos variant)
         run: |
-          curl -fsSL --retry 3 --retry-delay 5 -o /tmp/cangjie-sdk.tar.gz "${{ inputs.cangjie-url || env.CANGJIE_URL }}"
-          mkdir -p /opt/cangjie-sdk && tar -xzf /tmp/cangjie-sdk.tar.gz -C /opt/cangjie-sdk
-          CJ_DIR=$(dirname "$(find /opt/cangjie-sdk -maxdepth 3 -name envsetup.sh | head -1)")
-          test -n "$CJ_DIR" || { echo "[ERROR] 未找到 envsetup.sh"; exit 1; }
-          echo "DEVECO_CANGJIE_HOME=$CJ_DIR" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 --retry-delay 5 -o /tmp/cjcj-sdk.tar.gz "${{ inputs.cjcj-url || env.CJCJ_URL }}"
+          mkdir -p /opt/cjcj-sdk && tar -xzf /tmp/cjcj-sdk.tar.gz -C /opt/cjcj-sdk
+          chmod -R u+rwX /opt/cjcj-sdk
+          CJC=$(find /opt/cjcj-sdk -maxdepth 4 -type f -path '*/bin/cjc' | head -1)
+          if [ -z "$CJC" ]; then
+            echo "[ERROR] 未找到 bin/cjc"; exit 1
+          fi
+          CJ_DIR=$(dirname "$(dirname "$CJC")")
           echo "CANGJIE_HOME=$CJ_DIR" >> "$GITHUB_ENV"
-          echo "$CJ_DIR/bin" >> "$GITHUB_PATH"
+          echo "DEVECO_CANGJIE_HOME=$CJ_DIR" >> "$GITHUB_ENV"
 
       - name: Resolve native libs URL
         run: |
@@ -139,16 +141,15 @@ jobs:
           esac
           echo "SDL3_URL=$SDL3_URL" >> "$GITHUB_ENV"
 
-      - name: Build three
+      - name: Build three (cjcj)
         run: |
-          source "$CANGJIE_HOME/envsetup.sh"
-          cjc -v
           python3 .github/scripts/build_three.py \
-            --product-type "${{ inputs.product-type }}" \
+            --product-type "${{ inputs.product-type || 'static' }}" \
             --platform ohos --arch ${{ matrix.arch }} \
             --native-url "$NATIVE_URL" \
             --sdl3-url "$SDL3_URL" \
-            --host-url "$HOST_URL" --host-tag LINUX_X64
+            --host-url "$HOST_URL" --host-tag LINUX_X64 \
+            --jobs 4
 
       - name: Upload shared zip
         uses: actions/upload-artifact@v4
@@ -168,7 +169,7 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+    if: (github.event_name == 'push' && startsWith(github.ref_name, 'v')) || inputs.release-tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -179,11 +180,11 @@ jobs:
           merge-multiple: true
           path: release-assets
 
-      - name: Publish release (直接上传各静态/动态库 zip，不再套总包)
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: three.cj ${{ github.ref_name }}
+          tag_name: ${{ inputs.release-tag || github.ref_name }}
+          name: three.cj ${{ inputs.release-tag || github.ref_name }}
           files: release-assets/*.zip
           generate_release_notes: true
           fail_on_unmatched_files: true

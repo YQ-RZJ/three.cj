@@ -26,7 +26,7 @@
  * @explain[zh-cn] 本文件不直接调用任何后端绑定 API：GPU 能力经引擎抽象层
  * （IRenderBackend，由后端实现包提供）下发，命令线程路由由后端命令执行器
  * （gfxBackendExec）承担。对外公开面为受控高级 API（render/renderAsync/
- * syncFrame/initBgfx/setSize/setClearColor/present/setRenderTarget/
+ * syncFrame/initialize/setSize/setClearColor/present/setRenderTarget/
  * getRenderTarget/setShadowType/release/getRendererType/getCapabilities 与
  * runOnRenderThread 逃生舱）；GPU 资源句柄不在公开面上——引擎内的 pass 系
  * 经 Pass 基类内建后端访问与 EngineRenderTarget 资源对象操作资源，外部
@@ -40,7 +40,7 @@
  * through the engine abstraction layer (IRenderBackend, provided by the backend
  * implementation package), and command-thread routing is handled by the backend
  * command executor (gfxBackendExec). The public surface is the controlled
- * high-level API (render/renderAsync/syncFrame/initBgfx/setSize/setClearColor/
+ * high-level API (render/renderAsync/syncFrame/initialize/setSize/setClearColor/
  * present/setRenderTarget/getRenderTarget/setShadowType/release/getRendererType/
  * getCapabilities plus the runOnRenderThread escape hatch); GPU resource handles
  * stay off the public face — engine-internal passes operate resources through the
@@ -124,11 +124,19 @@ public let DEFAULT_RENDERER_TYPE: UInt32 = GfxRendererType.OpenGLES.value()
 public let DEFAULT_RENDERER_TYPE: UInt32 = GfxRendererType.Metal.value()
 
 /**
+ * @brief[zh-cn] 默认渲染器类型（WASI：OpenGLES/WebGL2）
+ *
+ * @brief[en] Default renderer type (WASI: OpenGLES/WebGL2)
+ */
+@When[os == "WASI"]
+public let DEFAULT_RENDERER_TYPE: UInt32 = GfxRendererType.OpenGLES.value()
+
+/**
  * @brief[zh-cn] 默认渲染器类型（未知平台回退值）
  *
  * @brief[en] Default renderer type (unknown platform fallback value)
  */
-@When[os != "Windows" && os != "Linux" && os != "macOS" && os != "iOS"]
+@When[os != "Windows" && os != "Linux" && os != "macOS" && os != "iOS" && os != "WASI"]
 public let DEFAULT_RENDERER_TYPE: UInt32 = 0u32
 
 /**
@@ -286,16 +294,16 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
     }
 
     // ===== 后端初始化配置 =====
-    // initBgfx 时由实参写入，setSize 触发后端 reset 时复用同一份 flags，
+    // initialize 时由实参写入，setSize 触发后端 reset 时复用同一份 flags，
     // 避免 reset 后 V-Sync / MSAA 等状态与初始化时不一致。
-    // 默认与 initBgfx 的默认参数一致：不开 V-Sync、不开 MSAA。
+    // 默认与 initialize 的默认参数一致：不开 V-Sync、不开 MSAA。
     private var _resetFlags: UInt32 = GfxResetFlag.NONE
 
     // ===== 尺寸 =====
     private var _width: Int32 = 0
     private var _height: Int32 = 0
 
-    private var _initBgfxResult: Bool = false
+    private var _initializeResult: Bool = false
 
     public init() {
         super(BgfxBackend())
@@ -330,13 +338,13 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
      * dimensions using pixelRatio before passing to the backend. Future startup parameters are
      * added to RendererInitOptions without changing this signature.
      */
-    public func initBgfx(
+    public func initialize(
         hwnd: UIntNative,
         width: Int32,
         height: Int32,
         options!: RendererInitOptions = RendererInitOptions()
     ): Bool {
-        this._initBgfxResult = false
+        this._initializeResult = false
         gfxBackendExec.execSync(
             {
                 =>
@@ -350,8 +358,8 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
                     // reset 标志位由启动配置统一计算，缓存供 setSize 的后端 reset 复用，
                     // 保证 reset 前后呈现设置一致。
                     this._resetFlags = options.toResetFlags()
-                    this._initBgfxResult = this.backend.initialize(hwnd, physicalW, physicalH, options: options)
-                    if (this._initBgfxResult) {
+                    this._initializeResult = this.backend.initialize(hwnd, physicalW, physicalH, options: options)
+                    if (this._initializeResult) {
                         this
                             .backend
                             .setViewClear(this.viewId, GfxClearFlag.COLOR | GfxClearFlag.DEPTH, this.clearColor,
@@ -360,13 +368,13 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
                     }
             }
         )
-        if (!this._initBgfxResult) {
+        if (!this._initializeResult) {
             // 初始化失败：回收已启动的 shader 编译器线程与 bgfx 命令线程，
             // 避免调用方走 skip 分支时进程因残留线程无法退出（表现为测试挂起）。
             ShaderLibs.release()
             this.backend.shutdown()
         }
-        return this._initBgfxResult
+        return this._initializeResult
     }
 
     // ===== 渲染入口 =====
@@ -547,7 +555,7 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
         this._width = physicalW
         this._height = physicalH
         // 表面尺寸变化（旋转/窗口缩放）后必须重建后备缓冲，否则后备缓冲尺寸与
-        // surface 不匹配 → 横屏后画面闪烁/内容错乱。flags 复用 initBgfx 写入的
+        // surface 不匹配 → 横屏后画面闪烁/内容错乱。flags 复用 initialize 写入的
         // _resetFlags（V-Sync / MSAA 等），保证 reset 前后呈现设置一致；
         // format 传格式计数哨兵，后端沿用初始化时的后台缓冲格式。
         if (changed) {
@@ -690,7 +698,7 @@ public class ThreeRenderer <: Renderer & IRenderer & IReleasable {
     /**
      * @brief[zh-cn] 清空调试文本覆盖层
      * @explain[zh-cn] 画面内调试文本（dbgTextPrintf）的每帧入口，转发到渲染后端，
-     * 经命令线程异步投递（纯输出型，免跨线程往返）。使用前提：initBgfx 前后
+     * 经命令线程异步投递（纯输出型，免跨线程往返）。使用前提：initialize 前后
      * 经 setDebug(DEBUG_TEXT) 开启调试文本覆盖层。
      * @param[zh-cn] attr 文本属性（前景/背景色，同 bgfx 约定）
      * @param[zh-cn] small true 使用小号字体

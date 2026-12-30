@@ -42,6 +42,33 @@ public func getTime_cj(): Int64 {
     return unsafe { ___tracy_get_time() }
 }
 
+@When[os == "WASI"]
+public func startupProfiler_cj(): Unit {
+    unsafe { ___tracy_startup_profiler() }
+}
+
+@When[os != "WASI"]
+public func startupProfiler_cj(): Unit {}
+
+@When[os == "WASI"]
+public func shutdownProfiler_cj(): Unit {
+    unsafe { ___tracy_shutdown_profiler() }
+}
+
+@When[os != "WASI"]
+public func shutdownProfiler_cj(): Unit {}
+
+@When[os == "WASI"]
+public func profilerStarted_cj(): Bool {
+    return unsafe { ___tracy_profiler_started() } != 0
+}
+
+// 原生 Tracy 未启用 TRACY_DELAYED_INIT / TRACY_MANUAL_LIFETIME，随 CRT 自动启动。
+@When[os != "WASI"]
+public func profilerStarted_cj(): Bool {
+    return true
+}
+
 /**
  * @brief 开始采样分析（sampling profiling）
  * @return 非 0 表示成功启动

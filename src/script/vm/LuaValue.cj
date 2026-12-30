@@ -85,9 +85,9 @@ public enum LuaVariant {
      */
     | Number(Float64)
     /**
-     * @brief[zh-cn] 整数（LuaJIT 支持 64 位整数）
+     * @brief[zh-cn] 整数（Lua 5.5.1 使用 64 位整数）
      *
-     * @brief[en] Integer (LuaJIT supports 64-bit integers)
+     * @brief[en] Integer (Lua 5.5.1 uses 64-bit integers)
      */
     | Integer(Int64)
     /**
@@ -247,9 +247,9 @@ public struct LuaValue <: Hashable & Equatable<LuaValue> & Comparable<LuaValue> 
     }
 
     /**
-     * @brief[zh-cn] 整数（LuaJIT 支持 64 位整数）
+     * @brief[zh-cn] 整数（Lua 5.5.1 使用 64 位整数）
      *
-     * @brief[en] Integer (LuaJIT supports 64-bit integers)
+     * @brief[en] Integer (Lua 5.5.1 uses 64-bit integers)
      */
     public static func Integer(i: Int64): LuaValue {
         return LuaValue(LuaVariant.Integer(i))

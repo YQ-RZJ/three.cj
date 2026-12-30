@@ -73,6 +73,14 @@
  * // 主循环每帧：
  * chan.update()
  *
+ * @attention[zh-cn] 仅原生宿主可用（底层依赖 std.net.UdpSocket）。浏览器/WASI 没有
+ * 原始 UDP；wasm32-wasi 下 UdpSocket 的 bind/sendTo/receiveFrom 抛 SocketException，
+ * bind() 返回 false、update()/send() 无法工作。浏览器侧请改用 SocketClient（WebSocket
+ * 宿主桥）。
+ * @attention[en] Native hosts only (built on std.net.UdpSocket). Browsers/WASI have no
+ * raw UDP; under wasm32-wasi UdpSocket's bind/sendTo/receiveFrom throw SocketException, so
+ * bind() returns false and update()/send() cannot work. Use SocketClient (WebSocket host
+ * bridge) in the browser instead.
  */
 package three.network.transport
 

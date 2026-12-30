@@ -105,13 +105,13 @@ public class LuaError <: Exception {
 /**
  * @brief[zh-cn] Lua 回调重入深度超限异常
  * @explain[zh-cn] 由 LuaCallback.call 在嵌套层数达到 LuaCallback.reentryLimit 时抛出。
- * 该异常发生在 C 栈被打穿之前，用于主动中断调用链，避免退化为 LuaJIT 返回路径死循环。
+ * 该异常发生在 C 栈被打穿之前，用于主动中断调用链，避免退化为 Lua 返回路径死循环。
  * 在 Lua 触发的绑定方法内抛出时，会被绑定分派层转成 lua_error，Lua 侧可被 pcall 捕获。
  *
  * @brief[en] Lua callback reentry-limit exception
  * @explain[en] Thrown by LuaCallback.call once nesting reaches LuaCallback.reentryLimit.
  * It fires before the C stack is exhausted, actively breaking the call chain instead of
- * degrading into a LuaJIT return-path infinite loop. When thrown inside a Lua-triggered
+ * degrading into a Lua return-path infinite loop. When thrown inside a Lua-triggered
  * binding method, the dispatch layer converts it into lua_error, catchable via pcall.
  */
 public class LuaReentryLimitError <: Exception {

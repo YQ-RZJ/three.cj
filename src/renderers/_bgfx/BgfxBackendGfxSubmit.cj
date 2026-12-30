@@ -349,11 +349,32 @@ extend BgfxBackend {
     // ========================================================================
 
     /** 清空调试文本覆盖层（纯输出型：单向投递，免跨线程往返）。 */
+    @When[os == "WASI"]
+    public func dbgTextClear(attr: UInt8, small: Bool): Unit {
+        gfxBackendExec.execAsync({=> bgfx.three_host_debug_text_clear_cj()})
+    }
+
+    /** 清空调试文本覆盖层（纯输出型：单向投递，免跨线程往返）。 */
+    @When[os != "WASI"]
     public func dbgTextClear(attr: UInt8, small: Bool): Unit {
         gfxBackendExec.execAsync({=> bgfx.bgfx_dbg_text_clear_cj(attr, small)})
     }
 
     /** 在调试文本覆盖层打印（C 风格格式字符串；CString 分配/释放在命令线程上完成）。 */
+    @When[os == "WASI"]
+    public func dbgTextPrintf(x: UInt16, y: UInt16, attr: UInt8, format: String): Unit {
+        gfxBackendExec.execAsync(
+            {
+                =>
+                    let cFormat = unsafe { LibC.mallocCString(format) }
+                    bgfx.three_host_debug_text_printf_cj(x, y, attr, cFormat)
+                    unsafe { LibC.free(cFormat) }
+            }
+        )
+    }
+
+    /** 在调试文本覆盖层打印（C 风格格式字符串；CString 分配/释放在命令线程上完成）。 */
+    @When[os != "WASI"]
     public func dbgTextPrintf(x: UInt16, y: UInt16, attr: UInt8, format: String): Unit {
         gfxBackendExec.execAsync(
             {

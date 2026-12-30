@@ -62,6 +62,14 @@ import three.utils.safe.IReleasable
  * @brief[en] TCP server
  * @explain[en] A game-development-friendly wrapper around std.net.TcpServerSocket with
  * port binding and blocking client acceptance.
+ *
+ * @attention[zh-cn] 仅原生宿主可用（std.net.TcpServerSocket 监听真实 TCP 端口）。
+ * 浏览器/WASI 不能监听端口；wasm32-wasi 下 std.net.TcpServerSocket 的 bind/accept
+ * 抛 SocketException，本封装捕获后返回 false / None。公开面保持存在以便跨平台编译。
+ * @attention[en] Native hosts only (std.net.TcpServerSocket listens on a real TCP port).
+ * Browsers/WASI cannot listen on ports; under wasm32-wasi std.net.TcpServerSocket.bind/accept
+ * throw SocketException, which this wrapper catches and turns into false / None. The public
+ * surface is kept for cross-platform compilation.
  */
 public class SocketServer <: IReleasable {
     /**
@@ -110,9 +118,11 @@ public class SocketServer <: IReleasable {
     /**
      * @brief[zh-cn] 绑定端口（同步）
      * @return[zh-cn] 绑定成功返回 true；失败返回 false
+     * @attention[zh-cn] wasm32-wasi 不支持监听端口，恒返回 false。
      *
      * @brief[en] Binds the port (synchronous)
      * @return[en] Returns true on success, false on failure
+     * @attention[en] Listening is unsupported on wasm32-wasi; always returns false.
      */
     public func bind(): Bool {
         if (this._bound) { return true }
@@ -130,9 +140,11 @@ public class SocketServer <: IReleasable {
     /**
      * @brief[zh-cn] 阻塞接受一个客户端连接
      * @return[zh-cn] 返回包装好的 SocketClient；未绑定或出错时返回 None
+     * @attention[zh-cn] wasm32-wasi 不支持监听端口，恒返回 None。
      *
      * @brief[en] Accepts a client connection (blocking)
      * @return[en] Returns a wrapped SocketClient, or None when not bound or on error
+     * @attention[en] Listening is unsupported on wasm32-wasi; always returns None.
      */
     public func accept(): Option<SocketClient> {
         if (let Some(s) <- this._socket) {

@@ -278,6 +278,13 @@ public class SSAOPass <: ScenePass {
         deltaTime: Float64
     ): Unit {
         if (!this.enabled) { return }
+        // 预编译输出阶段 program（ssaoapply）：在创建浮点 RT / 多视图渲染之前编译，
+        // 规避 ANGLE/D3D11 在大量浮点 RT 绑定后再编译该 program 失败（空 info log）的问题。
+        for (shaderName in ["ssaoblur", "ssaoapply"]) {
+            if (let Some(sp) <- PostProcessingShaders.get(shaderName)) {
+                sp.compile()
+            }
+        }
         this._renderer = Some(renderer)
         // 尺寸未设置时默认取渲染器尺寸（composer.setSize 会转发，但防御性兜底）
         this.ensureRenderSize(renderer)

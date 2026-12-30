@@ -15,7 +15,7 @@ package ohos_app_cangjie_entry
  *    OHOS_XcomponentExport 会把该 XComponent 注册进 SDL 注册表并挂接触摸/键鼠回调；
  *  - SDL 建窗时直接从注册表取该 XComponent 的 native window 建窗，native window
  *    经 SDL_PROP_WINDOW_OHOS_WINDOW_POINTER 交给本文件 onInit 里的
- *    ThreeRenderer.initBgfx 绑定渲染；
+ *    ThreeRenderer.initialize 绑定渲染；
  *  - 输入事件按 xcompentId 路由进该 SDL 窗口，经 InputEngine 查询。
  */
 
@@ -236,7 +236,7 @@ public class ThreeWindow <: WindowEngine {
         let h = if (rh > 0i32) { rh } else { this.getHeight() }
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let rok = this.renderer.initBgfx(hwnd, w, h)
+        let rok = this.renderer.initialize(hwnd, w, h)
         if (!rok) {
             this.requestClose()
             return

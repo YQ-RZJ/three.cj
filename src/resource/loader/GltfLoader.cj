@@ -102,8 +102,7 @@ public class GltfLoader <: Loader {
         try {
             this.manager.itemStart(url)
             let fullPath = if (this.path != "") { this.path + "/" + url } else { url }
-            let filePath = Path(fullPath)
-            let bytes = File.readFrom(filePath)
+            let bytes = readResourceBytes(fullPath)
 
             // 判断文件类型
             let nameStr = fullPath
@@ -924,6 +923,34 @@ public class GltfLoader <: Loader {
         return (jsonResult, binResult)
     }
 
+    /**
+     * @brief[zh-cn] 从内存原始字节加载 glTF（.gltf JSON 或 .glb 二进制）
+     * @param[zh-cn] data 原始文件字节
+     * @param[zh-cn] basePath 外部资源（.bin/贴图）基准路径，可为空
+     * @return[zh-cn] 解析得到的场景根 Group
+     *
+     * @brief[en] Load a glTF (.gltf JSON or .glb binary) from raw bytes
+     * @param[en] data Raw file bytes
+     * @param[en] basePath Base path for external resources (.bin/textures); may be empty
+     * @return[en] The parsed scene root Group
+     *
+     * @explain[zh-cn] 供无法读取引擎文件系统的上层用字节直接加载 glTF/GLB：自动识别 GLB 魔数
+     * （"glTF"），GLB 走 parseGlb+parse，否则按 JSON 文本解析。不读文件。
+     * @explain[en] Lets upper layers that cannot use the engine filesystem load glTF/GLB from
+     * bytes: auto-detects the GLB magic ("glTF"); GLB goes through parseGlb+parse, otherwise
+     * parsed as JSON text. No file reads.
+     */
+    public func loadFromBytes(data: Array<UInt8>, basePath!: String = ""): Group {
+        let isGlb = data.size >= 4 && data[0] == 0x67u8 && data[1] == 0x6Cu8 && data[2] == 0x54u8 &&
+            data[3] == 0x46u8
+        if (isGlb) {
+            let (json, bin) = this.parseGlb(data)
+            return this.parse(json, bin, basePath)
+        }
+        let json = this.parseJsonToHashMap(String.fromUtf8(data))
+        return this.parse(json, Array<UInt8>(), basePath)
+    }
+
     // =========================================================================
     // 缓冲加载
     // =========================================================================
@@ -948,7 +975,7 @@ public class GltfLoader <: Loader {
                 } else {
                     let binPath = Path(basePath).join(uri)
                     try {
-                        let binBytes = File.readFrom(binPath)
+                        let binBytes = readResourceBytes(binPath.toString())
                         result.add(binBytes)
                     } catch (_: Exception) {
                         result.add(Array<UInt8>(byteLength, { _ => 0u8 }))

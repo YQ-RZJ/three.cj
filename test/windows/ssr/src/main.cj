@@ -64,9 +64,9 @@ public class TestWindow <: WindowEngine {
         println("[2/5] 初始化 BgfxRenderer（绑定窗口 ${hwnd}, ${w}x${h}）...")
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let ok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
+        let ok = this.renderer.initialize(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!ok) {
-            println("  ThreeRenderer.initBgfx 失败!")
+            println("  ThreeRenderer.initialize 失败!")
             this.requestClose()
             return
         }
@@ -368,6 +368,7 @@ public class TestWindow <: WindowEngine {
     }
 }
 
+@When[os != "WASI"]
 main(args: Array<String>): Int64 {
     // --capture：自动模式第 45 帧抓取 SSR 全部中间 RT（含反射 RT/反射深度 RT）并退出
     for (a in args) {

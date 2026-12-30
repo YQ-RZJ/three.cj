@@ -229,6 +229,9 @@ public class ProfZone <: Resource {
      */
     private static func beginCtx(name: String, file: String,
                                  line: UInt32, function: String, color: UInt32): TracyCZoneCtx {
+        if (!profilerStarted_cj()) {
+            return TracyCZoneCtx(0, 0)
+        }
         let srcloc = srclocHandle(name, file, line, function, color)
         return emitZoneBegin_cj(srcloc, true)
     }
@@ -240,6 +243,9 @@ public class ProfZone <: Resource {
      */
     private static func beginCtxByKey(key: Int64, name: String, file: String,
                                       line: UInt32, function: String, color: UInt32): TracyCZoneCtx {
+        if (!profilerStarted_cj()) {
+            return TracyCZoneCtx(0, 0)
+        }
         let srcloc = srclocHandleByKey(key, name, file, line, function, color)
         return emitZoneBegin_cj(srcloc, true)
     }
@@ -1274,6 +1280,18 @@ public class Sampling {
  * @brief[en] State queries — connection status, clock, thread name.
  */
 public class ProfilerState {
+    public static func start(): Unit {
+        if (!profilerStarted_cj()) {
+            startupProfiler_cj()
+        }
+    }
+
+    public static func stop(): Unit {
+        if (profilerStarted_cj()) {
+            shutdownProfiler_cj()
+        }
+    }
+
     /**
      * @brief[zh-cn] profiler GUI 是否已连接
      *

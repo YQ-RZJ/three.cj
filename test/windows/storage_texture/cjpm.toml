@@ -2,7 +2,7 @@
   cjc-version = "1.1.0"
   compile-option = "-Woff unused -g -O0"
   description = "storage texture test - compute writes a texture, readback verify and draw-stage sampling on D3D11"
-  link-option = "-l user32 -l gdi32 -l winmm -l imm32 -l ole32 -l oleaut32 -l version -l uuid -l setupapi -l shell32 -l dinput8 -l hid"
+  link-option = ""
   name = "storageTextureTest"
   output-type = "executable"
   override-compile-option = ""
@@ -12,8 +12,15 @@
   [package.package-configuration]
 
 [target]
+
+  # ---- wasm32-wasi (browser WebGL2) ----
+  [target.wasm32-unknown-wasi]
+    compile-option = "-Woff unused --wasm-threads -O2"
+    link-option = "-L ../../../libs -l:libimgui.a -l:libbimg_capi.a -l:libbimg_decode.a -l:libbimg_encode.a -l:libgeometryc_capi.a -l:libshaderc_capi.a -l:libbgfx.a -l:libbimg.a -l:libbx.a -l:libminiaudio.a -l:libjoltc.a -l:libJolt.a -l:libstd.net.a -l:libwebgl_glue.a -lc++ -lc++abi -lwasi-emulated-signal -lwasi-emulated-process-clocks -z stack-size=8388608 --max-memory=134217728 --allow-undefined -lthree.network.http -lthree._vendor.webnet --export-if-defined=three_host_call_ctors --export-if-defined=_CGP18storageTextureTestiiHv --export=three_host_malloc --export=three_host_free --export=three_app_boot --export=three_app_frame --export=three_app_resize --export=three_app_shutdown"
+    [target.wasm32-unknown-wasi.bin-dependencies]
+      path-option = [ "../../../target/wasm32-unknown-wasi/release/three" ]
   # ---- Windows (MinGW) ----
   [target.x86_64-w64-mingw32]
-    link-option = "-L ../../../libs @../../../libs/exclude.rsp -l:libtracyc.a -l:libimgui.a -l:libSDL3.a -l:libbimg_capi.a -l:libbimg_decode.a -l:libbimg_encode.a -l:libgeometryc_capi.a -l:libshaderc_capi.a -l:libbgfx.a -l:libbimg.a -l:libbx.a -l:libOpenAL32.a -l:libminiaudio.a -l:libjoltc.a -l:libJolt.a -l:libluajit.a -l:libtlsbridge.a -l:libssl.a -l:libcrypto.a -l:libcommon.a -l:libdefault.a -l:libc++.a -l:libunwind.a -lhid -luser32 -lgdi32 -lwinmm -limm32 -lole32 -loleaut32 -lversion -luuid -lsetupapi -lshell32 -ldinput8 -ld3d11 -ldxgi -ld3dcompiler -lavrt -ldsound -lws2_32 -lcrypt32 -ladvapi32 -lz -ldbghelp -lsecur32"
+    link-option = "-L ../../../libs @../../../libs/exclude.rsp -l:libtracyc.a -l:libimgui.a -l:libSDL3.a -l:libbimg_capi.a -l:libbimg_decode.a -l:libbimg_encode.a -l:libgeometryc_capi.a -l:libshaderc_capi.a -l:libbgfx.a -l:libbimg.a -l:libbx.a -l:libOpenAL32.a -l:libminiaudio.a -l:libjoltc.a -l:libJolt.a -l:liblua.a -l:libtlsbridge.a -l:libssl.a -l:libcrypto.a -l:libcommon.a -l:libdefault.a -l:libc++.a -l:libunwind.a -lhid -luser32 -lgdi32 -lwinmm -limm32 -lole32 -loleaut32 -lversion -luuid -lsetupapi -lshell32 -ldinput8 -ld3d11 -ldxgi -ld3dcompiler -lavrt -ldsound -lws2_32 -lcrypt32 -ladvapi32 -lz -ldbghelp -lsecur32"
     [target.x86_64-w64-mingw32.bin-dependencies]
       path-option = [ "../../../target/release/three" ]

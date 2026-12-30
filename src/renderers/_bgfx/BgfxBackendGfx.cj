@@ -109,11 +109,19 @@ internal let GFX_DEFAULT_RENDERER_TYPE: UInt32 = bgfx.RendererType.OpenGLES.valu
 internal let GFX_DEFAULT_RENDERER_TYPE: UInt32 = bgfx.RendererType.Metal.value()
 
 /**
+ * @brief[zh-cn] 后端默认渲染器类型（WASI：OpenGLES/WebGL2）
+ *
+ * @brief[en] Backend default renderer type (WASI: OpenGLES/WebGL2)
+ */
+@When[os == "WASI"]
+internal let GFX_DEFAULT_RENDERER_TYPE: UInt32 = bgfx.RendererType.OpenGLES.value()
+
+/**
  * @brief[zh-cn] 后端默认渲染器类型（未知平台回退值：自动选择）
  *
  * @brief[en] Backend default renderer type (unknown platform fallback: auto)
  */
-@When[os != "Windows" && os != "Linux" && os != "macOS" && os != "iOS"]
+@When[os != "Windows" && os != "Linux" && os != "macOS" && os != "iOS" && os != "WASI"]
 internal let GFX_DEFAULT_RENDERER_TYPE: UInt32 = 0u32
 
 /**

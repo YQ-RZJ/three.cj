@@ -1467,11 +1467,11 @@ vec4 SMAABlendingWeightCalculationPS(vec2 texcoord, sampler2D edgesTex, sampler2
     if (e.g > 0.0) {
         vec2 d;
         vec2 coords;
-        coords.x = SMAASearchXLeft(edgesTex, searchTex, texcoord - vec2(0.25, 0.125) * u_resolution, texcoord.x - 2.0 * u_resolution.x);
+        coords.x = SMAASearchXLeft(edgesTex, searchTex, texcoord - vec2(0.25, 0.125) * u_resolution.xy, texcoord.x - 2.0 * u_resolution.x);
         d.x = coords.x;
         coords.y = texcoord.y - 0.25 * u_resolution.y;
         float e1 = texture2D(edgesTex, coords).r;
-        coords.x = SMAASearchXRight(edgesTex, searchTex, texcoord + vec2(0.125, 0.25) * u_resolution - vec2(0.0, 0.0), texcoord.x + 2.0 * u_resolution.x);
+        coords.x = SMAASearchXRight(edgesTex, searchTex, texcoord + vec2(0.125, 0.25) * u_resolution.xy - vec2(0.0, 0.0), texcoord.x + 2.0 * u_resolution.x);
         d.y = coords.x;
         d = d / u_resolution.x - (texcoord.x / u_resolution.x - 0.5 * (texcoord.x / u_resolution.x));
         vec2 sqrt_d = sqrt(abs(d));
@@ -1482,11 +1482,11 @@ vec4 SMAABlendingWeightCalculationPS(vec2 texcoord, sampler2D edgesTex, sampler2
     if (e.r > 0.0) {
         vec2 d;
         vec2 coords;
-        coords.y = SMAASearchYUp(edgesTex, searchTex, texcoord + vec2(0.25, 0.125) * u_resolution, texcoord.y + 2.0 * u_resolution.y);
+        coords.y = SMAASearchYUp(edgesTex, searchTex, texcoord + vec2(0.25, 0.125) * u_resolution.xy, texcoord.y + 2.0 * u_resolution.y);
         d.x = coords.y;
         coords.x = texcoord.x + 0.25 * u_resolution.x;
         float e1 = texture2D(edgesTex, coords).g;
-        coords.y = SMAASearchYDown(edgesTex, searchTex, texcoord + vec2(0.125, -0.25) * u_resolution, texcoord.y - 2.0 * u_resolution.y);
+        coords.y = SMAASearchYDown(edgesTex, searchTex, texcoord + vec2(0.125, -0.25) * u_resolution.xy, texcoord.y - 2.0 * u_resolution.y);
         d.y = coords.y;
         d = d / u_resolution.y - (texcoord.y / u_resolution.y - 0.5 * (texcoord.y / u_resolution.y));
         vec2 sqrt_d = sqrt(abs(d));
@@ -1597,17 +1597,17 @@ uniform mat4 u_projMatrix;
 uniform mat4 u_invProjMatrix;
 uniform vec4 u_ssaoParams;  // x=kernelRadius, y=minDistance, z=maxDistance
 
-// 左手系深度反投影（perspectiveDepthToViewZ：viewZ 为正，depth ∈ [0,1]（near→0, far→1））
-// 右手系公式分母是 (far-near)*depth - far，符号相反，直接用会得到负 viewZ → 波纹
-float getViewZ(in float depth) {
-    return (u_cameraNearFar.x * u_cameraNearFar.y) / (u_cameraNearFar.y - (u_cameraNearFar.y - u_cameraNearFar.x) * depth);
+// tDepth 由 ssaodepth pass 写入归一化线性深度 viewZToOrthographicDepth ∈ [0,1]（near→0, far→1）。
+float getLinearDepth(in vec2 uv) {
+    return texture2D(tDepth, uv).x;
 }
 
-// 线性深度 [0,1]（viewZToOrthographicDepth：viewZ 为正，(viewZ-near)/(far-near)）
-float getLinearDepth(in vec2 uv) {
-    float fragCoordZ = texture2D(tDepth, uv).x;
-    float viewZ = getViewZ(fragCoordZ);
-    return (viewZ - u_cameraNearFar.x) / (u_cameraNearFar.y - u_cameraNearFar.x);
+// 线性深度 → 透视投影 NDC z（[0,1]，与 u_projMatrix/u_invProjMatrix 的引擎投影约定一致）
+float linearToPerspectiveDepth(in float linearDepth) {
+    float nearZ = u_cameraNearFar.x;
+    float farZ = u_cameraNearFar.y;
+    float viewZ = nearZ + linearDepth * (farZ - nearZ);
+    return ((viewZ - nearZ) * farZ) / ((farZ - nearZ) * viewZ);
 }
 
 // 左手系 view 空间位置反投影：直接用逆投影矩阵反投影 NDC。
@@ -1622,15 +1622,15 @@ vec3 getViewPosition(in vec2 uv, in float depth, in float viewZ) {
 
 void main()
 {
-    float depth = texture2D(tDepth, v_blitUV).x;
+    float depth = texture2D(tDepth, v_blitUV).x;  // 线性深度 [0,1]
     // 背景：depth RT clear 为 1.0（白），far 处深度≈1.0，用阈值跳过（避免深度精度误差误判）
     if (depth >= 0.999) {
         gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
         return;
     }
 
-    float viewZ = getViewZ(depth);
-    vec3 viewPosition = getViewPosition(v_blitUV, depth, viewZ);
+    float viewZ = u_cameraNearFar.x + depth * (u_cameraNearFar.y - u_cameraNearFar.x);
+    vec3 viewPosition = getViewPosition(v_blitUV, linearToPerspectiveDepth(depth), viewZ);
     vec3 viewNormal = texture2D(tNormal, v_blitUV).xyz * 2.0 - 1.0;
 
     vec2 noiseScale = vec2(u_resolution.x / 4.0, u_resolution.y / 4.0);
@@ -1642,13 +1642,19 @@ void main()
     vec3 bitangent = cross(viewNormal, tangent);
     mat3 kernelMatrix = mat3(tangent, bitangent, viewNormal);
 
+    // 拷贝到局部数组后再动态索引（规避 ANGLE/D3D11 直接动态索引 uniform 数组导致 GPU 崩溃）
+    vec4 ssaoKernel[32];
+    for (int i = 0; i < 32; i++) {
+        ssaoKernel[i] = u_kernel[i];
+    }
     float occlusion = 0.0;
     for (int i = 0; i < 32; i++) {
-        vec3 sampleVector = mul(kernelMatrix, u_kernel[i].xyz);
+        vec3 sampleVector = mul(kernelMatrix, ssaoKernel[i].xyz);
         vec3 samplePoint = viewPosition + (sampleVector * u_ssaoParams.x);
         vec4 samplePointNDC = mul(u_projMatrix, vec4(samplePoint, 1.0));
         samplePointNDC /= samplePointNDC.w;
-        vec2 samplePointUv = samplePointNDC.xy * 0.5 + 0.5;
+        // 顶部原点 uv：ndc.y=+1 顶 → v=0 顶
+        vec2 samplePointUv = vec2(samplePointNDC.x * 0.5 + 0.5, 0.5 - samplePointNDC.y * 0.5);
         float realDepth = getLinearDepth(samplePointUv);
         float sampleDepth = (samplePoint.z - u_cameraNearFar.x) / (u_cameraNearFar.y - u_cameraNearFar.x);
         float delta = sampleDepth - realDepth;
@@ -2059,12 +2065,16 @@ vec3 getViewNormal(in vec2 uv) {
     return texture2D(tNormal, uv).rgb * 2.0 - 1.0;
 }
 
+vec3 getColor(in vec2 uv) {
+    return texture2D(tDiffuse, uv).rgb;
+}
+
 float getLuminance(in vec3 a) {
     return dot(vec3(0.2125, 0.7154, 0.0721), a);
 }
 
 void denoiseSample(in vec3 center, in vec3 viewNormal, in vec3 viewPos, in vec2 sampleUv, inout vec3 denoised, inout float totalWeight) {
-    vec3 neighborColor = texture2D(tDiffuse, sampleUv).rgb;
+    vec3 neighborColor = getColor(sampleUv);
     float sampleDepth = getDepth(sampleUv);
     vec3 sampleNormal = getViewNormal(sampleUv);
     vec3 viewPosSample = getViewPosition(sampleUv, sampleDepth);
@@ -2090,7 +2100,7 @@ void main()
         gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
         return;
     }
-    vec3 center = texture2D(tDiffuse, v_blitUV).rgb;
+    vec3 center = getColor(v_blitUV);
     vec3 viewPos = getViewPosition(v_blitUV, depth);
 
     vec2 noiseUv = v_blitUV * u_resolution.xy / u_noiseResolution.xy;
@@ -2100,10 +2110,15 @@ void main()
     vec2 noiseVec = vec2(sin(nv * 2.0 * PI), cos(nv * 2.0 * PI));
     mat2 rotationMatrix = mat2(noiseVec.x, -noiseVec.y, noiseVec.x, noiseVec.y);
 
+    // 拷贝到局部数组后再动态索引（规避 ANGLE/D3D11 直接动态索引 uniform 数组导致 GPU 崩溃）
+    vec4 poissonDisk[16];
+    for (int i = 0; i < 16; i++) {
+        poissonDisk[i] = u_poissonDisk[i];
+    }
     float totalWeight = 1.0;
     vec3 denoised = center;
     for (int i = 0; i < SAMPLES; i++) {
-        vec3 sampleDir = u_poissonDisk[i].xyz;
+        vec3 sampleDir = poissonDisk[i].xyz;
         vec2 offset = mul(rotationMatrix, sampleDir.xy * (1.0 + sampleDir.z * (u_pdParams.w - 1.0)) / u_resolution.xy);
         vec2 sampleUv = v_blitUV + offset;
         denoiseSample(center, viewNormal, viewPos, sampleUv, denoised, totalWeight);
@@ -2352,12 +2367,19 @@ void main()
     bool rBreak = false;
     bool lBreak = false;
 
-    float weightSum = u_sampleWeights[0].x;
+    // 拷贝到局部数组后再动态索引（规避 ANGLE/D3D11 直接动态索引 uniform 数组导致 GPU 崩溃）
+    vec4 sampleOffsets[9];
+    vec4 sampleWeights[9];
+    for (int k = 0; k < 9; k++) {
+        sampleOffsets[k] = u_sampleOffsets[k];
+        sampleWeights[k] = u_sampleWeights[k];
+    }
+    float weightSum = sampleWeights[0].x;
     vec4 diffuseSum = texture2D(tDiffuse, v_blitUV) * weightSum;
 
     for (int i = 1; i <= KERNEL_RADIUS; i++) {
-        float sampleWeight = u_sampleWeights[i].x;
-        vec2 sampleUvOffset = u_sampleOffsets[i].xy * invSize;
+        float sampleWeight = sampleWeights[i].x;
+        vec2 sampleUvOffset = sampleOffsets[i].xy * invSize;
 
         vec2 sampleUv = v_blitUV + sampleUvOffset;
         float viewZ = -getViewZ(getDepth(sampleUv));
@@ -2630,7 +2652,7 @@ void main() {
     //   0=未拒绝/命中, 1=背景, 2=厚度未命中(穿透), 3=背面剔除, 4=距离剔除, 5=循环结束未命中
     float dbgReason = 0.0;
 
-    [loop]
+    LOOP
     for (int i = 1; ; i++) {
         // 退出条件 1：距离覆盖完整射线（动态比较 if(i>=totalStep) break）
         if (float(i) >= totalStep) break;
@@ -3595,6 +3617,7 @@ $input v_blitUV
 
 SAMPLER2D(tDiffuse, 0);
 SAMPLER3D(u_cloudMap, 1);
+SAMPLER2D(tDepth, 2);
 
 uniform mat4 u_cloudInvViewProj; // 逆视图投影矩阵（重建世界射线；避开 bgfx 内置 u_invViewProj）
 uniform vec4 u_cameraPos;     // xyz=相机世界位置
@@ -3678,6 +3701,22 @@ void main()
     }
 
     bounds.x = max(bounds.x, 0.0);
+
+    // 场景深度遮挡：tDepth 为 readBuffer 深度附件（窗口深度 == 引擎 NDC z），
+    // 反投影求场景点沿射线距离，裁剪云盒远端点 → 底座/几何体可遮挡体积云
+    float sceneDepth = texture2D(tDepth, v_blitUV).x;
+    if (sceneDepth < 0.9999) {
+        vec4 scenePosH = mul(u_cloudInvViewProj, vec4(ndc, sceneDepth, 1.0));
+        vec3 scenePos = scenePosH.xyz / scenePosH.w;
+        float sceneDist = length(scenePos - rayOrigin);
+        if (sceneDist < bounds.y) {
+            bounds.y = sceneDist;
+        }
+    }
+    if (bounds.x > bounds.y) {
+        gl_FragColor = texture2D(tDiffuse, v_blitUV);
+        return;
+    }
 
     float stepSize = (bounds.y - bounds.x) / u_steps.x;
 

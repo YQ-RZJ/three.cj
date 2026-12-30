@@ -44,7 +44,7 @@ foreign func ma_decode_file(
 @FastNative
 foreign func ma_decode_memory(
     pData: CPointer<Unit>,
-    dataSize: UInt64,
+    dataSize: UIntNative,
     pConfig: CPointer<Unit>,
     pFrameCountOut: CPointer<UInt64>,
     ppPCMFramesOut: CPointer<CPointer<Unit>>
@@ -113,7 +113,7 @@ foreign func ma_decoder_init_file_w(
 @FastNative
 foreign func ma_decoder_init_memory(
     pData: CPointer<Unit>,
-    dataSize: UInt64,
+    dataSize: UIntNative,
     pConfig: CPointer<Unit>,
     pDecoder: CPointer<Unit>
 ): Int32
@@ -258,7 +258,7 @@ foreign func ma_decoder_get_data_format(
     pChannels: CPointer<UInt32>,
     pSampleRate: CPointer<UInt32>,
     pChannelMap: CPointer<UInt8>,
-    channelMapCap: UInt64
+    channelMapCap: UIntNative
 ): Int32
 
 /**

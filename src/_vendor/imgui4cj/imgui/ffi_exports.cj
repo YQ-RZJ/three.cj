@@ -1412,7 +1412,7 @@ public func ImColor_ImColor_U32_cj(rgba: UInt32): CPointer<Unit> { return unsafe
 
 public func ImColor_SetHSV_cj(self: CPointer<Unit>, h: Float32, s: Float32, v: Float32, a: Float32): Unit { unsafe { ImColor_SetHSV(self, h, s, v, a) } }
 
-public func ImColor_HSV_cj(h: Float32, s: Float32, v: Float32, a: Float32): CPointer<Unit> { return unsafe { ImColor_HSV(h, s, v, a) } }
+public func ImColor_HSV_cj(h: Float32, s: Float32, v: Float32, a: Float32): ImColor { return unsafe { ImColor_HSV(h, s, v, a) } }
 
 public func ImGuiSelectionBasicStorage_ImGuiSelectionBasicStorage_cj(): CPointer<Unit> { return unsafe { ImGuiSelectionBasicStorage_ImGuiSelectionBasicStorage() } }
 
@@ -1632,7 +1632,7 @@ public func ImTextureData_GetSizeInBytes_cj(self: CPointer<Unit>): Int32 { retur
 
 public func ImTextureData_GetPitch_cj(self: CPointer<Unit>): Int32 { return unsafe { ImTextureData_GetPitch(self) } }
 
-public func ImTextureData_GetTexRef_cj(self: CPointer<Unit>): CPointer<Unit> { return unsafe { ImTextureData_GetTexRef(self) } }
+public func ImTextureData_GetTexRef_cj(out: CPointer<Unit>, self: CPointer<Unit>): Unit { unsafe { ImTextureData_GetTexRef(out, self) } }
 
 public func ImTextureData_GetTexID_cj(self: CPointer<Unit>): UInt64 { return unsafe { ImTextureData_GetTexID(self) } }
 
@@ -2485,10 +2485,6 @@ public func ImGuiKeyOwnerData_ImGuiKeyOwnerData_cj(): CPointer<Unit> { return un
 
 public func ImGuiKeyOwnerData_destroy_cj(self: CPointer<Unit>): Unit { unsafe { ImGuiKeyOwnerData_destroy(self) } }
 
-public func ImGuiListClipperRange_FromIndices_cj(min: Int32, max: Int32): CPointer<Unit> { return unsafe { ImGuiListClipperRange_FromIndices(min, max) } }
-
-public func ImGuiListClipperRange_FromPositions_cj(y1: Float32, y2: Float32, off_min: Int32, off_max: Int32): CPointer<Unit> { return unsafe { ImGuiListClipperRange_FromPositions(y1, y2, off_min, off_max) } }
-
 public func ImGuiListClipperData_ImGuiListClipperData_cj(): CPointer<Unit> { return unsafe { ImGuiListClipperData_ImGuiListClipperData() } }
 
 public func ImGuiListClipperData_destroy_cj(self: CPointer<Unit>): Unit { unsafe { ImGuiListClipperData_destroy(self) } }
@@ -2541,11 +2537,11 @@ public func ImGuiViewportP_CalcWorkRectSize_cj(self: CPointer<Unit>, inset_min: 
 
 public func ImGuiViewportP_UpdateWorkRect_cj(self: CPointer<Unit>): Unit { unsafe { ImGuiViewportP_UpdateWorkRect(self) } }
 
-public func ImGuiViewportP_GetMainRect_cj(self: CPointer<Unit>): CPointer<Unit> { return unsafe { ImGuiViewportP_GetMainRect(self) } }
+public func ImGuiViewportP_GetMainRect_cj(self: CPointer<Unit>): ImRect { return unsafe { ImGuiViewportP_GetMainRect(self) } }
 
-public func ImGuiViewportP_GetWorkRect_cj(self: CPointer<Unit>): CPointer<Unit> { return unsafe { ImGuiViewportP_GetWorkRect(self) } }
+public func ImGuiViewportP_GetWorkRect_cj(self: CPointer<Unit>): ImRect { return unsafe { ImGuiViewportP_GetWorkRect(self) } }
 
-public func ImGuiViewportP_GetBuildWorkRect_cj(self: CPointer<Unit>): CPointer<Unit> { return unsafe { ImGuiViewportP_GetBuildWorkRect(self) } }
+public func ImGuiViewportP_GetBuildWorkRect_cj(self: CPointer<Unit>): ImRect { return unsafe { ImGuiViewportP_GetBuildWorkRect(self) } }
 
 public func ImGuiWindowSettings_ImGuiWindowSettings_cj(): CPointer<Unit> { return unsafe { ImGuiWindowSettings_ImGuiWindowSettings() } }
 
@@ -2595,11 +2591,11 @@ public func ImGuiWindow_GetIDFromPos_cj(self: CPointer<Unit>, p_abs: ImVec2): UI
 
 public func ImGuiWindow_GetIDFromRectangle_cj(self: CPointer<Unit>, r_abs: CPointer<Unit>): UInt32 { return unsafe { ImGuiWindow_GetIDFromRectangle(self, r_abs) } }
 
-public func ImGuiWindow_Rect_cj(self: CPointer<Unit>): CPointer<Unit> { return unsafe { ImGuiWindow_Rect(self) } }
+public func ImGuiWindow_Rect_cj(self: CPointer<Unit>): ImRect { return unsafe { ImGuiWindow_Rect(self) } }
 
-public func ImGuiWindow_TitleBarRect_cj(self: CPointer<Unit>): CPointer<Unit> { return unsafe { ImGuiWindow_TitleBarRect(self) } }
+public func ImGuiWindow_TitleBarRect_cj(self: CPointer<Unit>): ImRect { return unsafe { ImGuiWindow_TitleBarRect(self) } }
 
-public func ImGuiWindow_MenuBarRect_cj(self: CPointer<Unit>): CPointer<Unit> { return unsafe { ImGuiWindow_MenuBarRect(self) } }
+public func ImGuiWindow_MenuBarRect_cj(self: CPointer<Unit>): ImRect { return unsafe { ImGuiWindow_MenuBarRect(self) } }
 
 public func ImGuiTabItem_ImGuiTabItem_cj(): CPointer<Unit> { return unsafe { ImGuiTabItem_ImGuiTabItem() } }
 
@@ -2713,7 +2709,7 @@ public func igTableBeginCell_cj(table: CPointer<Unit>, column_n: Int32): Unit { 
 
 public func igTableEndCell_cj(table: CPointer<Unit>): Unit { unsafe { igTableEndCell(table) } }
 
-public func igTableGetCellBgRect_cj(table: CPointer<Unit>, column_n: Int32): CPointer<Unit> { return unsafe { igTableGetCellBgRect(table, column_n) } }
+public func igTableGetCellBgRect_cj(table: CPointer<Unit>, column_n: Int32): ImRect { return unsafe { igTableGetCellBgRect(table, column_n) } }
 
 public func igTableGetColumnName_TablePtr_cj(table: CPointer<Unit>, column_n: Int32): String {
     return unsafe {
@@ -2822,9 +2818,9 @@ public func igSetWindowHiddenAndSkipItemsForCurrentFrame_cj(window: CPointer<Uni
 
 public func igSetWindowParentWindowForFocusRoute_cj(window: CPointer<Unit>, parent_window: CPointer<Unit>): Unit { unsafe { igSetWindowParentWindowForFocusRoute(window, parent_window) } }
 
-public func igWindowRectAbsToRel_cj(window: CPointer<Unit>, r: CPointer<Unit>): CPointer<Unit> { return unsafe { igWindowRectAbsToRel(window, r) } }
+public func igWindowRectAbsToRel_cj(window: CPointer<Unit>, r: CPointer<Unit>): ImRect { return unsafe { igWindowRectAbsToRel(window, r) } }
 
-public func igWindowRectRelToAbs_cj(window: CPointer<Unit>, r: CPointer<Unit>): CPointer<Unit> { return unsafe { igWindowRectRelToAbs(window, r) } }
+public func igWindowRectRelToAbs_cj(window: CPointer<Unit>, r: CPointer<Unit>): ImRect { return unsafe { igWindowRectRelToAbs(window, r) } }
 
 public func igWindowPosAbsToRel_cj(window: CPointer<Unit>, p: ImVec2): ImVec2 { return unsafe { igWindowPosAbsToRel(window, p) } }
 
@@ -3041,7 +3037,7 @@ public func igClosePopupsExceptModals_cj(): Unit { unsafe { igClosePopupsExceptM
 
 public func igIsPopupOpen_ID_cj(id: UInt32, popup_flags: Int32): Int32 { return unsafe { igIsPopupOpen_ID(id, popup_flags) } }
 
-public func igGetPopupAllowedExtentRect_cj(window: CPointer<Unit>): CPointer<Unit> { return unsafe { igGetPopupAllowedExtentRect(window) } }
+public func igGetPopupAllowedExtentRect_cj(window: CPointer<Unit>): ImRect { return unsafe { igGetPopupAllowedExtentRect(window) } }
 
 public func igGetTopMostPopupModal_cj(): CPointer<Unit> { return unsafe { igGetTopMostPopupModal() } }
 
@@ -3356,7 +3352,7 @@ public func igScrollbar_cj(axis: Int32): Unit { unsafe { igScrollbar(axis) } }
 
 public func igScrollbarEx_cj(bb: CPointer<Unit>, id: UInt32, axis: Int32, p_scroll_v: CPointer<Int64>, avail_v: Int64, contents_v: Int64, draw_rounding_flags: Int32): Int32 { return unsafe { igScrollbarEx(bb, id, axis, p_scroll_v, avail_v, contents_v, draw_rounding_flags) } }
 
-public func igGetWindowScrollbarRect_cj(window: CPointer<Unit>, axis: Int32): CPointer<Unit> { return unsafe { igGetWindowScrollbarRect(window, axis) } }
+public func igGetWindowScrollbarRect_cj(window: CPointer<Unit>, axis: Int32): ImRect { return unsafe { igGetWindowScrollbarRect(window, axis) } }
 
 public func igGetWindowScrollbarID_cj(window: CPointer<Unit>, axis: Int32): UInt32 { return unsafe { igGetWindowScrollbarID(window, axis) } }
 
@@ -3566,7 +3562,7 @@ public func igImFontAtlasTextureGrow_cj(atlas: CPointer<Unit>, old_w: Int32, old
 
 public func igImFontAtlasTextureCompact_cj(atlas: CPointer<Unit>): Unit { unsafe { igImFontAtlasTextureCompact(atlas) } }
 
-public func igImFontAtlasTextureGetSizeEstimate_cj(atlas: CPointer<Unit>): CPointer<Unit> { return unsafe { igImFontAtlasTextureGetSizeEstimate(atlas) } }
+public func igImFontAtlasTextureGetSizeEstimate_cj(atlas: CPointer<Unit>): ImVec2i { return unsafe { igImFontAtlasTextureGetSizeEstimate(atlas) } }
 
 public func igImFontAtlasBuildSetupFontSpecialGlyphs_cj(atlas: CPointer<Unit>, font: CPointer<Unit>, src: CPointer<Unit>): Unit { unsafe { igImFontAtlasBuildSetupFontSpecialGlyphs(atlas, font, src) } }
 

@@ -5,7 +5,7 @@
 
 <p align="center">
 <img alt="" src="https://img.shields.io/badge/version-1.4.0-red" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/cjc-v1.1.0 STS-yellow" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/cjc-v1.0.0↑-yellow" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/domain-Computer_Graphics-8A2BE2" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/platform-跨平台-lightgrey" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/Apache_2.0_License-gold" style="display: inline-block;" />
@@ -38,7 +38,7 @@
 - **动画系统** — AnimationClip / AnimationMixer / AnimationAction / KeyframeTrack（布尔/颜色/数值/四元数/字符串/向量）
 - **物理引擎集成** — 基于 Jolt 的可插拔物理后端，物理世界独立线程运行，支持刚体/角色/约束/Object3D 绑定，以及高度场地形、布料软体、载具、布娃娃等扩展物理对象与调试渲染器
 - **音频子系统** — 基于 OpenAL，音频上下文 / 监听器 / 静态·位置·流式音源 / 录音 / EFX 效果与滤波器
-- **脚本系统** — 基于 LuaJIT，仓颉与 Lua 双向绑定 + 脚本热更新
+- **脚本系统** — 基于 Lua 5.5.1，仓颉与 Lua 双向绑定 + 脚本热更新
 - **游戏网络栈** — PacketWriter/PacketReader 协议编解码 + Connection/ReliableChannel 可靠传输 + Lockstep 帧同步/SnapshotBuffer 快照插值
 - **窗口与输入引擎** — 基于 SDL3 的跨平台窗口引擎 v2（生命周期回调 + 每窗口独立事件泵），键盘/鼠标/触摸/手柄输入提供者
 - **GUI 子系统** — 基于 ImGui（imgui4cj）的即时模式 UI（`three.window.ui`）：`WindowEngine.useGui()` 一键启用，SDL3 事件桥接 + bgfx 渲染后端自动接入（均路由到对应系统线程），提供 30+ 控件（窗口/按钮/输入框/滑条/树/列表框/颜色选择等）与布局/菜单/标签页/表格/弹窗/拖放/字体/样式主题/自定义绘制列表能力
@@ -66,7 +66,7 @@
 | `three.resource` | 资源加载与缓存（模型/纹理/动画加载器、序列化、资源管线） | `src/resource/` |
 | `three.resource.pipeline` | 资源管线（AssetBundle 打包/读取、AssetManager 异步分帧加载、AssetCache 引用计数卸载） | `src/resource/pipeline/` |
 | `three.scene` | 场景管理（场景图、实体、ECS、Object3D、射线） | `src/scene/` |
-| `three.script` | 脚本系统（LuaJIT VM、双向绑定、热更新） | `src/script/` |
+| `three.script` | 脚本系统（Lua 5.5.1 VM、双向绑定、热更新） | `src/script/` |
 | `three.script.prebind` | Lua 预绑定（LuaBindingFactory/PrebindUtil，自动生成的双向绑定胶水代码） | `src/script/prebind/` |
 | `three.utils` | 工具库（日志、编解码、对象池、内存、分配器） | `src/utils/` |
 | `three.window` | 窗口与输入引擎（SDL3 窗口、输入提供者） | `src/window/` |
@@ -166,11 +166,11 @@ three/
 │   │   ├── entity/         # 可渲染实体（Mesh/Points/Line/Sprite/SkinnedMesh/InstancedMesh/LOD/BatchedMesh）
 │   │   ├── objects/        # 3D 对象基类（Object3D/Raycaster/Layers）
 │   │   └── scenegraph/     # 场景图（Scene/Group/Fog/FogExp2/ClippingGroup）
-│   ├── script/             # 脚本系统（LuaJIT）
+│   ├── script/             # 脚本系统（Lua 5.5.1）
 │   │   ├── binding/        # 仓颉 ↔ Lua 双向绑定（LuaBinder）
 │   │   ├── hotreload/      # 脚本热更新（LuaHotReload）
 │   │   ├── prebind/        # Lua 预绑定（LuaBindingFactory/PrebindUtil，含 _renderers_*/_animation_* 等自动生成绑定文件）
-│   │   └── vm/             # LuaJIT VM 封装（LuaVM/LuaValue/LuaTable/LuaFunction/LuaError）
+│   │   └── vm/             # Lua 5.5.1 VM 封装（LuaVM/LuaValue/LuaTable/LuaFunction/LuaError）
 │   ├── utils/              # 工具库
 │   │   ├── _interfaces/    # 接口子包（IPoolObject/IReleasable）
 │   │   ├── allocator/      # 对象 ID 分配器（IdAllocator）
@@ -200,12 +200,13 @@ three/
 | bgfx4cj | — | bgfx 渲染库仓颉封装 |
 | openalsoft4cj | — | OpenAL 音频库封装 |
 | jolt4cj | — | Jolt 物理引擎封装 |
-| luajit4cj | — | LuaJIT 脚本引擎封装 |
+| luajit4cj | — | Lua 5.5.1 脚本引擎绑定（沿用包名） |
 | httpclient4cj | — | HTTP 客户端封装 |
 | fastjson | — | JSON 序列化 |
 | sdl4cj | — | SDL3 窗口/输入封装 |
 | imgui4cj | — | ImGui 即时模式 UI 封装 |
 | tracy4cj | — | Tracy 实时性能剖析封装 |
+| cjcj-wasm | 0.0.8 | WebAssembly（wasm32-wasi）构建工具链，仅 wasm 构建需要 |
 | DevEco NDK / OHOS SDK | — | HarmonyOS 平台构建需要 |
 
 > 依赖库通过 `cjpm.toml` 的 git 依赖自动拉取；项目依赖的静态库文件按需置入 `libs/` 目录。
@@ -255,6 +256,81 @@ cjpm build
 > `python scripts/gen_exclude_rsp.py` 即可同时刷新两个文件
 > （详见 [scripts/README_zh.md](./scripts/README_zh.md)）。
 
+### 方式三：WebAssembly（wasm32-wasi）构建
+
+three.cj 也可编译为 `wasm32-unknown-wasi` 目标（浏览器 WebGL2 / Node 宿主运行）。wasm 侧的原生依赖库与 `std.net` 由 three.cj-cxx 仓库的 wasm 产物包提供：先下载产物，再用 cjcj-wasm 工具链编译。
+
+#### 1. 准备 cjcj-wasm 工具链
+
+- 从 [cjcj releases](https://github.com/cjcj-dev/cjcj/releases) 下载 wasm 发行版（如 `cjcj-0.0.8-<os>-<arch>-wasm.tar.gz`），解压到任意目录（下称 `<CJCJ_WASM>`）；
+- 按发行版自带的 `envsetup.sh` / `envsetup.bat` 设置 `CANGJIE_HOME=<CJCJ_WASM>` 与 `PATH`（至少包含 `bin`、`tools/bin`、`tools/lib`、`runtime/lib/<host>`、`lib/<host>`、`third_party/llvm/bin`、`third_party/python`）。
+
+> 说明：cjcj-wasm 的 `wasm32-wasi` 目标未内置 `std.net`，由下述产物包中的 `std.net.cjo` + `libstd.net.a` 提供。
+
+#### 2. 下载并解压 three.cj-cxx 的 wasm 产物包
+
+到 [three.cj-cxx](https://github.com/YQ-RZJ/three.cj-cxx) 的 Actions 产物或 Release 下载 `native-libs-wasm-wasm32-wasi-release-static.zip`（`native-libs-wasm` workflow 在打 `v*` tag 时自动发布），解压后：
+
+| 包内路径 | 放置位置 |
+|---|---|
+| `wasm/wasm32-wasi/release/static/*`（全部 `.a` 与 `std.net.cjo`，平铺无子目录） | `three/libs/` |
+| `web-runtime/vendor/*`（`webgl.js`、`webwindow.js`、`webaudio.js`、`webnet.js`、`net_client.js`、`webnet_worker.js`、`emscripten_gl_module.js/.wasm`） | `three/web-runtime/vendor/` |
+
+> 注意：wasm 静态库与 native 静态库同名（如 `libbgfx.a`），且统一放在 `libs/` 根目录（无 `stdshim/` 子目录，`std.net.cjo` 与 `libstd.net.a` 同在 `libs/` 根）。同一份 `libs/` 只能保存一套目标平台的库；如需同时保留 native 与 wasm 两套库，可为 wasm 单独建目录（如 `libs-wasm/`），把 `EXTEND_LIBS_PATH_WASM` 指向它，并同步修改测试工程 `cjpm.toml` 中 wasm target 的 `-L ../../../libs`。
+
+#### 3. 设置环境变量
+
+```powershell
+# Windows（PowerShell）
+$env:CANGJIE_HOME = "D:\path\to\cjcj-wasm"
+$env:EXTEND_LIBS_PATH_WASM = "D:\path\to\three\libs"   # 引擎 cjpm.toml wasm target 的 -L
+$env:CANGJIE_PATH = "D:\path\to\three\libs"            # 让 cjc 解析 import std.net.*（libs/std.net.cjo）
+# $env:EXTEND_LINK_OPTION_WASM = ""                     # 可选：追加 wasm 链接选项
+$env:cjHeapSize = "8GB"                                # 可选：引擎代码量大，增大编译堆
+```
+
+```bash
+# Linux / macOS
+export CANGJIE_HOME=/path/to/cjcj-wasm
+export EXTEND_LIBS_PATH_WASM=/path/to/three/libs
+export CANGJIE_PATH=/path/to/three/libs
+```
+
+> Windows 上编译时，引擎的宏包仍按宿主平台编译；如提示宿主侧库缺失，需按 native 构建的方式设置宿主变量（如 `EXTEND_LIBS_PATH_WIN_X64` 指向宿主静态库目录）。
+
+#### 4. 编译引擎（wasm）
+
+```bash
+# 在 three.cj 根目录
+cjpm build --target wasm32-unknown-wasi -j 8
+```
+
+产物位于 `target/wasm32-unknown-wasi/release/three/`（各子包 `.cjo` 与 `lib<包名>.a`），供测试/示例工程通过 `bin-dependencies` 引用。
+
+#### 5. 编译应用 / 示例
+
+`test/` 下的测试与示例工程均内置 `wasm32-unknown-wasi` target，以 `test/windows/boxshow` 为例：
+
+```bash
+cd test/windows/boxshow
+cjpm build --target wasm32-unknown-wasi -j 8
+```
+
+产物为 `target/wasm32-unknown-wasi/release/bin/main.wasm`。
+
+#### 6. 运行（浏览器）
+
+threaded wasm 构建需要跨源隔离（COOP/COEP），请使用支持该响应头的静态服务器（`web-runtime/serve.py` 已内置，站点根为 `three.cj` 的上级目录）：
+
+```bash
+# 在 three.cj 根目录
+python web-runtime/serve.py 8000
+```
+
+浏览器打开 `http://localhost:8000/<仓库目录名>/test/windows/boxshow/`（页面通过 `web-runtime/runtime.js` 加载 `main.wasm` 与 `web-runtime/vendor/` 下的宿主桥），不要用 `file://` 直接打开。运行契约、网络桥（HTTP fetch / WebSocket / Tracy）与能力差异详见 [`web-runtime/README.md`](./web-runtime/README.md)。
+
+> wasm32-wasi 为能力有损构建：没有原始 TCP/UDP 监听（`SocketServer`/`SocketUdp`/`ReliableChannel` 不可用，`SocketClient` 经宿主 WebSocket 桥）、HTTP 经浏览器 fetch 桥、窗口/输入/音频经宿主 JS 桥，相关说明见对应源码注释。
+
 ### 进阶编译配置（源码构建时生效）
 
 以下编译期环境变量作用于**源码构建**的引擎与业务代码；使用方式一（预构建产物）时，
@@ -264,7 +340,7 @@ cjpm build
 
 **源码构建（方式二）的关键环境变量**：引擎 `cjpm.toml` 各 target 的 `link-option`
 以 `-L ${EXTEND_LIBS_PATH_<系统>_<架构>}` 形式引用它作为原生静态库（bgfx/SDL3/OpenAL/
-Jolt/LuaJIT/OpenSSL/tracy 等）与符号控制文件（`exclude.rsp`/`symbols_elf.map`）的
+Jolt/Lua 5.5.1/OpenSSL/tracy 等）与符号控制文件（`exclude.rsp`/`symbols_elf.map`）的
 **查找路径**。未设置（或路径下缺少对应 `.a` 文件）时链接阶段直接报找不到库，编译失败。
 
 | 平台 | 变量 |
@@ -462,7 +538,7 @@ import three.window.ui.*          // 即时模式 UI（ImGui 控件）
 | bgfx（渲染引擎，含 bimg 图像库、bx 基础库） | https://github.com/bkaradzic/bgfx | BSD 2-Clause |
 | OpenAL Soft（音频） | https://github.com/kcat/openal-soft | LGPL-2.1-or-later |
 | Jolt Physics（物理） | https://github.com/jrouwe/JoltPhysics | MIT |
-| LuaJIT（脚本） | https://github.com/LuaJIT/LuaJIT | MIT |
+| Lua 5.5.1（脚本） | https://www.lua.org/ | MIT |
 | SDL3（窗口/输入） | https://github.com/libsdl-org/SDL | zlib |
 | OpenSSL | https://github.com/openssl/openssl | Apache-2.0 |
 | imgui | https://github.com/ocornut/imgui | MIT |

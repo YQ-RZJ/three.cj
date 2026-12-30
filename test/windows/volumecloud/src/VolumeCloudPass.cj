@@ -163,6 +163,11 @@ public class VolumeCloudPass <: ShaderPass & IReleasable {
     private var _invScratch: Array<Float64> = Array<Float64>(16, { _ => 0.0 })
 
     /**
+     * 本帧 readBuffer 深度附件纹理句柄（场景深度，供体积云遮挡裁剪）。
+     */
+    private var _sceneDepthTex: GfxTextureHandle = GfxTextureHandle.INVALID
+
+    /**
      * 构造 VolumeCloudPass。
      *
      * @param camera 相机（重建射线必需）
@@ -244,6 +249,12 @@ public class VolumeCloudPass <: ShaderPass & IReleasable {
             renderer, 1u8, uCloudMap, this._noiseTex,
             GfxSamplerFlag.U_CLAMP | GfxSamplerFlag.V_CLAMP | GfxSamplerFlag.W_CLAMP
         )
+        // 场景深度纹理（readBuffer 深度附件，stage 2，SAMPLER2D(tDepth, 2)）：
+        // 体积云据此裁剪云层远端点，让底座/几何体遮挡云
+        let uDepth = this._cachedUniform("tDepth", GfxUniformType.Sampler)
+        if (this._sceneDepthTex.isValid) {
+            this.bindTexture(renderer, 2u8, uDepth, this._sceneDepthTex, 0u32)
+        }
 
         // 逆视图投影矩阵（重建世界射线：world = invViewProj × ndc）
         let uInvViewProj = this._cachedUniform("u_cloudInvViewProj", GfxUniformType.Mat4)
@@ -293,6 +304,8 @@ public class VolumeCloudPass <: ShaderPass & IReleasable {
         deltaTime: Float64
     ): Unit {
         this.frame += 1
+        // 取 readBuffer 深度附件（attachment 1），bindExtraUniforms 绑到 tDepth 做遮挡裁剪
+        this._sceneDepthTex = this.getTexture(renderer, readBuffer, 1u8)
         super.render(renderer, writeBuffer, readBuffer, deltaTime)
     }
 

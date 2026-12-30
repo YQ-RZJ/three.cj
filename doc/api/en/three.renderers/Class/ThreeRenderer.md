@@ -126,9 +126,9 @@ Return:
 
 - The renderer backend type enum
 
-### func initBgfx\(UIntNative,Int32,Int32,RendererInitOptions\)
+### func initialize\(UIntNative,Int32,Int32,RendererInitOptions\)
 ```cj
-public func initBgfx(hwnd: UIntNative, width: Int32, height: Int32, options!: RendererInitOptions = RendererInitOptions()): Bool
+public func initialize(hwnd: UIntNative, width: Int32, height: Int32, options!: RendererInitOptions = RendererInitOptions()): Bool
 ```
 Initialize the render backend
 

@@ -46,55 +46,28 @@ float getShadowMask() {
 
 	#if NUM_DIR_LIGHT_SHADOWS > 0
 
-	// bgfx4cj: 数组化方向光阴影，按光源下标逐个累乘。
-	#if NUM_DIR_LIGHT_SHADOWS >= 1
-	shadow *= receiveShadow.x > 0.5 ? getShadow( directionalShadowMap[0], shadowMapSize.xy, shadowParams.x, u_dirShadowParams[0].x, shadowParams.w, vDirectionalShadowCoord ) : 1.0;
-	#endif
-	#if NUM_DIR_LIGHT_SHADOWS >= 2
-	shadow *= receiveShadow.x > 0.5 ? getShadow( directionalShadowMap[1], shadowMapSize.xy, shadowParams.x, u_dirShadowParams[1].x, shadowParams.w, vDirectionalShadowCoord ) : 1.0;
-	#endif
-	#if NUM_DIR_LIGHT_SHADOWS >= 3
-	shadow *= receiveShadow.x > 0.5 ? getShadow( directionalShadowMap[2], shadowMapSize.xy, shadowParams.x, u_dirShadowParams[2].x, shadowParams.w, vDirectionalShadowCoord ) : 1.0;
-	#endif
-	#if NUM_DIR_LIGHT_SHADOWS >= 4
-	shadow *= receiveShadow.x > 0.5 ? getShadow( directionalShadowMap[3], shadowMapSize.xy, shadowParams.x, u_dirShadowParams[3].x, shadowParams.w, vDirectionalShadowCoord ) : 1.0;
-	#endif
+	// bgfx4cj: 数组化方向光阴影，按光源下标逐个累乘；编译前按配置上限展开常量下标段（ShadowLightDispatch）。
+	// @bgfx-shadow-dispatch-begin maskDir
+		shadow *= receiveShadow.x > 0.5 ? getShadow( directionalShadowMap[{i}], shadowMapSize.xy, shadowParams.x, u_dirShadowParams[{i}].x, shadowParams.w, vDirectionalShadowCoord ) : 1.0;
+	// @bgfx-shadow-dispatch-end
 
 	#endif
-
 	#if NUM_SPOT_LIGHT_SHADOWS > 0
 
-	// bgfx4cj: 数组化聚光灯阴影，按光源下标逐个累乘。
-	#if NUM_SPOT_LIGHT_SHADOWS >= 1
-	shadow *= receiveShadow.x > 0.5 ? getShadow( spotShadowMap[0], shadowMapSize.xy, shadowParams.x, u_spotShadowParams[0].x, shadowParams.w, vSpotLightCoord ) : 1.0;
-	#endif
-	#if NUM_SPOT_LIGHT_SHADOWS >= 2
-	shadow *= receiveShadow.x > 0.5 ? getShadow( spotShadowMap[1], shadowMapSize.xy, shadowParams.x, u_spotShadowParams[1].x, shadowParams.w, vSpotLightCoord ) : 1.0;
-	#endif
-	#if NUM_SPOT_LIGHT_SHADOWS >= 3
-	shadow *= receiveShadow.x > 0.5 ? getShadow( spotShadowMap[2], shadowMapSize.xy, shadowParams.x, u_spotShadowParams[2].x, shadowParams.w, vSpotLightCoord ) : 1.0;
-	#endif
-	#if NUM_SPOT_LIGHT_SHADOWS >= 4
-	shadow *= receiveShadow.x > 0.5 ? getShadow( spotShadowMap[3], shadowMapSize.xy, shadowParams.x, u_spotShadowParams[3].x, shadowParams.w, vSpotLightCoord ) : 1.0;
-	#endif
+	// bgfx4cj: 数组化聚光灯阴影，按光源下标逐个累乘；编译前按配置上限展开常量下标段（ShadowLightDispatch）。
+	// @bgfx-shadow-dispatch-begin maskSpot
+		shadow *= receiveShadow.x > 0.5 ? getShadow( spotShadowMap[{i}], shadowMapSize.xy, shadowParams.x, u_spotShadowParams[{i}].x, shadowParams.w, vSpotLightCoord ) : 1.0;
+	// @bgfx-shadow-dispatch-end
 
 	#endif
-
 	#if NUM_POINT_LIGHT_SHADOWS > 0 && ( defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_BASIC ) )
 
-	// bgfx4cj: 数组化点光源 cube 阴影，按光源下标逐个累乘。
-	#if NUM_POINT_LIGHT_SHADOWS >= 1
-	shadow *= receiveShadow.x > 0.5 ? getPointShadow( pointShadowMap[0], shadowMapSize.xy, shadowParams.x, u_pointShadowParams[0].x, shadowParams.w, vec4( v_worldPos - u_pointShadowLightPos[0].xyz, 1.0 ), u_pointShadowNearFar[0].x, u_pointShadowNearFar[0].y ) : 1.0;
-	#endif
-	#if NUM_POINT_LIGHT_SHADOWS >= 2
-	shadow *= receiveShadow.x > 0.5 ? getPointShadow( pointShadowMap[1], shadowMapSize.xy, shadowParams.x, u_pointShadowParams[1].x, shadowParams.w, vec4( v_worldPos - u_pointShadowLightPos[1].xyz, 1.0 ), u_pointShadowNearFar[1].x, u_pointShadowNearFar[1].y ) : 1.0;
-	#endif
-	#if NUM_POINT_LIGHT_SHADOWS >= 3
-	shadow *= receiveShadow.x > 0.5 ? getPointShadow( pointShadowMap[2], shadowMapSize.xy, shadowParams.x, u_pointShadowParams[2].x, shadowParams.w, vec4( v_worldPos - u_pointShadowLightPos[2].xyz, 1.0 ), u_pointShadowNearFar[2].x, u_pointShadowNearFar[2].y ) : 1.0;
-	#endif
+	// bgfx4cj: 数组化点光源 cube 阴影，按光源下标逐个累乘；编译前按配置上限展开常量下标段（ShadowLightDispatch）。
+	// @bgfx-shadow-dispatch-begin maskPoint
+		shadow *= receiveShadow.x > 0.5 ? getPointShadow( pointShadowMap[{i}], shadowMapSize.xy, shadowParams.x, u_pointShadowParams[{i}].x, shadowParams.w, vec4( v_worldPos - u_pointShadowLightPos[{i}].xyz, 1.0 ), u_pointShadowNearFar[{i}].x, u_pointShadowNearFar[{i}].y ) : 1.0;
+	// @bgfx-shadow-dispatch-end
 
 	#endif
-
 	/*
 	#if NUM_RECT_AREA_LIGHTS > 0
 

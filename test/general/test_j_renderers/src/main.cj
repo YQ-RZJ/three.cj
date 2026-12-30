@@ -27,8 +27,8 @@ main(): Int64 {
     // ---- 步骤 2: 初始化 ThreeRenderer ----
     println("[2/4] 初始化 ThreeRenderer...")
     let renderer = ThreeRenderer()
-    let ok = renderer.initBgfx(g_hwnd, clientW, clientH)
-    if (!ok) { println("  ThreeRenderer.initBgfx 失败!"); return 1 }
+    let ok = renderer.initialize(g_hwnd, clientW, clientH)
+    if (!ok) { println("  ThreeRenderer.initialize 失败!"); return 1 }
     renderer.setSize(clientW, clientH)
     renderer.setClearColor(Color(0x30, 0x30, 0x60))
     println("  ThreeRenderer 初始化成功")

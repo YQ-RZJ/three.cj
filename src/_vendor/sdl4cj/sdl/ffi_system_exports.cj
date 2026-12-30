@@ -17,6 +17,7 @@ protected package three._vendor.sdl4cj.sdl
  * @brief 获取逻辑 CPU 核心数
  * @return Int32 逻辑 CPU 核心数
  */
+@When[os != "WASI"]
 public func SDL_GetNumLogicalCPUCores_cj(): Int32 {
     return unsafe {
         SDL_GetNumLogicalCPUCores()
@@ -27,6 +28,7 @@ public func SDL_GetNumLogicalCPUCores_cj(): Int32 {
  * @brief 获取 CPU 缓存行大小
  * @return Int32 缓存行大小（字节）
  */
+@When[os != "WASI"]
 public func SDL_GetCPUCacheLineSize_cj(): Int32 {
     return unsafe {
         SDL_GetCPUCacheLineSize()
@@ -37,6 +39,7 @@ public func SDL_GetCPUCacheLineSize_cj(): Int32 {
  * @brief 判断 CPU 是否支持 AltiVec
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasAltiVec_cj(): Bool {
     return unsafe {
         SDL_HasAltiVec()
@@ -47,6 +50,7 @@ public func SDL_HasAltiVec_cj(): Bool {
  * @brief 判断 CPU 是否支持 MMX
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasMMX_cj(): Bool {
     return unsafe {
         SDL_HasMMX()
@@ -57,6 +61,7 @@ public func SDL_HasMMX_cj(): Bool {
  * @brief 判断 CPU 是否支持 SSE
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasSSE_cj(): Bool {
     return unsafe {
         SDL_HasSSE()
@@ -67,6 +72,7 @@ public func SDL_HasSSE_cj(): Bool {
  * @brief 判断 CPU 是否支持 SSE2
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasSSE2_cj(): Bool {
     return unsafe {
         SDL_HasSSE2()
@@ -77,6 +83,7 @@ public func SDL_HasSSE2_cj(): Bool {
  * @brief 判断 CPU 是否支持 SSE3
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasSSE3_cj(): Bool {
     return unsafe {
         SDL_HasSSE3()
@@ -87,6 +94,7 @@ public func SDL_HasSSE3_cj(): Bool {
  * @brief 判断 CPU 是否支持 SSE4.1
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasSSE41_cj(): Bool {
     return unsafe {
         SDL_HasSSE41()
@@ -97,6 +105,7 @@ public func SDL_HasSSE41_cj(): Bool {
  * @brief 判断 CPU 是否支持 SSE4.2
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasSSE42_cj(): Bool {
     return unsafe {
         SDL_HasSSE42()
@@ -107,6 +116,7 @@ public func SDL_HasSSE42_cj(): Bool {
  * @brief 判断 CPU 是否支持 AVX
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasAVX_cj(): Bool {
     return unsafe {
         SDL_HasAVX()
@@ -117,6 +127,7 @@ public func SDL_HasAVX_cj(): Bool {
  * @brief 判断 CPU 是否支持 AVX2
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasAVX2_cj(): Bool {
     return unsafe {
         SDL_HasAVX2()
@@ -127,6 +138,7 @@ public func SDL_HasAVX2_cj(): Bool {
  * @brief 判断 CPU 是否支持 AVX-512F
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasAVX512F_cj(): Bool {
     return unsafe {
         SDL_HasAVX512F()
@@ -137,6 +149,7 @@ public func SDL_HasAVX512F_cj(): Bool {
  * @brief 判断 CPU 是否支持 ARM SIMD
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasARMSIMD_cj(): Bool {
     return unsafe {
         SDL_HasARMSIMD()
@@ -147,6 +160,7 @@ public func SDL_HasARMSIMD_cj(): Bool {
  * @brief 判断 CPU 是否支持 NEON
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasNEON_cj(): Bool {
     return unsafe {
         SDL_HasNEON()
@@ -157,6 +171,7 @@ public func SDL_HasNEON_cj(): Bool {
  * @brief 判断 CPU 是否支持 SVE2
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasSVE2_cj(): Bool {
     return unsafe {
         SDL_HasSVE2()
@@ -167,6 +182,7 @@ public func SDL_HasSVE2_cj(): Bool {
  * @brief 判断 CPU 是否支持 LSX（龙芯）
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasLSX_cj(): Bool {
     return unsafe {
         SDL_HasLSX()
@@ -177,6 +193,7 @@ public func SDL_HasLSX_cj(): Bool {
  * @brief 判断 CPU 是否支持 LASX（龙芯）
  * @return Bool 支持返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasLASX_cj(): Bool {
     return unsafe {
         SDL_HasLASX()
@@ -187,6 +204,7 @@ public func SDL_HasLASX_cj(): Bool {
  * @brief 获取系统内存大小
  * @return Int32 内存大小（MB）
  */
+@When[os != "WASI"]
 public func SDL_GetSystemRAM_cj(): Int32 {
     return unsafe {
         SDL_GetSystemRAM()
@@ -197,6 +215,7 @@ public func SDL_GetSystemRAM_cj(): Int32 {
  * @brief 获取 SIMD 对齐要求
  * @return UIntNative 对齐字节数
  */
+@When[os != "WASI"]
 public func SDL_GetSIMDAlignment_cj(): UIntNative {
     return unsafe {
         SDL_GetSIMDAlignment()
@@ -207,6 +226,7 @@ public func SDL_GetSIMDAlignment_cj(): UIntNative {
  * @brief 获取系统页大小
  * @return Int32 页大小（字节）
  */
+@When[os != "WASI"]
 public func SDL_GetSystemPageSize_cj(): Int32 {
     return unsafe {
         SDL_GetSystemPageSize()
@@ -223,6 +243,7 @@ public func SDL_GetSystemPageSize_cj(): Int32 {
  * @param percent 输出电量百分比指针（-1 表示未知）
  * @return UInt32 电源状态（SDL_PowerState）
  */
+@When[os != "WASI"]
 public func SDL_GetPowerInfo_cj(seconds: CPointer<Int32>, percent: CPointer<Int32>): UInt32 {
     return unsafe {
         SDL_GetPowerInfo(seconds, percent)
@@ -238,6 +259,7 @@ public func SDL_GetPowerInfo_cj(seconds: CPointer<Int32>, percent: CPointer<Int3
  * @param text 文本内容
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetClipboardText_cj(text: CString): Bool {
     return unsafe {
         SDL_SetClipboardText(text)
@@ -248,6 +270,7 @@ public func SDL_SetClipboardText_cj(text: CString): Bool {
  * @brief 获取剪贴板文本
  * @return CString 文本内容（可用 .toString() 转 String，用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetClipboardText_cj(): CString {
     return unsafe {
         SDL_GetClipboardText()
@@ -258,6 +281,7 @@ public func SDL_GetClipboardText_cj(): CString {
  * @brief 判断剪贴板是否有文本
  * @return Bool 有文本返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasClipboardText_cj(): Bool {
     return unsafe {
         SDL_HasClipboardText()
@@ -269,6 +293,7 @@ public func SDL_HasClipboardText_cj(): Bool {
  * @param text 文本内容
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_SetPrimarySelectionText_cj(text: CString): Bool {
     return unsafe {
         SDL_SetPrimarySelectionText(text)
@@ -279,6 +304,7 @@ public func SDL_SetPrimarySelectionText_cj(text: CString): Bool {
  * @brief 获取主选择区文本（X11）
  * @return CString 文本内容（可用 .toString() 转 String，用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetPrimarySelectionText_cj(): CString {
     return unsafe {
         SDL_GetPrimarySelectionText()
@@ -289,6 +315,7 @@ public func SDL_GetPrimarySelectionText_cj(): CString {
  * @brief 判断主选择区是否有文本（X11）
  * @return Bool 有文本返回 true
  */
+@When[os != "WASI"]
 public func SDL_HasPrimarySelectionText_cj(): Bool {
     return unsafe {
         SDL_HasPrimarySelectionText()
@@ -307,6 +334,7 @@ public func SDL_HasPrimarySelectionText_cj(): Bool {
  * @param window 父窗口（可为 null）
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_ShowSimpleMessageBox_cj(flags: UInt32, title: CString, message: CString, window: SDL_Window): Bool {
     return unsafe {
         SDL_ShowSimpleMessageBox(flags, title, message, window)
@@ -321,6 +349,7 @@ public func SDL_ShowSimpleMessageBox_cj(flags: UInt32, title: CString, message: 
  * @brief 获取应用基路径
  * @return CString 路径（可用 .toString() 转 String，用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetBasePath_cj(): CString {
     return unsafe {
         SDL_GetBasePath()
@@ -333,6 +362,7 @@ public func SDL_GetBasePath_cj(): CString {
  * @param app 应用名
  * @return CString 路径（可用 .toString() 转 String，用完用 LibC.free 释放）
  */
+@When[os != "WASI"]
 public func SDL_GetPrefPath_cj(org: CString, app: CString): CString {
     return unsafe {
         SDL_GetPrefPath(org, app)
@@ -344,6 +374,7 @@ public func SDL_GetPrefPath_cj(org: CString, app: CString): CString {
  * @param folder 文件夹类型（SDL_Folder）
  * @return CString 路径（可用 .toString() 转 String）
  */
+@When[os != "WASI"]
 public func SDL_GetUserFolder_cj(folder: UInt32): CString {
     return unsafe {
         SDL_GetUserFolder(folder)
@@ -355,6 +386,7 @@ public func SDL_GetUserFolder_cj(folder: UInt32): CString {
  * @param path 目录路径
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_CreateDirectory_cj(path: CString): Bool {
     return unsafe {
         SDL_CreateDirectory(path)
@@ -366,6 +398,7 @@ public func SDL_CreateDirectory_cj(path: CString): Bool {
  * @param path 路径
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_RemovePath_cj(path: CString): Bool {
     return unsafe {
         SDL_RemovePath(path)
@@ -378,6 +411,7 @@ public func SDL_RemovePath_cj(path: CString): Bool {
  * @param newpath 新路径
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_RenamePath_cj(oldpath: CString, newpath: CString): Bool {
     return unsafe {
         SDL_RenamePath(oldpath, newpath)
@@ -390,6 +424,7 @@ public func SDL_RenamePath_cj(oldpath: CString, newpath: CString): Bool {
  * @param newpath 目标路径
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_CopyFile_cj(oldpath: CString, newpath: CString): Bool {
     return unsafe {
         SDL_CopyFile(oldpath, newpath)
@@ -405,6 +440,7 @@ public func SDL_CopyFile_cj(oldpath: CString, newpath: CString): Bool {
  * @param url URL 地址
  * @return Bool 成功返回 true
  */
+@When[os != "WASI"]
 public func SDL_OpenURL_cj(url: CString): Bool {
     return unsafe {
         SDL_OpenURL(url)
@@ -421,6 +457,7 @@ public func SDL_OpenURL_cj(url: CString): Bool {
  * @param pszGUID 输出字符串缓冲指针
  * @param cbGUID 缓冲大小（至少 33 字节）
  */
+@When[os != "WASI"]
 public func SDL_GUIDToString_cj(guid: SDL_GUID, pszGUID: CPointer<UInt8>, cbGUID: Int32): Unit {
     unsafe {
         SDL_GUIDToString(guid, pszGUID, cbGUID)
@@ -432,6 +469,7 @@ public func SDL_GUIDToString_cj(guid: SDL_GUID, pszGUID: CPointer<UInt8>, cbGUID
  * @param pchGUID 字符串
  * @return SDL_GUID 解析结果
  */
+@When[os != "WASI"]
 public func SDL_StringToGUID_cj(pchGUID: CString): SDL_GUID {
     return unsafe {
         SDL_StringToGUID(pchGUID)
@@ -448,6 +486,7 @@ public func SDL_StringToGUID_cj(pchGUID: CString): SDL_GUID {
  * @param month 月份（1-12）
  * @return Int32 天数（无效输入返回 -1）
  */
+@When[os != "WASI"]
 public func SDL_GetDaysInMonth_cj(year: Int32, month: Int32): Int32 {
     return unsafe {
         SDL_GetDaysInMonth(year, month)
@@ -461,6 +500,7 @@ public func SDL_GetDaysInMonth_cj(year: Int32, month: Int32): Int32 {
  * @param day 日（1-31）
  * @return Int32 一年中的第几天（1-366，无效输入返回 -1）
  */
+@When[os != "WASI"]
 public func SDL_GetDayOfYear_cj(year: Int32, month: Int32, day: Int32): Int32 {
     return unsafe {
         SDL_GetDayOfYear(year, month, day)
@@ -474,6 +514,7 @@ public func SDL_GetDayOfYear_cj(year: Int32, month: Int32, day: Int32): Int32 {
  * @param day 日（1-31）
  * @return Int32 星期几（0=周日，1=周一，...，无效输入返回 -1）
  */
+@When[os != "WASI"]
 public func SDL_GetDayOfWeek_cj(year: Int32, month: Int32, day: Int32): Int32 {
     return unsafe {
         SDL_GetDayOfWeek(year, month, day)

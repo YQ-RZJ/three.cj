@@ -152,7 +152,7 @@ float getSpotAttenuation( const in float coneCosine, const in float penumbraCosi
 
   light.color = pointLight.color;
   light.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );
-  light.visible = any( light.color != vec3(0.0, 0.0, 0.0) );
+  light.visible = any( notEqual( light.color, vec3(0.0, 0.0, 0.0) ) );
 
  }
 
@@ -188,7 +188,7 @@ float getSpotAttenuation( const in float coneCosine, const in float penumbraCosi
 
    light.color = spotLight.color * spotAttenuation;
    light.color *= getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay );
-   light.visible = any( light.color != vec3(0.0, 0.0, 0.0) );
+   light.visible = any( notEqual( light.color, vec3(0.0, 0.0, 0.0) ) );
 
   } else {
 

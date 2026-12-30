@@ -64,6 +64,12 @@ import three.profiler.macros.*
 import three.utils.log.*
 import three.utils.log.macros.*
 
+@When[os == "WASI"]
+private let _BG_FORCE_INLINE = true
+
+@When[os != "WASI"]
+private let _BG_FORCE_INLINE = false
+
 /**
  * @brief[zh-cn] bgfx 命令执行器
  * @explain[zh-cn] 持有唯一的 bgfx 命令线程与无锁命令队列；execSync 为同步等待
@@ -190,6 +196,15 @@ protected class BgfxCommandExecutor {
      * closure never self-deadlock, so a whole chain can run on the command thread.
      */
     public func execSync(cmd: () -> Unit): Unit {
+        if (_BG_FORCE_INLINE) {
+            bgfxCallMtx.lock()
+            try {
+                cmd()
+            } finally {
+                bgfxCallMtx.unlock()
+            }
+            return
+        }
         if (this.thread.isNone()) {
             this.initThread()
         }
@@ -272,6 +287,15 @@ protected class BgfxCommandExecutor {
      * is still reserved, otherwise later waiters would be satisfied early.
      */
     public func execAsync(cmd: () -> Unit): Unit {
+        if (_BG_FORCE_INLINE) {
+            bgfxCallMtx.lock()
+            try {
+                cmd()
+            } finally {
+                bgfxCallMtx.unlock()
+            }
+            return
+        }
         if (this.thread.isNone()) {
             this.initThread()
         }
@@ -314,6 +338,9 @@ protected class BgfxCommandExecutor {
      * naturally when the closure returns and the executor stays non-restartable).
      */
     public func stopThread(): Unit {
+        if (_BG_FORCE_INLINE) {
+            return
+        }
         if (this.thread.isNone()) {
             return
         }

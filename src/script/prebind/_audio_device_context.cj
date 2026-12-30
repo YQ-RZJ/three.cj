@@ -28,7 +28,7 @@
  * 只读属性、initialize/release、getError、多普勒三项设置、HRTF 系列查询与选择、
  * 变换槽注册/注销/postTransform。
  * execAudio / postAudio 的仓颉签名是 () -> Unit 闭包，Lua 侧以 Lua 函数传入。
- * 关键约束：LuaJIT 的 lua_State 非线程安全，回调**不能**在音频线程执行，
+ * 关键约束：Lua 状态机的 lua_State 非线程安全，回调**不能**在音频线程执行，
  * 因此二者按下列可观察语义映射（详见 LuaDeferredCallbackQueue）：
  * - execAudio(fn)：先抽干延迟队列（保持 FIFO），再做一次同步屏障
  *   （空闭包 execAudio，等音频线程执行完此前全部命令），最后在**当前 Lua 线程**执行 fn；
@@ -52,7 +52,7 @@
  * initialize/release, getError, the three Doppler settings, the HRTF query/selection
  * family and transform-slot register/unregister/postTransform are bound.
  * execAudio / postAudio take a () -> Unit closure in Cangjie; on the Lua side they accept a
- * Lua function. Hard constraint: the LuaJIT lua_State is not thread-safe, so callbacks must
+ * Lua function. Hard constraint: the Lua lua_State is not thread-safe, so callbacks must
  * **not** run on the audio thread. Both are therefore mapped to these observable semantics
  * (see LuaDeferredCallbackQueue):
  * - execAudio(fn): drain the deferred queue first (FIFO), then take a synchronous barrier

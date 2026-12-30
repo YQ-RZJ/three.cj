@@ -5,7 +5,7 @@
 
 <p align="center">
 <img alt="" src="https://img.shields.io/badge/version-1.4.0-red" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/cjc-v1.1.0 STS-yellow" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/cjc-v1.0.0↑-yellow" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/domain-Computer_Graphics-8A2BE2" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/platform-Cross--Platform-lightgrey" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/Apache_2.0_License-gold" style="display: inline-block;" />
@@ -38,7 +38,7 @@ This project is actively maintained. Follow [Bilibili UID:3546853029185667](http
 - **Animation System** — AnimationClip / AnimationMixer / AnimationAction / KeyframeTrack (Boolean/Color/Number/Quaternion/String/Vector)
 - **Physics Engine Integration** — Pluggable physics backend based on Jolt, running on an independent physics thread, supporting rigid bodies, characters, constraints, and Object3D binding, plus extended physics objects such as heightfield terrain, soft bodies/cloth, vehicles, and ragdolls, along with a physics debug renderer
 - **Audio Subsystem** — Based on OpenAL: audio context / listener / static · positional · streaming sources / recording / EFX effects & filters
-- **Scripting System** — Based on LuaJIT, with bidirectional Cangjie-Lua binding and script hot-reloading
+- **Scripting System** — Based on Lua 5.5.1, with bidirectional Cangjie-Lua binding and script hot-reloading
 - **Game Networking Stack** — PacketWriter/PacketReader protocol codec + Connection/ReliableChannel reliable transport + Lockstep lockstep/SnapshotBuffer snapshot interpolation
 - **Window & Input Engine** — Cross-platform window engine v2 based on SDL3 (lifecycle callbacks + per-window independent event pump), with keyboard/mouse/touch/gamepad input providers
 - **GUI Subsystem** — Immediate-mode UI based on ImGui (imgui4cj) (`three.window.ui`): enabled with a single call to `WindowEngine.useGui()`, with SDL3 event bridging and the bgfx rendering backend wired up automatically (both routed to their corresponding system threads); provides 30+ widgets (windows/buttons/input fields/sliders/trees/list boxes/color pickers, etc.) plus layout/menus/tabs/tables/popups/drag-drop/font/style themes/custom draw-list capabilities
@@ -66,7 +66,7 @@ This project is actively maintained. Follow [Bilibili UID:3546853029185667](http
 | `three.resource` | Asset loading & caching (model/texture/animation loaders, serialization, asset pipeline) | `src/resource/` |
 | `three.resource.pipeline` | Asset pipeline (AssetBundle pack/read, AssetManager async frame-spread loading, AssetCache ref-counted unloading) | `src/resource/pipeline/` |
 | `three.scene` | Scene management (scene graph, entities, ECS, Object3D, raycasting) | `src/scene/` |
-| `three.script` | Scripting system (LuaJIT VM, bidirectional binding, hot-reloading) | `src/script/` |
+| `three.script` | Scripting system (Lua 5.5.1 VM, bidirectional binding, hot-reloading) | `src/script/` |
 | `three.script.prebind` | Lua pre-bindings (LuaBindingFactory/PrebindUtil, auto-generated binding glue code) | `src/script/prebind/` |
 | `three.utils` | Utility library (logging, encoding, object pool, memory, allocator) | `src/utils/` |
 | `three.window` | Window & input engine (SDL3 window, input providers) | `src/window/` |
@@ -166,11 +166,11 @@ three/
 │   │   ├── entity/         # Renderable entities (Mesh/Points/Line/Sprite/SkinnedMesh/InstancedMesh/LOD/BatchedMesh)
 │   │   ├── objects/        # 3D object base classes (Object3D/Raycaster/Layers)
 │   │   └── scenegraph/     # Scene graph (Scene/Group/Fog/FogExp2/ClippingGroup)
-│   ├── script/             # Scripting system (LuaJIT)
+│   ├── script/             # Scripting system (Lua 5.5.1)
 │   │   ├── binding/        # Cangjie ↔ Lua bidirectional binding (LuaBinder)
 │   │   ├── hotreload/      # Script hot-reloading (LuaHotReload)
 │   │   ├── prebind/        # Lua pre-bindings (LuaBindingFactory/PrebindUtil, incl. auto-generated _renderers_*/_animation_* binding files)
-│   │   └── vm/             # LuaJIT VM wrapper (LuaVM/LuaValue/LuaTable/LuaFunction/LuaError)
+│   │   └── vm/             # Lua 5.5.1 VM wrapper (LuaVM/LuaValue/LuaTable/LuaFunction/LuaError)
 │   ├── utils/              # Utility library
 │   │   ├── _interfaces/    # Interfaces subpackage (IPoolObject/IReleasable)
 │   │   ├── allocator/      # Object ID allocator (IdAllocator)
@@ -200,12 +200,13 @@ three/
 | bgfx4cj | — | bgfx rendering library Cangjie wrapper |
 | openalsoft4cj | — | OpenAL audio library wrapper |
 | jolt4cj | — | Jolt physics engine wrapper |
-| luajit4cj | — | LuaJIT scripting engine wrapper |
+| luajit4cj | — | Lua 5.5.1 scripting engine binding (package name kept) |
 | httpclient4cj | — | HTTP client wrapper |
 | fastjson | — | JSON serialization |
 | sdl4cj | — | SDL3 window/input wrapper |
 | imgui4cj | — | ImGui immediate-mode UI wrapper |
 | tracy4cj | — | Tracy real-time profiler wrapper |
+| cjcj-wasm | 0.0.8 | WebAssembly (wasm32-wasi) toolchain, required for wasm builds only |
 | DevEco NDK / OHOS SDK | — | Required for HarmonyOS platform builds |
 
 > Dependencies are automatically pulled via git dependencies defined in `cjpm.toml`; static library files required by the project should be placed in the `libs/` directory as needed.
@@ -265,6 +266,81 @@ cjpm build
 > `python scripts/gen_exclude_rsp.py` to regenerate both files at once
 > (see [scripts/README.md](./scripts/README.md)).
 
+### Option 3: WebAssembly (wasm32-wasi) Build
+
+three.cj can also be compiled for the `wasm32-unknown-wasi` target (browser WebGL2 / Node host). The wasm-side native libraries and `std.net` come from the three.cj-cxx wasm artifact package: download the artifacts first, then build with the cjcj-wasm toolchain.
+
+#### 1. Prepare the cjcj-wasm toolchain
+
+- Download the wasm distribution from [cjcj releases](https://github.com/cjcj-dev/cjcj/releases) (e.g. `cjcj-0.0.8-<os>-<arch>-wasm.tar.gz`) and extract it anywhere (`<CJCJ_WASM>` below).
+- Follow the bundled `envsetup.sh` / `envsetup.bat` to set `CANGJIE_HOME=<CJCJ_WASM>` and `PATH` (at least `bin`, `tools/bin`, `tools/lib`, `runtime/lib/<host>`, `lib/<host>`, `third_party/llvm/bin`, `third_party/python`).
+
+> Note: cjcj-wasm's `wasm32-wasi` target does not ship `std.net`; it is provided by `std.net.cjo` + `libstd.net.a` from the artifact package below.
+
+#### 2. Download and extract the three.cj-cxx wasm artifact package
+
+Download `native-libs-wasm-wasm32-wasi-release-static.zip` from [three.cj-cxx](https://github.com/YQ-RZJ/three.cj-cxx) Actions artifacts or Releases (the `native-libs-wasm` workflow publishes it on `v*` tags), then:
+
+| Path in package | Destination |
+|---|---|
+| `wasm/wasm32-wasi/release/static/*` (all `.a` files and `std.net.cjo`, flat, no subdirectory) | `three/libs/` |
+| `web-runtime/vendor/*` (`webgl.js`, `webwindow.js`, `webaudio.js`, `webnet.js`, `net_client.js`, `webnet_worker.js`, `emscripten_gl_module.js/.wasm`) | `three/web-runtime/vendor/` |
+
+> Note: wasm static libraries share filenames with the native ones (e.g. `libbgfx.a`) and all live flat in `libs/` (no `stdshim/` subdirectory; `std.net.cjo` sits next to `libstd.net.a`). One `libs/` can hold only one target's libraries; to keep both native and wasm sets, use a separate directory for wasm (e.g. `libs-wasm/`), point `EXTEND_LIBS_PATH_WASM` at it, and adjust `-L ../../../libs` in the wasm target of the test projects' `cjpm.toml`.
+
+#### 3. Set environment variables
+
+```powershell
+# Windows (PowerShell)
+$env:CANGJIE_HOME = "D:\path\to\cjcj-wasm"
+$env:EXTEND_LIBS_PATH_WASM = "D:\path\to\three\libs"   # -L for the engine cjpm.toml wasm target
+$env:CANGJIE_PATH = "D:\path\to\three\libs"            # lets cjc resolve import std.net.* (libs/std.net.cjo)
+# $env:EXTEND_LINK_OPTION_WASM = ""                     # optional: extra wasm link options
+$env:cjHeapSize = "8GB"                                # optional: the engine is large, raise the compile heap
+```
+
+```bash
+# Linux / macOS
+export CANGJIE_HOME=/path/to/cjcj-wasm
+export EXTEND_LIBS_PATH_WASM=/path/to/three/libs
+export CANGJIE_PATH=/path/to/three/libs
+```
+
+> On Windows, macro packages are still compiled for the host platform; if host-side libraries are reported missing, set the host variables as in native builds (e.g. `EXTEND_LIBS_PATH_WIN_X64` pointing at the host static library directory).
+
+#### 4. Build the engine (wasm)
+
+```bash
+# in the three.cj root
+cjpm build --target wasm32-unknown-wasi -j 8
+```
+
+Artifacts go to `target/wasm32-unknown-wasi/release/three/` (per-subpackage `.cjo` and `lib<package>.a`), consumed by test/demo projects through `bin-dependencies`.
+
+#### 5. Build an application / demo
+
+All test and demo projects under `test/` include a `wasm32-unknown-wasi` target; taking `test/windows/boxshow` as an example:
+
+```bash
+cd test/windows/boxshow
+cjpm build --target wasm32-unknown-wasi -j 8
+```
+
+Output: `target/wasm32-unknown-wasi/release/bin/main.wasm`.
+
+#### 6. Run (browser)
+
+Threaded wasm builds require cross-origin isolation (COOP/COEP); use a static server that sends those headers (`web-runtime/serve.py` does, with the parent of `three.cj` as the site root):
+
+```bash
+# in the three.cj root
+python web-runtime/serve.py 8000
+```
+
+Open `http://localhost:8000/<repo-dir-name>/test/windows/boxshow/` in a browser (the page loads `main.wasm` and the host bridges under `web-runtime/vendor/` via `web-runtime/runtime.js`); do not open it via `file://`. See [`web-runtime/README.md`](./web-runtime/README.md) for the runtime contract, network bridges (HTTP fetch / WebSocket / Tracy) and capability differences.
+
+> wasm32-wasi is a capability-reduced build: no raw TCP/UDP listening (`SocketServer`/`SocketUdp`/`ReliableChannel` unavailable, `SocketClient` goes through the host WebSocket bridge), HTTP goes through the browser fetch bridge, and window/input/audio go through host JS bridges; see the source comments for details.
+
 ### Advanced Build Configuration (effective for source builds)
 
 The compile-time environment variables below apply to the **source-built** engine and
@@ -276,7 +352,7 @@ follow these rules from your own build environment.
 
 **The key environment variable for source builds (Option 2)**: the `link-option` of each
 target in the engine's `cjpm.toml` references it as `-L ${EXTEND_LIBS_PATH_<OS>_<ARCH>}`,
-the **search path** for the native static libraries (bgfx/SDL3/OpenAL/Jolt/LuaJIT/OpenSSL/
+the **search path** for the native static libraries (bgfx/SDL3/OpenAL/Jolt/Lua 5.5.1/OpenSSL/
 tracy, etc.) and the symbol control files (`exclude.rsp` / `symbols_elf.map`). If it is
 unset (or the path lacks the required `.a` files), the link stage fails with missing
 libraries.
@@ -496,7 +572,7 @@ This project is open-sourced under the [Apache 2.0](./LICENSE) license.
 | bgfx (rendering engine, includes bimg image library and bx base library) | https://github.com/bkaradzic/bgfx | BSD 2-Clause |
 | OpenAL Soft (audio) | https://github.com/kcat/openal-soft | LGPL-2.1-or-later |
 | Jolt Physics (physics) | https://github.com/jrouwe/JoltPhysics | MIT |
-| LuaJIT (scripting) | https://github.com/LuaJIT/LuaJIT | MIT |
+| Lua 5.5.1 (scripting) | https://www.lua.org/ | MIT |
 | SDL3 (window/input) | https://github.com/libsdl-org/SDL | zlib |
 | OpenSSL | https://github.com/openssl/openssl | Apache-2.0 |
 | imgui | https://github.com/ocornut/imgui | MIT |
