@@ -128,11 +128,11 @@ public class TouchProvider <: InputProvider {
     public override func onEvent(evt: DispatchEvent): Unit {
         let t = evt.`type`
         if (t >= SDL_EVENT_FINGER_DOWN && t <= SDL_EVENT_FINGER_MOTION) {
-            let fingerID = Int64(evt.f1)
-            let x = evt.f2
-            let y = evt.f3
-            let dx = evt.f4
-            let dy = evt.f5
+            let fingerID = evt.fingerID
+            let x = evt.f1
+            let y = evt.f2
+            let dx = evt.f3
+            let dy = evt.f4
             let pressure = evt.f5
 
             if (t == SDL_EVENT_FINGER_DOWN) {

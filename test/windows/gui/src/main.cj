@@ -8,7 +8,7 @@ package test_gui
  *      同时验证未声明 ui 时 gui accessor 返回 None
  *   2. 测试 2（ui + renderWith）：声明 ui 体，每帧自动执行（NewFrame..Render 之间），
  *      控件经 three.window.ui 组件类声明；窗口保持打开，由用户手动关闭（点 X）
- *   3. 两个窗口均验证 renderWith 的自动化：initBgfx（含 pixelRatio 同步）、onResize 的
+ *   3. 两个窗口均验证 renderWith 的自动化：initialize（含 pixelRatio 同步）、onResize 的
  *      setPixelRatio/setSize、onClose 的 release 均由 Window 自动完成，测试代码不重复声明
  * @note 仓颉 lambda 不能捕获可变局部变量，故帧计数/累计时间/滑条值/计数器等
  *       可变状态封装为测试类的成员字段（闭包捕获对象引用，字段可合法读写）。

@@ -67,6 +67,7 @@ public const common: String = #"
 #define vNormal v_normal
 #define vTangent v_tangent
 #define vBitangent v_bitangent
+#define vColor v_color
 // 通用 chunk body 用 camelCase vUv/vMapUv/vMetalnessMapUv 等，但 $output 声明用 snake_case v_uv/v_mapUv/...
 #define vUv v_uv
 #define vMapUv v_mapUv

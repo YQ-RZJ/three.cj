@@ -47,9 +47,9 @@ public class TestWindow <: WindowEngine {
         println("[init] ThreeRenderer (${w}x${h})...")
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let ok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
+        let ok = this.renderer.initialize(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!ok) {
-            println("  ThreeRenderer.initBgfx failed!")
+            println("  ThreeRenderer.initialize failed!")
             this.requestClose()
             return
         }

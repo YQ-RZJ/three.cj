@@ -92,6 +92,19 @@ internal func prebindInstallCompressedTextureLoaderMembers(b: LuaClassBinder, vm
             }
             [LuaValue.of(completed)]
     }
+    // ===== 内存字节 → CompressedTexture（失败返回 nil） =====
+    b.method("loadFromBytes") {
+        ref, args =>
+            var out = LuaValue.Nil
+            try {
+                out = prebindRegister(
+                    ref.cast<CompressedTextureLoader>().loadFromBytes(prebindBytes(vm, args, 0)),
+                    "three.renderers.textures.CompressedTexture")
+            } catch (_: Exception) {
+                out = LuaValue.Nil
+            }
+            [out]
+    }
 }
 
 /**

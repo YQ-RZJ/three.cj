@@ -434,11 +434,11 @@ public open class Renderer {
     /**
      * @brief[zh-cn] 设置像素比
      * @param[zh-cn] value 新的像素比（必须 > 0）
-     * @explain[zh-cn] 修改 pixelRatio 后会用当前逻辑尺寸重新计算物理尺寸。通常在 initBgfx 之前根据窗口 DPI 设置。
+     * @explain[zh-cn] 修改 pixelRatio 后会用当前逻辑尺寸重新计算物理尺寸。通常在 initialize 之前根据窗口 DPI 设置。
      *
      * @brief[en] Set pixel ratio
      * @param[en] value New pixel ratio (must be > 0)
-     * @explain[en] After changing pixelRatio, physical dimensions are recalculated from the current logical dimensions. Usually set according to the window DPI before initBgfx.
+     * @explain[en] After changing pixelRatio, physical dimensions are recalculated from the current logical dimensions. Usually set according to the window DPI before initialize.
      */
     public func setPixelRatio(value: Float64): Unit {
         if (value <= 0.0) {

@@ -82,5 +82,19 @@ public func installImageLoader(vm: LuaVM): Unit {
             }
             []
     }
+    // ===== 内存字节 → DataTexture（解码失败返回 nil） =====
+    b.method("loadFromBytes") {
+        ref, args =>
+            var out = LuaValue.Nil
+            try {
+                match (ref.cast<ImageLoader>().loadFromBytes(prebindBytes(vm, args, 0))) {
+                    case Some(tex) => out = prebindRegister(tex, "three.renderers.textures.DataTexture")
+                    case None => out = LuaValue.Nil
+                }
+            } catch (_: Exception) {
+                out = LuaValue.Nil
+            }
+            [out]
+    }
     b.install(vm)
 }

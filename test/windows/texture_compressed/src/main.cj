@@ -48,8 +48,8 @@ public class TestWindow <: WindowEngine {
         let h = this.getHeight()
         println("[1/3] 初始化 BgfxRenderer（窗口 ${hwnd}, ${w}x${h}）...")
         this.renderer.setPixelRatio(Float64(this.getPixelRatio()))
-        if (!this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))) {
-            println("  ThreeRenderer.initBgfx 失败!")
+        if (!this.renderer.initialize(hwnd, w, h, options: RendererInitOptions( vsync: true ))) {
+            println("  ThreeRenderer.initialize 失败!")
             this.requestClose()
             return
         }

@@ -117,7 +117,16 @@ public open class DataTextureLoader <: Loader {
      *
      * 从内存中的二进制数据创建纹理
      */
-    public func createDataTexture(buffer: Array<UInt8>): DataTexture {
+    /**
+     * @brief[zh-cn] 从内存原始字节创建 DataTexture（统一的字节加载入口）
+     * @param[zh-cn] buffer 原始二进制数据
+     * @return[zh-cn] DataTexture 对象
+     *
+     * @brief[en] Create a DataTexture from raw bytes (unified byte-loading entry)
+     * @param[en] buffer Raw binary data
+     * @return[en] DataTexture object
+     */
+    public func loadFromBytes(buffer: Array<UInt8>): DataTexture {
         let texture = DataTexture(Array<UInt8>(), 0, 0)
         this._applyTexData(texture, this.parse(buffer))
         return texture

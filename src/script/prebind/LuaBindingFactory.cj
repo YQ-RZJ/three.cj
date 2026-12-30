@@ -55,6 +55,10 @@ package three.script.prebind
 
 import std.collection.*
 import three.script.vm.*
+// 线程类绑定放在独立包 three.script.threadbind：prebind 已通过 three.audio.* 间接引入
+// three.core.thread，若本包再直接 import 同一包会触发 cjcj CHIR 的
+// "AST2CHIRNodeMap duplicate node: func_decl"（详见该包文件头说明）。
+public import three.script._threadbind.*
 
 // 绑定注册表：绑定类全名 → 安装函数（install<Name> 的适配器）
 private var _bindingRegistry: HashMap<String, (LuaVM) -> Unit> = HashMap()

@@ -41,6 +41,8 @@ package three.script.vm
 
 import std.sync.*
 import three._vendor.luajit4cj.luajit.*
+import three._vendor.cangjie.cjThreadStackSizeGet_cj
+import three._vendor.cangjie.cjThreadStackReversedGet_cj
 import three.utils.safe.IReleasable
 
 /**
@@ -52,13 +54,10 @@ import three.utils.safe.IReleasable
  */
 private let _reentryDepth = ThreadLocal<Int64>()
 
-// 运行时内部导出（libcangjie-runtime）：仅用于读取当前线程栈的配置大小与保留区。
-// 实测二者语义稳定；不读取当前 SP（运行时未导出该能力）。
-foreign func CJ_CJThreadStackSizeGet(): Int64
+// 运行时内部导出（libcangjie-runtime）的 foreign 声明与包装已收敛到
+// _vendor/cangjie/RuntimeIntrinsics.cj（P8/R7：业务包不出现 foreign func）。
 
-foreign func CJ_CJThreadStackReversedGet(): Int64
-
-/// 自适应估算中「每次重入」预留的保守栈开销（含 LuaJIT C 帧 + 绑定分派 + 引擎调用链）
+/// 自适应估算中「每次重入」预留的保守栈开销（含 Lua C 帧 + 绑定分派 + 引擎调用链）
 private const _REENTRY_LAYER_COST: Int64 = 64 * 1024
 /// 自适应估算中额外预留的安全余量
 private const _REENTRY_SAFETY_MARGIN: Int64 = 64 * 1024
@@ -89,18 +88,18 @@ public class LuaCallback <: IReleasable {
     /**
      * @brief[zh-cn] Lua 回调重入深度上限（默认 -1 = 按栈大小自适应）
      * @explain[zh-cn] Lua → C 绑定 → 仓颉 → Lua 的嵌套在每次 LuaCallback.call 时计数；
-     * 达到上限即抛 LuaReentryLimitError，避免 C 栈打穿后退化为 LuaJIT 返回路径死循环。
+     * 达到上限即抛 LuaReentryLimitError，避免 C 栈打穿后退化为 Lua 返回路径死循环。
      * 取值语义：
      * - `> 0`：固定上限，按设定值；
      * - `0`：不限制（关闭守卫，例如确认调用链深度可控时）；
      * - `< 0`（默认 `-1`）：自适应，按
-     *   `(CJ_CJThreadStackSizeGet() - 保留区 - 安全余量) / 每层保守开销` 估算，
+     *   `(cjThreadStackSizeGet_cj() - 保留区 - 安全余量) / 每层保守开销` 估算，
      *   因此调大 `cjStackSize` 时上限自动放大。
      *
      * @brief[en] Lua callback reentry depth limit (default -1 = adaptive from stack size).
      * @explain[en] Nesting of Lua → C binding → Cangjie → Lua is counted on each
      * LuaCallback.call; reaching the limit throws LuaReentryLimitError so a blown C stack
-     * cannot degrade into a LuaJIT return-path infinite loop. Semantics:
+     * cannot degrade into a Lua return-path infinite loop. Semantics:
      * `> 0` fixed limit; `0` unlimited (guard disabled); `< 0` (default `-1`) adaptive,
      * estimated as `(stackSize - reserved - safetyMargin) / perLayerCost`, so raising
      * `cjStackSize` automatically raises the limit.
@@ -124,8 +123,8 @@ public class LuaCallback <: IReleasable {
         var stackSize = 0
         var reserved = 0
         unsafe {
-            stackSize = CJ_CJThreadStackSizeGet()
-            reserved = CJ_CJThreadStackReversedGet()
+            stackSize = cjThreadStackSizeGet_cj()
+            reserved = cjThreadStackReversedGet_cj()
         }
         if (stackSize <= 0) {
             return _REENTRY_FALLBACK_LIMIT
@@ -208,7 +207,7 @@ public class LuaCallback <: IReleasable {
             throw LuaError("LuaCallback: VM 已关闭或回调已释放", code: 5)
         }
         // 0. 重入深度守卫：必须在 lua_pcall 之前判定。
-        //    一旦 C 栈被打穿，执行已落到 LuaJIT 的返回桩，仓颉侧再也拿不到控制权，
+        //    一旦 C 栈被打穿，执行已落到 Lua 的返回桩，仓颉侧再也拿不到控制权，
         //    StackOverflowError / lua_pcall 错误码都不会产生。
         let limit = LuaCallback._resolveReentryLimit()
         let depth = _reentryDepth.get() ?? 0

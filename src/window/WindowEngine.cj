@@ -44,7 +44,7 @@
  * var renderer: ThreeRenderer
  * override func onInit() {
  * renderer = ThreeRenderer()
- * renderer.initBgfx(this.getNativeWindowHandle(), this.getWidth(), this.getHeight())
+ * renderer.initialize(this.getNativeWindowHandle(), this.getWidth(), this.getHeight())
  * }
  * override func onFrame(dt: Float64) {
  * if (this.isKeyDown(KeyCode.ESCAPE)) { this.requestClose() }
@@ -63,13 +63,13 @@
  * - 本循环内任何时刻读取一致（读快照，不再有读后清 / beginFrame 清 / 互斥锁）；
  * - 边沿状态（pressed/released）与位移/滚轮累积在循环末自动重置。
  * 跨平台原生窗口句柄：通过 SDL 窗口属性（SDL_PROP_WINDOW_*）获取，
- * 供渲染引擎（ThreeRenderer.initBgfx(hwnd, w, h)）绑定窗口。
+ * 供渲染引擎（ThreeRenderer.initialize(hwnd, w, h)）绑定窗口。
  * . Each loop uses a fixed event snapshot: reads are consistent at any
  * moment within a frame (no read-then-clear / beginFrame-clear / mutex), and edge
  * states (pressed/released) plus motion/wheel deltas reset automatically at loop end.
  * The cross-platform native window handle is obtained via SDL window properties
  * (SDL_PROP_WINDOW_*), for binding the window to a renderer
- * (ThreeRenderer.initBgfx(hwnd, w, h)).
+ * (ThreeRenderer.initialize(hwnd, w, h)).
  *
  * @file[en] WindowEngine  Window engine v2: global event dispatcher + per-window independent event queues + lifecycle callbacks
  * @brief[en] Window engine v2: a global event dispatcher, per-window event queues and
@@ -149,13 +149,15 @@ public struct DispatchEvent {
     var b2: Bool = false
     /// 文本输入内容（SDL_EVENT_TEXT_INPUT，UTF-8）
     var text: String = ""
+    /// 手指实例 ID（SDL_EVENT_FINGER_*，多指区分；其它事件为 0）
+    var fingerID: Int64 = 0
 
     /// 构造分发事件（各字段按事件类型复用，未用字段保持默认值）。
     internal init(`type`!: UInt32, windowID!: UInt32,
                   f1!: Float32 = 0.0, f2!: Float32 = 0.0,
                   f3!: Float32 = 0.0, f4!: Float32 = 0.0, f5!: Float32 = 0.0,
                   b1!: Bool = false, b2!: Bool = false,
-                  text!: String = "") {
+                  text!: String = "", fingerID!: Int64 = 0) {
         this.`type` = `type`
         this.windowID = windowID
         this.f1 = f1
@@ -166,6 +168,7 @@ public struct DispatchEvent {
         this.b1 = b1
         this.b2 = b2
         this.text = text
+        this.fingerID = fingerID
     }
 }
 
@@ -449,7 +452,7 @@ internal class SDLDispatcher {
             let evt = unsafe { CPointer<SDL_TouchFingerEvent>(evPtr).read() }
             return DispatchEvent(`type`: t, windowID: windowID,
                                  f1: evt.x, f2: evt.y, f3: evt.dx, f4: evt.dy,
-                                 f5: evt.pressure)
+                                 f5: evt.pressure, fingerID: Int64(evt.fingerID))
         }
         return DispatchEvent(`type`: t, windowID: windowID)
     }

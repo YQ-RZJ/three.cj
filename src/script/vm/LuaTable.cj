@@ -94,7 +94,7 @@ public class LuaTable <: IReleasable {
         let L = vm.handle()
         if (L.isNull()) { return None }
         let cs = _toCString(name)
-        lua_getfield_cj(L, LUA_GLOBALSINDEX, cs)
+        lua_getglobal_cj(L, cs)
         _freeCString(cs)
         let t = lua_type_cj(L, -1)
         if (t != 5) {  // LUA_TTABLE

@@ -1709,6 +1709,15 @@ protected class BgfxBackend <: IReleasable {
                         this._bindMatTexture("map", bm.map, SamplerStages.STAGE_MAP)
                     case _ => ()
                 }
+            case "SpriteMaterial" =>
+                // 精灵（公告板）贴图绑定：spriteFS 直接以 a_texcoord0 采样 map，
+                // 无内置 UV 变换 uniform，故 setTransform=false。
+                match (mat) {
+                    case spr: SpriteMaterial =>
+                        this._bindMatTexture("map", spr.map, SamplerStages.STAGE_MAP,
+                            setTransform: false)
+                    case _ => ()
+                }
             case _ => ()
         }
         // 自定义着色器纹理绑定：按 Material.samplerBindings 声明的 name + stage 逐个绑定。
@@ -2390,7 +2399,13 @@ protected class BgfxBackend <: IReleasable {
         // 3. 纹理路径必然需要 UV（uv_pars_vertex/uv_vertex 的 #ifdef USE_UV 包裹 vUv 赋值，
         //    不传则 v_uv 未声明，texture 采样路径编译失败。二分测试已确认 USE_UV 不是
         //    fcpp work buffer overflow 根因——根因是 23 个 UV varying 被大 #if 块全量激活）
-        if (flags.size > 0) {
+        var hasTextureFlag = false
+        for (flag in flags) {
+            if (flag != "COLOR") {
+                hasTextureFlag = true
+            }
+        }
+        if (hasTextureFlag) {
             allDefs.add("USE_UV=1")
         }
         // 4. 重建数组（Array<String>，指针转换由 compileBgfx 内部完成）

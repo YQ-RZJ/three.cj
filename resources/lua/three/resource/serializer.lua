@@ -112,7 +112,8 @@ local MAX_DEPTH = 256
 --- JSON null 哨兵（Lua 的 nil 无法存入表，故用唯一表表示显式 null）
 local NULL = setmetatable({}, {
     __tostring = function() return "null" end,
-    __eq = function(a, b) return a == b end,
+    -- Lua 5.5 的 __eq 在任一方有元方法时都会触发；这里必须用 rawequal 避免自递归
+    __eq = function(a, b) return rawequal(a, b) end,
 })
 
 --- 强制按 JSON 数组编码的标记（空表默认编码为 {}；__jsonArray 供引擎桥接识别）

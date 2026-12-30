@@ -1,6 +1,6 @@
 /**
  * @file main
- * @brief three.script（LuaJIT 脚本引擎高级封装）完整测试
+ * @brief three.script（Lua 5.5.1 脚本引擎高级封装）完整测试
  *
  * 测试覆盖（对应 three.script 全部能力）：
  *   1. LuaVM 生命周期：创建 / openLibs / 版本信息 / dispose
@@ -14,7 +14,7 @@
  *   9. 表方法绑定：registerTableMethod
  *   10. 错误处理：语法错误 / 运行时错误 → LuaError
  *   11. GC 控制：gcCollect / gcCountKB / gcStop / gcRestart
- *   12. JIT 控制：jitOn / jitOff
+ *   12. JIT 兼容接口：jitOn / jitOff（Lua 5.5.1 无 JIT，空操作）
  *   13. 热更新：LuaHotReload 文件变更检测 + 自动重新加载
  */
 package threeScriptTest
@@ -86,14 +86,14 @@ private func checkThrowsLua(name: String, fn: () -> Unit): Unit {
 // =============================================================================
 
 main(): Int64 {
-    println("=== three.script（LuaJIT 脚本引擎）完整测试 ===\n")
+    println("=== three.script（Lua 5.5.1 脚本引擎）完整测试 ===\n")
 
     // ---------- 1. LuaVM 生命周期 ----------
     println("[1] LuaVM 生命周期")
     let vm = LuaVM(openLibs: true)
     check("创建 LuaVM 成功", vm.releasable)
     check("标准库已打开", vm.libsOpened)
-    println("  Lua 版本: ${LuaVM.version}, LuaJIT: ${LuaVM.jitVersion}")
+    println("  Lua 版本: ${LuaVM.version}, 发布版本: ${LuaVM.jitVersion}")
     println("")
 
     // ---------- 2. 动态解析执行 ----------
@@ -292,8 +292,8 @@ main(): Int64 {
     check("gcStop/gcRestart 不抛异常", true)
     println("")
 
-    // ---------- 13. JIT 控制 ----------
-    println("[13] JIT 控制")
+    // ---------- 13. JIT 兼容接口 ----------
+    println("[13] JIT 兼容接口（Lua 5.5.1 无 JIT，空操作）")
     let jitOn = vm.jitOn()
     check("JIT 引擎启用", jitOn == 0 || jitOn == 1)
     let jitOff = vm.jitOff()
@@ -323,7 +323,7 @@ main(): Int64 {
     // ---------- 15. 版本信息与清理 ----------
     println("[15] 版本信息与清理")
     println("  Lua 版本: ${LuaVM.version}")
-    println("  LuaJIT 版本: ${LuaVM.jitVersion}")
+    println("  Lua 发布版本: ${LuaVM.jitVersion}")
     vm.release()
     check("release 不抛异常", true)
     check("release 后 invalid", !vm.releasable)

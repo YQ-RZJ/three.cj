@@ -2,7 +2,7 @@
  * @file DataTextureLoaderTest
  * @brief test_loaders: DataTextureLoader 单元测试（纯逻辑，不涉及渲染）
  *
- * 检测 three.loaders.DataTextureLoader 能力（对照 JS _applyTexData/createDataTexture）：
+ * 检测 three.loaders.DataTextureLoader 能力（对照 JS _applyTexData/loadFromBytes）：
  * - parse 结果应用到 DataTexture（width/height/data/format/type）
  * - mipmapCount === 1 时 minFilter 设为 LinearFilter
  */
@@ -41,9 +41,9 @@ public class DataTextureLoaderTest <: TestClass {
     }
 
     func test_create_data_texture() {
-        // 对照 JS: createDataTexture(buffer) — `_applyTexData(texture, parse(buffer))`
+        // 引擎统一字节入口 loadFromBytes(buffer) — `_applyTexData(texture, parse(buffer))`
         let loader = TestDataTextureLoader()
-        let texture = loader.createDataTexture(Array<UInt8>())
+        let texture = loader.loadFromBytes(Array<UInt8>())
         // width/height 应用
         assertEqual("width 应用", "true", texture.width == 2, true)
         assertEqual("height 应用", "true", texture.height == 2, true)

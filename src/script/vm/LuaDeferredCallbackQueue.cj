@@ -24,7 +24,7 @@
  * @file[zh-cn] LuaDeferredCallbackQueue 跨线程延迟回调队列（three.script.vm 子包）
  * @brief[zh-cn] 线程安全的 Lua 回调投递队列：任意线程 post，Lua 线程 drain 执行
  * @explain[zh-cn] 用于把「工作线程产生的事件」安全地送回 Lua 侧执行。
- * LuaJIT 的 lua_State 不是线程安全的：任何 Lua 调用都必须在拥有该 VM 的 Lua 线程上执行，
+ * Lua 5.5.1 的 lua_State 不是线程安全的：任何 Lua 调用都必须在拥有该 VM 的 Lua 线程上执行，
  * 因此工作线程（音频线程、物理线程、渲染线程等）**不得**直接调用 LuaCallback.call，
  * 只能把 LuaCallback 投递到本队列；由 Lua 线程在安全点调用 drain 逐条执行。
  * 队列本身只做入队/出队（Mutex 保护 ArrayList），调用 Lua 只发生在 drain 内。
@@ -35,7 +35,7 @@
  * (three.script.vm sub-package)
  * @brief[en] A thread-safe Lua callback mailbox: any thread posts, the Lua thread drains
  * @explain[en] Used to hand events produced on worker threads back to Lua safely.
- * The LuaJIT lua_State is not thread-safe: every Lua call must run on the Lua thread that
+ * The Lua 5.5.1 lua_State is not thread-safe: every Lua call must run on the Lua thread that
  * owns the VM, so worker threads (audio/physics/render, ...) must **never** invoke
  * LuaCallback.call directly; they post the callback here, and the Lua thread drains it at
  * a safe point. The queue itself only enqueues/dequeues under a Mutex; Lua is called

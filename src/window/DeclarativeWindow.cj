@@ -32,13 +32,13 @@
  *   let win = MyWindow(); win.start(title: "Hello", width: 800, height: 600); win.wait()
  *   // 声明式（Window）
  *   Window("Hello", 800, 600) { w =>
- *       w.renderWith(renderer)                       // 可选：绑定渲染器（自动 initBgfx/setSize/release）
+ *       w.renderWith(renderer)                       // 可选：绑定渲染器（自动 initialize/setSize/release）
  *       w.onFrame { dt => if (w.isCloseRequested()) { w.close() } }  // 可选：帧回调（可多次声明）
  *       w.ui { => UiText("Hello").draw() }           // 可选：UI 声明体（每帧自动执行）
  *   }.run()                                          // show + wait，一步到位
  * 能力映射（声明式 → WindowEngine）：
  *   renderWith(r)    → useGui（如声明了 ui）+ bindRenderer(r.execBgfx)
- *                      + onInit 自动 r.initBgfx(nwh, w, h)
+ *                      + onInit 自动 r.initialize(nwh, w, h)
  *                      + onResize 自动 r.setSize(w, h)
  *                      + onClose 自动 r.release()
  *   ui { ... }       → useGui + 每帧 newFrame 后、render 前执行声明体
@@ -85,7 +85,7 @@ public class Window <: IReleasable {
 
     // ===== 声明收集（builder 期间填充，show() 时组合进引擎） =====
     private var _renderer: Option<ThreeRenderer> = None
-    /// 渲染器启动配置（renderWith 时透传给 initBgfx）
+    /// 渲染器启动配置（renderWith 时透传给 initialize）
     private var _rendererInitOptions: RendererInitOptions = RendererInitOptions()
     private var _uiBody: Option<() -> Unit> = None
     private var _onInit: ArrayList<() -> Unit> = ArrayList<() -> Unit>()
@@ -139,7 +139,7 @@ public class Window <: IReleasable {
 
     /**
      * @brief[zh-cn] 绑定渲染器（可选）
-     * @explain[zh-cn] 声明后自动完成：show 时 bindRenderer(execBgfx)；onInit 时 initBgfx
+     * @explain[zh-cn] 声明后自动完成：show 时 bindRenderer(execBgfx)；onInit 时 initialize
      * （原生句柄 + 当前尺寸 + options）；onResize 时 setSize；onClose 时 release。
      * options 为渲染器启动配置（vsync/debug 等统一收拢在 RendererInitOptions）。
      * 声明了 ui{} 而未绑定渲染器时，ui 声明体无法渲染（告警并跳过）。
@@ -147,7 +147,7 @@ public class Window <: IReleasable {
      * options 渲染器启动配置（默认 RendererInitOptions()）
      *
      * @brief[en] Binds the renderer (optional)
-     * @explain[en] Declaring this automates: bindRenderer(execBgfx) at show; initBgfx
+     * @explain[en] Declaring this automates: bindRenderer(execBgfx) at show; initialize
      * (native handle + current size + options) in onInit; setSize in onResize; release in onClose.
      * options is the renderer startup configuration (vsync/debug etc. collected in RendererInitOptions).
      * If ui{} is declared without a renderer, the ui body cannot render (warned and skipped).
@@ -284,11 +284,11 @@ public class Window <: IReleasable {
         // ---- 组合生命周期回调 ----
         engine.bindOnInit = Some({ =>
             if (let Some(r) <- this._renderer) {
-                // pixelRatio 须在 initBgfx 之前设置（initBgfx 按它把逻辑尺寸换算为物理后备缓冲尺寸）
+                // pixelRatio 须在 initialize 之前设置（initialize 按它把逻辑尺寸换算为物理后备缓冲尺寸）
                 r.setPixelRatio(Float64(engine.getPixelRatio()))
-                if (!r.initBgfx(engine.getNativeWindowHandle(), engine.getWidth(), engine.getHeight(),
+                if (!r.initialize(engine.getNativeWindowHandle(), engine.getWidth(), engine.getHeight(),
                     options: this._rendererInitOptions)) {
-                    @LogError(["Window: renderer.initBgfx FAILED"])
+                    @LogError(["Window: renderer.initialize FAILED"])
                 }
                 r.setSize(engine.getWidth(), engine.getHeight())
             }

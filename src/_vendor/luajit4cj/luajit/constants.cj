@@ -1,9 +1,9 @@
 /**
  * @file luajit4cj.luajit 常量定义
- * @brief Lua/LuaJIT 核心 API 的常量
- * @explain 本文件包含 lua.h / lauxlib.h / luajit.h 中全部 #define 常量的
- *         仓颉版本（过滤编译宏），直接映射自 C 头文件。
- * @note 枚举值（类型码/状态码/GC 操作码/JIT 模式等）见 types.cj。
+ * @brief Lua 5.5.1 核心 API 的常量
+ * @explain 本文件包含 lua.h / lauxlib.h / lualib.h 中全部 #define 常量的
+ *         仓颉版本（过滤编译宏），直接映射自 Lua 5.5.1 C 头文件。
+ * @note 枚举值（类型码/状态码/GC 操作码/Hook 事件等）见 types.cj。
  */
 protected package three._vendor.luajit4cj.luajit
 
@@ -11,40 +11,33 @@ protected package three._vendor.luajit4cj.luajit
 // 版本信息
 // =============================================================================
 
-/** @brief Lua 版本号（LUA_VERSION_NUM = 501） */
-public const LUA_VERSION_NUM: Int32 = 501
+/** @brief Lua 版本号（LUA_VERSION_NUM = 505） */
+public const LUA_VERSION_NUM: Int32 = 505
 
-/** @brief Lua 版本字符串（LUA_VERSION = "Lua 5.1"） */
-public const LUA_VERSION: String = "Lua 5.1"
+/** @brief Lua 版本字符串（LUA_VERSION = "Lua 5.5"） */
+public const LUA_VERSION: String = "Lua 5.5"
 
-/** @brief Lua 发布版本（LUA_RELEASE = "Lua 5.1.4"） */
-public const LUA_RELEASE: String = "Lua 5.1.4"
+/** @brief Lua 发布版本（LUA_RELEASE = "Lua 5.5.1"） */
+public const LUA_RELEASE: String = "Lua 5.5.1"
 
 /** @brief Lua 版权声明（LUA_COPYRIGHT） */
-public const LUA_COPYRIGHT: String = "Copyright (C) 1994-2008 Lua.org, PUC-Rio"
-
-/** @brief LuaJIT 版本字符串（LUAJIT_VERSION） */
-public const LUAJIT_VERSION: String = "LuaJIT 2.1.1785746657"
-
-/** @brief LuaJIT 版本号（LUAJIT_VERSION_NUM，已弃用） */
-public const LUAJIT_VERSION_NUM: Int32 = 20199
-
-/** @brief LuaJIT 版权声明（LUAJIT_COPYRIGHT） */
-public const LUAJIT_COPYRIGHT: String = "Copyright (C) 2005-2026 Mike Pall"
-
-/** @brief LuaJIT 官网（LUAJIT_URL） */
-public const LUAJIT_URL: String = "https://luajit.org/"
+public const LUA_COPYRIGHT: String = "Lua 5.5.1  Copyright (C) 1994-2026 Lua.org, PUC-Rio"
 
 // =============================================================================
 // 伪索引
 // =============================================================================
 
-/** @brief 注册表索引（LUA_REGISTRYINDEX = -10000） */
-public const LUA_REGISTRYINDEX: Int32 = -10000
-/** @brief 环境表索引（LUA_ENVIRONINDEX = -10001） */
-public const LUA_ENVIRONINDEX: Int32 = -10001
-/** @brief 全局表索引（LUA_GLOBALSINDEX = -10002） */
-public const LUA_GLOBALSINDEX: Int32 = -10002
+/**
+ * @brief 注册表索引（LUA_REGISTRYINDEX = -(INT_MAX/2 + 1000) = -1073742823）
+ * @explain Lua 5.5 的伪索引从 INT_MAX/2 起递减，与 Lua 5.1/LuaJIT 的 -10000 不同。
+ */
+public const LUA_REGISTRYINDEX: Int32 = -(2147483647 / 2 + 1000)
+
+/** @brief 主线程引用（LUA_RIDX_MAINTHREAD = 3，注册表整数索引） */
+public const LUA_RIDX_MAINTHREAD: Int32 = 3
+
+/** @brief 全局表引用（LUA_RIDX_GLOBALS = 2，注册表整数索引） */
+public const LUA_RIDX_GLOBALS: Int32 = 2
 
 // =============================================================================
 // 多返回值
@@ -103,6 +96,17 @@ public const LUA_TUSERDATA: Int32 = 7
 public const LUA_TTHREAD: Int32 = 8
 
 // =============================================================================
+// 比较操作（lua_compare 的 op 参数）
+// =============================================================================
+
+/** @brief 相等比较（LUA_OPEQ = 0） */
+public const LUA_OPEQ: Int32 = 0
+/** @brief 小于比较（LUA_OPLT = 1） */
+public const LUA_OPLT: Int32 = 1
+/** @brief 小于等于比较（LUA_OPLE = 2） */
+public const LUA_OPLE: Int32 = 2
+
+// =============================================================================
 // 栈
 // =============================================================================
 
@@ -116,15 +120,8 @@ public const LUA_MINSTACK: Int32 = 20
 /** @brief 调试信息短源码缓冲大小（LUA_IDSIZE = 60，luaconf.h） */
 public const LUA_IDSIZE: Int32 = 60
 
-/** @brief 模式匹配最大捕获数（LUA_MAXCAPTURES = 32，luaconf.h） */
+/** @brief 模式匹配最大捕获数（LUA_MAXCAPTURES = 32，lstrlib.c 默认值） */
 public const LUA_MAXCAPTURES: Int32 = 32
-
-/**
- * @brief luaL_Buffer 内部缓冲大小（LUAL_BUFFERSIZE，lauxlib.h）
- * @explain C 侧定义为 (BUFSIZ > 16384 ? 8192 : BUFSIZ)；
- *         本机 mingw 的 BUFSIZ = 512，故取 512（与 types.cj 中 luaL_Buffer 一致）。
- */
-public const LUAL_BUFFERSIZE: Int32 = 512
 
 /** @brief 目录分隔符（LUA_DIRSEP，Windows 为 "\\"） */
 public const LUA_DIRSEP: String = "\\"
@@ -149,14 +146,16 @@ public const LUA_GCCOLLECT: Int32 = 2
 public const LUA_GCCOUNT: Int32 = 3
 /** @brief 返回当前内存使用量余数字节（LUA_GCCOUNTB = 4） */
 public const LUA_GCCOUNTB: Int32 = 4
-/** @brief 执行增量 GC 步骤（LUA_GCSTEP = 5） */
+/** @brief 执行 GC 步骤（LUA_GCSTEP = 5） */
 public const LUA_GCSTEP: Int32 = 5
-/** @brief 设置 GC 间歇率（LUA_GCSETPAUSE = 6） */
-public const LUA_GCSETPAUSE: Int32 = 6
-/** @brief 设置 GC 步进倍率（LUA_GCSETSTEPMUL = 7） */
-public const LUA_GCSETSTEPMUL: Int32 = 7
-/** @brief 返回 GC 是否运行（LUA_GCISRUNNING = 9） */
-public const LUA_GCISRUNNING: Int32 = 9
+/** @brief 返回 GC 是否运行（LUA_GCISRUNNING = 6） */
+public const LUA_GCISRUNNING: Int32 = 6
+/** @brief 切换分代模式（LUA_GCGEN = 7） */
+public const LUA_GCGEN: Int32 = 7
+/** @brief 切换增量模式（LUA_GCINC = 8） */
+public const LUA_GCINC: Int32 = 8
+/** @brief 设置/读取 GC 参数（LUA_GCPARAM = 9） */
+public const LUA_GCPARAM: Int32 = 9
 
 // =============================================================================
 // Debug Hook 事件码
@@ -170,8 +169,8 @@ public const LUA_HOOKRET: Int32 = 1
 public const LUA_HOOKLINE: Int32 = 2
 /** @brief 计数触发（LUA_HOOKCOUNT = 3） */
 public const LUA_HOOKCOUNT: Int32 = 3
-/** @brief 尾调用返回（LUA_HOOKTAILRET = 4） */
-public const LUA_HOOKTAILRET: Int32 = 4
+/** @brief 尾调用（LUA_HOOKTAILCALL = 4） */
+public const LUA_HOOKTAILCALL: Int32 = 4
 
 // =============================================================================
 // Debug Hook 掩码
@@ -199,12 +198,16 @@ public const LUA_REFNIL: Int32 = -1
 // 标准库名
 // =============================================================================
 
+/** @brief 全局表库名（LUA_GNAME = "_G"） */
+public const LUA_GNAME: String = "_G"
 /** @brief 协程库名（LUA_COLIBNAME） */
 public const LUA_COLIBNAME: String = "coroutine"
 /** @brief 数学库名（LUA_MATHLIBNAME） */
 public const LUA_MATHLIBNAME: String = "math"
 /** @brief 字符串库名（LUA_STRLIBNAME） */
 public const LUA_STRLIBNAME: String = "string"
+/** @brief UTF-8 库名（LUA_UTF8LIBNAME） */
+public const LUA_UTF8LIBNAME: String = "utf8"
 /** @brief 表库名（LUA_TABLIBNAME） */
 public const LUA_TABLIBNAME: String = "table"
 /** @brief I/O 库名（LUA_IOLIBNAME） */
@@ -215,38 +218,3 @@ public const LUA_OSLIBNAME: String = "os"
 public const LUA_LOADLIBNAME: String = "package"
 /** @brief 调试库名（LUA_DBLIBNAME） */
 public const LUA_DBLIBNAME: String = "debug"
-/** @brief 位操作库名（LUA_BITLIBNAME） */
-public const LUA_BITLIBNAME: String = "bit"
-/** @brief JIT 库名（LUA_JITLIBNAME） */
-public const LUA_JITLIBNAME: String = "jit"
-/** @brief FFI 库名（LUA_FFILIBNAME） */
-public const LUA_FFILIBNAME: String = "ffi"
-
-// =============================================================================
-// LuaJIT 模式常量
-// =============================================================================
-
-/** @brief 模式掩码（LUAJIT_MODE_MASK = 0x00FF） */
-public const LUAJIT_MODE_MASK: Int32 = 0x00FF
-
-/** @brief 关闭模式（LUAJIT_MODE_OFF = 0x0000） */
-public const LUAJIT_MODE_OFF: Int32 = 0x0000
-/** @brief 开启模式（LUAJIT_MODE_ON = 0x0100） */
-public const LUAJIT_MODE_ON: Int32 = 0x0100
-/** @brief 刷新模式（LUAJIT_MODE_FLUSH = 0x0200） */
-public const LUAJIT_MODE_FLUSH: Int32 = 0x0200
-
-/** @brief JIT 引擎模式（LUAJIT_MODE_ENGINE = 0） */
-public const LUAJIT_MODE_ENGINE: Int32 = 0
-/** @brief 调试模式（LUAJIT_MODE_DEBUG = 1） */
-public const LUAJIT_MODE_DEBUG: Int32 = 1
-/** @brief 函数模式（LUAJIT_MODE_FUNC = 2） */
-public const LUAJIT_MODE_FUNC: Int32 = 2
-/** @brief 递归全部函数（LUAJIT_MODE_ALLFUNC = 3） */
-public const LUAJIT_MODE_ALLFUNC: Int32 = 3
-/** @brief 递归子函数（LUAJIT_MODE_ALLSUBFUNC = 4） */
-public const LUAJIT_MODE_ALLSUBFUNC: Int32 = 4
-/** @brief 刷新 trace（LUAJIT_MODE_TRACE = 5） */
-public const LUAJIT_MODE_TRACE: Int32 = 5
-/** @brief C 函数包装（LUAJIT_MODE_WRAPCFUNC = 0x10） */
-public const LUAJIT_MODE_WRAPCFUNC: Int32 = 0x10

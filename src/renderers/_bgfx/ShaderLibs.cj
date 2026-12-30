@@ -263,7 +263,7 @@ protected class ShaderProgram <: IShaderProgram {
         this.varyingDef = varyingDef
         // 延迟 resolve：构造函数只保存源码，不执行昂贵的 ShaderChunks.resolve()
         // 字符串处理（ShaderLibs.initialize() 注册 19 个 shader 会串行耗时 ~3 秒，
-        // 阻塞 initBgfx 首帧——OHOS 上黑屏/系统开屏持续显示）。resolve 延迟到
+        // 阻塞 initialize 首帧——OHOS 上黑屏/系统开屏持续显示）。resolve 延迟到
         // 首次 get()/compileBgfx() 时按需执行（_ensureResolved 幂等），只 resolve
         // 场景实际用到的 shader，行为不变。
         this.vertexShaderBgfx = ""
@@ -556,7 +556,7 @@ protected class ShaderProgram <: IShaderProgram {
 
     // 延迟 resolve（幂等）：源码未解析时执行完整解析（替换 bgfx_shader.sh 内联 +
     // chunk resolve + 占位符注入，即构造函数原逻辑）。构造函数不再立即 resolve，
-    // 避免 ShaderLibs.initialize() 全量注册耗时（OHOS initBgfx 首帧黑屏 ~3 秒的根因）；
+    // 避免 ShaderLibs.initialize() 全量注册耗时（OHOS initialize 首帧黑屏 ~3 秒的根因）；
     // 首次 get()/compileBgfx() 时按需触发，只 resolve 场景实际用到的 shader。
     // protected：内部方法不对 API 层公开；ShaderLibs.get()（同包跨类）与 createVariant
     //（同类静态）均可访问。
@@ -938,6 +938,9 @@ protected class ShaderLibs {
         let basicVS = """
 $input a_position
 $input a_texcoord0
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$input a_color0
+#endif
 #if defined( USE_UV ) || defined( USE_ANISOTROPY )
 $output v_uv
 #endif
@@ -1028,6 +1031,9 @@ $output v_clipPosition
 #if defined( USE_ALPHAHASH )
 $output v_position
 #endif
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$output v_color
+#endif
 
 #include <bgfx_shader.sh>
 
@@ -1042,6 +1048,7 @@ $output v_position
 void main()
 {
     #include <uv_vertex>
+    #include <color_vertex>
     #include <begin_vertex>
     #include <project_vertex>
     #include <logdepthbuf_vertex>
@@ -1145,6 +1152,9 @@ $input v_clipPosition
 #if defined( USE_ALPHAHASH )
 $input v_position
 #endif
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$input v_color
+#endif
 
 #include <bgfx_shader.sh>
 
@@ -1211,6 +1221,8 @@ void main()
         let basicVaryingDef = """
 vec3 a_position : POSITION;
 vec2 a_texcoord0 : TEXCOORD0;
+vec4 a_color0 : COLOR0;
+vec4 v_color : TEXCOORD1 = vec4(0.0, 0.0, 0.0, 0.0);
 vec3 v_worldPos : TEXCOORD0 = vec3(0.0, 0.0, 0.0);
 vec3 v_viewPos : TEXCOORD2 = vec3(0.0, 0.0, 0.0);
 vec2 v_uv : TEXCOORD3 = vec2(0.0, 0.0);
@@ -1254,6 +1266,9 @@ vec2 v_thicknessMapUv : TEXCOORD14 = vec2(0.0, 0.0);
 $input a_position
 $input a_normal
 $input a_texcoord0
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$input a_color0
+#endif
 #if defined( USE_UV ) || defined( USE_ANISOTROPY )
 $output v_uv
 #endif
@@ -1380,6 +1395,7 @@ uniform mat3 u_normalMatrix;
 void main()
 {
     #include <uv_vertex>
+    #include <color_vertex>
     #include <beginnormal_vertex>
     #include <defaultnormal_vertex>
     #include <normal_vertex>
@@ -1608,6 +1624,7 @@ void main()
 vec3 a_position : POSITION;
 vec3 a_normal : NORMAL;
 vec2 a_texcoord0 : TEXCOORD0;
+vec4 a_color0 : COLOR0;
 vec3 v_worldPos : TEXCOORD0 = vec3(0.0, 0.0, 0.0);
 vec3 v_viewPos : TEXCOORD2 = vec3(0.0, 0.0, 0.0);
 vec3 v_normal : TEXCOORD1 = vec3(0.0, 0.0, 0.0);
@@ -1623,7 +1640,6 @@ vec3 v_position : TEXCOORD11 = vec3(0.0, 0.0, 0.0);
 vec4 v_color : TEXCOORD12 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vSpotLightCoord : TEXCOORD13 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vDirectionalShadowCoord : TEXCOORD14 = vec4(0.0, 0.0, 0.0, 0.0);
- = vec4(0.0, 0.0, 0.0, 0.0);
 // UV map varyings — 与主要 varyings 互斥复用槽位
 vec2 v_mapUv : TEXCOORD4 = vec2(0.0, 0.0);
 vec2 v_alphaMapUv : TEXCOORD5 = vec2(0.0, 0.0);
@@ -1664,6 +1680,9 @@ vec2 v_thicknessMapUv : TEXCOORD14 = vec2(0.0, 0.0);
 $input a_position
 $input a_normal
 $input a_texcoord0
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$input a_color0
+#endif
 #if defined( USE_UV ) || defined( USE_ANISOTROPY )
 $output v_uv
 #endif
@@ -1790,6 +1809,7 @@ uniform mat3 u_normalMatrix;
 void main()
 {
     #include <uv_vertex>
+    #include <color_vertex>
     #include <beginnormal_vertex>
     #include <defaultnormal_vertex>
     #include <normal_vertex>
@@ -2020,6 +2040,7 @@ void main()
 vec3 a_position : POSITION;
 vec3 a_normal : NORMAL;
 vec2 a_texcoord0 : TEXCOORD0;
+vec4 a_color0 : COLOR0;
 vec3 v_worldPos : TEXCOORD0 = vec3(0.0, 0.0, 0.0);
 vec3 v_normal : TEXCOORD1 = vec3(0.0, 0.0, 0.0);
 vec3 v_viewPos : TEXCOORD2 = vec3(0.0, 0.0, 0.0);
@@ -2035,7 +2056,6 @@ vec3 v_position : TEXCOORD11 = vec3(0.0, 0.0, 0.0);
 vec4 v_color : TEXCOORD12 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vSpotLightCoord : TEXCOORD13 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vDirectionalShadowCoord : TEXCOORD14 = vec4(0.0, 0.0, 0.0, 0.0);
- = vec4(0.0, 0.0, 0.0, 0.0);
 // UV map varyings — 运行时互斥于主要 varyings（同 TEXCOORD 编号但不同时激活），
 // 此处单独列一份，实际由 shader 的 $output/$input #if 守卫决定激活哪些。
 vec2 v_mapUv : TEXCOORD4 = vec2(0.0, 0.0);
@@ -2071,6 +2091,9 @@ vec2 v_thicknessMapUv : TEXCOORD14 = vec2(0.0, 0.0);
 $input a_position
 $input a_normal
 $input a_texcoord0
+#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
+$input a_color0
+#endif
 #if defined( USE_UV ) || defined( USE_ANISOTROPY )
 $output v_uv
 #endif
@@ -2439,6 +2462,7 @@ void main()
 vec3 a_position : POSITION;
 vec3 a_normal : NORMAL;
 vec2 a_texcoord0 : TEXCOORD0;
+vec4 a_color0 : COLOR0;
 vec3 v_worldPos : TEXCOORD0 = vec3(0.0, 0.0, 0.0);
 vec3 v_normal : TEXCOORD1 = vec3(0.0, 0.0, 0.0);
 vec3 v_viewPos : TEXCOORD2 = vec3(0.0, 0.0, 0.0);
@@ -2453,7 +2477,6 @@ vec3 v_position : TEXCOORD11 = vec3(0.0, 0.0, 0.0);
 vec4 v_color : TEXCOORD12 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vSpotLightCoord : TEXCOORD13 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 vDirectionalShadowCoord : TEXCOORD14 = vec4(0.0, 0.0, 0.0, 0.0);
- = vec4(0.0, 0.0, 0.0, 0.0);
 // UV map varyings — 与主要 varyings 互斥复用槽位
 vec2 v_mapUv : TEXCOORD4 = vec2(0.0, 0.0);
 vec2 v_alphaMapUv : TEXCOORD5 = vec2(0.0, 0.0);

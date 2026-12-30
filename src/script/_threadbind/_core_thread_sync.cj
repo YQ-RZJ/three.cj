@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @LICENSE
  * Copyright 2026 RaoZiJun
  *
@@ -21,7 +21,7 @@
  * you may redistribute such product without providing attribution as would
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  *
- * @file[zh-cn] core_thread_sync 线程同步原语的 Lua 绑定（three.script.prebind）
+ * @file[zh-cn] core_thread_sync 线程同步原语的 Lua 绑定（three.script.threadbind）
  * @brief[zh-cn] 将 three.core.thread 的 RecursiveMutex / Mutex / Condition / Semaphore /
  * RWLock 绑定为 Lua 类型 three.core.thread.X
  * @explain[zh-cn] 全部为对象式 SDL 同步原语封装，覆盖构造与 lock/tryLock/unlock/dispose、
@@ -30,7 +30,7 @@
  * 不绑定；泛型 SThread/SPSCQueue 与依赖函数回调的 withLock 见各文件说明依次跳过。
  *
  * @file[en] core_thread_sync  Lua binding of the thread synchronization primitives
- * (three.script.prebind)
+ * (three.script.threadbind)
  * @brief[en] Binds three.core.thread.RecursiveMutex / Mutex / Condition / Semaphore /
  * RWLock as the Lua types three.core.thread.X
  * @explain[en] All are object-style wrappers of SDL sync primitives, covering construction
@@ -40,11 +40,26 @@
  * (no class carrier); generic SThread/SPSCQueue and withLock (function callback) are skipped
  * as described in their respective files.
  */
-package three.script.prebind
+protected package three.script._threadbind
 
 import three.core.thread.*
 import three.script.vm.*
 import three.script.binding.*
+
+// 本包为独立包（three.script.threadbind），不能反向依赖 three.script.prebind，
+// 故在此保留与 PrebindUtil 中同语义的本地工具函数副本。
+/// 按对象 id 强转为 T（缺失或类型不符抛异常 → Lua 侧报错）
+private func threadbindAs<T>(args: Array<LuaValue>, idx: Int64): T {
+    return LuaObjectRegistry.getAs<T>(args[idx].objectId())
+}
+
+/// 安全读取可选整数参数（越界或类型不对返回默认值）
+private func threadbindInt(args: Array<LuaValue>, idx: Int64, default!: Int64 = 0): Int64 {
+    if (args.size > idx) {
+        return args[idx].intValue(default: default)
+    }
+    return default
+}
 
 /**
  * @brief[zh-cn] 安装 RecursiveMutex 的 Lua 绑定
@@ -130,9 +145,9 @@ public func installCondition(vm: LuaVM): Unit {
     b.constructor {_ => Condition()}
     b.method("wait") {
         ref, args => if (args.size >= 2) {
-            [LuaValue.of(ref.cast<Condition>().wait(prebindAs<Mutex>(args, 0), Int32(args[1].intValue())))]
+            [LuaValue.of(ref.cast<Condition>().wait(threadbindAs<Mutex>(args, 0), Int32(args[1].intValue())))]
         } else {
-            [LuaValue.of(ref.cast<Condition>().wait(prebindAs<Mutex>(args, 0)))]
+            [LuaValue.of(ref.cast<Condition>().wait(threadbindAs<Mutex>(args, 0)))]
         }
     }
     b.method("signal") {
@@ -167,7 +182,7 @@ public func installCondition(vm: LuaVM): Unit {
  */
 public func installSemaphore(vm: LuaVM): Unit {
     let b = LuaClassBinder.defineClass(vm, "three.core.thread.Semaphore")
-    b.constructor {args => Semaphore(initVal: UInt32(prebindInt(args, 0, default: 0)))}
+    b.constructor {args => Semaphore(initVal: UInt32(threadbindInt(args, 0, default: 0)))}
     b.method("wait") {
         ref, args => if (args.size > 0) {
             [LuaValue.of(ref.cast<Semaphore>().wait(Int32(args[0].intValue())))]
@@ -232,3 +247,5 @@ public func installRWLock(vm: LuaVM): Unit {
     }
     b.install(vm)
 }
+
+

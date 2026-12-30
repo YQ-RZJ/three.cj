@@ -83,7 +83,7 @@ public class STLLoaderTest <: TestClass {
 
     func test_parse_binary() {
         let loader = STLLoader()
-        let geometry = loader.parse(buildBinarySTL())
+        let geometry = loader.loadFromBytes(buildBinarySTL())
         assertEqual("输出 BufferGeometry", "true", geometry is BufferGeometry, true)
         // 对照 JS: position 属性 — 1 个三角形 3 顶点
         let pos = geometry.getAttribute("position")
@@ -121,7 +121,7 @@ facet normal 0 0 1
 endfacet
 endsolid test
 """#
-        let geometry = loader.parse(ascii.toArray())
+        let geometry = loader.loadFromBytes(ascii.toArray())
         assertEqual("输出 BufferGeometry", "true", geometry is BufferGeometry, true)
         let pos = geometry.getAttribute("position")
         assertEqual("position 存在", "true", pos.isSome(), true)

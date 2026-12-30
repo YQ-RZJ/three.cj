@@ -24,19 +24,19 @@
  * @file[zh-cn] RendererInitOptions 渲染器启动配置
  * @brief[zh-cn] 收拢引擎渲染器初始化阶段的全部启动参数
  * @explain[zh-cn] 统一定义渲染器启动参数（呈现/交换链/调试剖析），供
- * ThreeRenderer.initBgfx、IRenderBackend.initialize 与声明式窗口 renderWith 透传。
+ * ThreeRenderer.initialize、IRenderBackend.initialize 与声明式窗口 renderWith 透传。
  * 后续新增启动参数统一在此追加字段，无需改动各层函数签名。默认值与重构前
- * initBgfx 的默认参数完全一致，保证既有调用行为不变。
+ * initialize 的默认参数完全一致，保证既有调用行为不变。
  * 本文件位于零依赖的 _gfx 词汇包（经 three.renderers.common 公开重导出），
  * 以避免 _interfaces 与 common 之间的包级循环依赖。
  *
  * @file[en] RendererInitOptions renderer startup configuration
  * @brief[en] Collects all engine renderer initialization startup parameters
  * @explain[en] Defines renderer startup options (presentation / swap chain /
- * debug & profiling) in one place, passed through ThreeRenderer.initBgfx,
+ * debug & profiling) in one place, passed through ThreeRenderer.initialize,
  * IRenderBackend.initialize and declarative Window.renderWith. Future startup
  * parameters are added as fields here without changing layer signatures. Defaults
- * match the pre-refactor initBgfx defaults exactly, keeping existing callers
+ * match the pre-refactor initialize defaults exactly, keeping existing callers
  * behavior unchanged.
  * This file lives in the zero-dependency _gfx vocabulary package (publicly
  * re-exported via three.renderers.common) to avoid a package-level dependency
@@ -48,12 +48,12 @@ protected package three.renderers._gfx
 
 /**
  * @brief[zh-cn] 渲染器启动配置
- * @explain[zh-cn] 值域与重构前 initBgfx/bgfx 初始化的默认值保持一致：
+ * @explain[zh-cn] 值域与重构前 initialize/bgfx 初始化的默认值保持一致：
  * vsync=false、msaa=0、maxAnisotropy=0、numBackBuffers=2、maxFrameLatency=2、
  * debug=false、profile=false。
  *
  * @brief[en] Renderer startup configuration
- * @explain[en] Defaults match the pre-refactor initBgfx/bgfx initialization:
+ * @explain[en] Defaults match the pre-refactor initialize/bgfx initialization:
  * vsync=false, msaa=0, maxAnisotropy=0, numBackBuffers=2, maxFrameLatency=2,
  * debug=false, profile=false.
  */

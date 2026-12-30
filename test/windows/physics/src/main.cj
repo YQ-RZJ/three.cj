@@ -228,11 +228,11 @@ public class TestWindow <: WindowEngine {
         let dpr = this.getPixelRatio()
         println("[ADV] onInit: after getPixelRatio dpr=${dpr}")
         this.renderer.setPixelRatio(Float64(dpr))
-        println("[ADV] onInit: before initBgfx")
-        let ok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
-        println("[ADV] onInit: after initBgfx ok=${ok}")
+        println("[ADV] onInit: before initialize")
+        let ok = this.renderer.initialize(hwnd, w, h, options: RendererInitOptions( vsync: true ))
+        println("[ADV] onInit: after initialize ok=${ok}")
         if (!ok) {
-            println("  ThreeRenderer.initBgfx 失败!")
+            println("  ThreeRenderer.initialize 失败!")
             this.requestClose()
             return
         }

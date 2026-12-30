@@ -21,27 +21,30 @@
  * you may redistribute such product without providing attribution as would
  * otherwise be required by Sections 4(a), 4(b) and 4(d) of the License.
  *
- * @file[zh-cn] LuaVM LuaJIT 脚本虚拟机高级封装（three.script.vm 子包）
- * @brief[zh-cn] LuaJIT 脚本虚拟机高级封装，提供安全、易用的 Lua 脚本引擎
- * @explain[zh-cn] 在 luajit4cj 的 CFFI 之上提供安全、易用的 Lua 脚本引擎。能力覆盖：
+ * @file[zh-cn] LuaVM Lua 5.5.1 脚本虚拟机高级封装（three.script.vm 子包）
+ * @brief[zh-cn] Lua 5.5.1 脚本虚拟机高级封装，提供安全、易用的 Lua 脚本引擎
+ * @explain[zh-cn] 在 luajit4cj（Lua 5.5.1 C API 兼容绑定）的 CFFI 之上提供安全、易用的 Lua 脚本引擎。能力覆盖：
  * - 生命周期：luaL_newstate / luaL_openlibs / lua_close
  * - 动态解析：luaL_loadstring / luaL_loadbuffer / luaL_loadfile
  * - 执行：lua_pcall（保护调用，错误抛 LuaError）
  * - 全局变量读写、栈操作、表创建、函数调用
- * - GC 控制（lua_gc）、JIT 控制（luaJIT_setmode）
+ * - GC 控制（lua_gc）
  * - 错误处理：统一抛 LuaError（携带错误码 + 消息）
+ * @note[zh-cn] Lua 5.5.1 为纯解释器（无 JIT），jitOn/jitOff 仅为兼容保留的空操作。
  * @example[zh-cn] 创建虚拟机、执行脚本并释放
  *
- * @file[en] LuaVM  High-level LuaJIT scripting VM wrapper (three.script.vm sub-package)
- * @brief[en] High-level LuaJIT scripting VM wrapper providing a safe, easy-to-use Lua engine
- * @explain[en] Provides a safe, easy-to-use Lua scripting engine on top of luajit4cj's CFFI.
+ * @file[en] LuaVM  High-level Lua 5.5.1 scripting VM wrapper (three.script.vm sub-package)
+ * @brief[en] High-level Lua 5.5.1 scripting VM wrapper providing a safe, easy-to-use Lua engine
+ * @explain[en] Provides a safe, easy-to-use Lua scripting engine on top of luajit4cj's CFFI
+ * (Lua 5.5.1 C API compatible binding).
  * Feature coverage:
  * - Lifecycle: luaL_newstate / luaL_openlibs / lua_close
  * - Dynamic parsing: luaL_loadstring / luaL_loadbuffer / luaL_loadfile
  * - Execution: lua_pcall (protected call; errors are thrown as LuaError)
  * - Global read/write, stack operations, table creation, function calls
- * - GC control (lua_gc), JIT control (luaJIT_setmode)
+ * - GC control (lua_gc)
  * - Error handling: unified LuaError (carrying the error code + message)
+ * @note[en] Lua 5.5.1 is a pure interpreter (no JIT); jitOn/jitOff are no-ops kept for compatibility.
  * @example[en] Creating a VM, executing a script and releasing it
  * let vm = LuaVM()                       // 创建状态机 + 打开标准库
  * let r = vm.doString("return 1 + 2")    // 动态解析 + 执行，返回多值
@@ -135,9 +138,9 @@ public class LuaVM <: IReleasable {
     }
 
     /**
-     * @brief[zh-cn] 打开全部标准库（base/package/string/table/math/io/os/debug/jit/ffi 等）
+     * @brief[zh-cn] 打开全部标准库（base/package/coroutine/string/utf8/table/math/io/os/debug）
      *
-     * @brief[en] Opens all standard libraries (base/package/string/table/math/io/os/debug/jit/ffi etc.)
+     * @brief[en] Opens all standard libraries (base/package/coroutine/string/utf8/table/math/io/os/debug)
      */
     public func openLibs(): Unit {
         if (!this._L.isNull()) {
@@ -393,7 +396,7 @@ public class LuaVM <: IReleasable {
     public func getGlobal(name: String): LuaValue {
         let L = this._requireState()
         let cs = _toCString(name)
-        lua_getfield_cj(L, LUA_GLOBALSINDEX, cs)
+        lua_getglobal_cj(L, cs)
         _freeCString(cs)
         let v = _readValue(L, -1)
         lua_settop_cj(L, -2)
@@ -413,7 +416,7 @@ public class LuaVM <: IReleasable {
         let L = this._requireState()
         _pushValue(L, value)
         let cs = _toCString(name)
-        lua_setfield_cj(L, LUA_GLOBALSINDEX, cs)
+        lua_setglobal_cj(L, cs)
         _freeCString(cs)
     }
 
@@ -638,29 +641,31 @@ public class LuaVM <: IReleasable {
     }
 
     // =========================================================================
-    // JIT 控制（LuaJIT 特性）
+    // JIT 兼容接口（Lua 5.5.1 无 JIT，保留空操作以兼容既有调用）
     // =========================================================================
 
     /**
-     * @brief[zh-cn] 启用 JIT 编译引擎
-     * @return[zh-cn] 0 表示成功
+     * @brief[zh-cn] 启用 JIT 编译引擎（Lua 5.5.1 无 JIT，空操作直接返回 0）
+     * @return[zh-cn] 恒为 0（成功）
      *
-     * @brief[en] Enables the JIT compilation engine
-     * @return[en] 0 on success
+     * @brief[en] Enables the JIT compilation engine (no-op returning 0; Lua 5.5.1 has no JIT)
+     * @return[en] Always 0 (success)
      */
     public func jitOn(): Int32 {
-        return luaJIT_setmode_cj(this._requireState(), 0, LUAJIT_MODE_ENGINE | LUAJIT_MODE_ON)
+        this._requireState()
+        return 0
     }
 
     /**
-     * @brief[zh-cn] 禁用 JIT 编译引擎（回退解释执行）
-     * @return[zh-cn] 0 表示成功
+     * @brief[zh-cn] 禁用 JIT 编译引擎（Lua 5.5.1 无 JIT，空操作直接返回 0）
+     * @return[zh-cn] 恒为 0（成功）
      *
-     * @brief[en] Disables the JIT compilation engine (falls back to interpretation)
-     * @return[en] 0 on success
+     * @brief[en] Disables the JIT compilation engine (no-op returning 0; Lua 5.5.1 has no JIT)
+     * @return[en] Always 0 (success)
      */
     public func jitOff(): Int32 {
-        return luaJIT_setmode_cj(this._requireState(), 0, LUAJIT_MODE_ENGINE | LUAJIT_MODE_OFF)
+        this._requireState()
+        return 0
     }
 
     // =========================================================================
@@ -668,10 +673,10 @@ public class LuaVM <: IReleasable {
     // =========================================================================
 
     /**
-     * @brief[zh-cn] Lua 版本字符串（如 "Lua 5.1"）
+     * @brief[zh-cn] Lua 版本字符串（如 "Lua 5.5"）
      * @return[zh-cn] Lua 版本字符串
      *
-     * @brief[en] The Lua version string (e.g. "Lua 5.1")
+     * @brief[en] The Lua version string (e.g. "Lua 5.5")
      * @return[en] The Lua version string
      */
     public static prop version: String {
@@ -679,14 +684,14 @@ public class LuaVM <: IReleasable {
     }
 
     /**
-     * @brief[zh-cn] LuaJIT 版本字符串（如 "LuaJIT 2.1.x"）
-     * @return[zh-cn] LuaJIT 版本字符串
+     * @brief[zh-cn] Lua 发布版本字符串（如 "Lua 5.5.1"）
+     * @return[zh-cn] Lua 发布版本字符串
      *
-     * @brief[en] The LuaJIT version string (e.g. "LuaJIT 2.1.x")
-     * @return[en] The LuaJIT version string
+     * @brief[en] The Lua release string (e.g. "Lua 5.5.1")
+     * @return[en] The Lua release string
      */
     public static prop jitVersion: String {
-        get() { LUAJIT_VERSION }
+        get() { LUA_RELEASE }
     }
 
     // =========================================================================
@@ -843,8 +848,7 @@ internal func _readValue(L: CPointer<Unit>, idx: Int32): LuaValue {
         case 2 =>                                // LUA_TLIGHTUSERDATA → 对象 id
             return _readObjectUserdata(L, idx)
         case 3 =>                                // LUA_TNUMBER
-            // 判断是否为整数值：lua_tointegerx 的 isnum 对小数也返回 1（LuaJIT 同 Lua 5.1），
-            // 不能用它区分整数/浮点。改用 tonumber 截断后回比：
+            // 判断是否为整数值：以 tonumber 结果回比 lua_tointeger 截断值：
             //   整数值满足 Float64(lua_tointeger) == lua_tonumber（如 42.0）
             //   小数值不满足（如 3.14 截断为 3，3.0 != 3.14）
             let n = lua_tonumber_cj(L, idx)
@@ -899,7 +903,7 @@ internal func _pushValue(L: CPointer<Unit>, v: LuaValue): Unit {
     } else if (v.isBool) {
         lua_pushboolean_cj(L, if (v.boolValue()) { 1 } else { 0 })
     } else if (v.isInteger) {
-        // 整数：压 64 位整数（LuaJIT 原生支持）
+        // 整数：压 64 位整数（Lua 5.5 使用 64 位 lua_Integer）
         lua_pushinteger_cj(L, v.intValue())
     } else if (v.isNumber) {
         lua_pushnumber_cj(L, v.numberValue())

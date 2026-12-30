@@ -852,7 +852,7 @@ public class ThreeWindow <: WindowEngine {
 
         let dpr = this.getPixelRatio()
         this.renderer.setPixelRatio(Float64(dpr))
-        let ok = this.renderer.initBgfx(hwnd, w, h)
+        let ok = this.renderer.initialize(hwnd, w, h)
         if (!ok) {
             // Bgfx 初始化失败（如原生窗口未就绪），关闭窗口
             this.requestClose()

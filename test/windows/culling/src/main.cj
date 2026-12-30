@@ -111,9 +111,9 @@ public class CullingTestWindow <: WindowEngine {
         let h = this.getHeight()
         println("[1/3] 初始化 ThreeRenderer（绑定窗口 ${hwnd}, ${w}x${h}）...")
         this.renderer.setPixelRatio(Float64(this.getPixelRatio()))
-        let rok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
+        let rok = this.renderer.initialize(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!rok) {
-            println("  ThreeRenderer.initBgfx 失败!")
+            println("  ThreeRenderer.initialize 失败!")
             this.requestClose()
             return
         }

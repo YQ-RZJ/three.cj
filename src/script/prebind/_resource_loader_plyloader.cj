@@ -83,11 +83,11 @@ public func installPLYLoader(vm: LuaVM): Unit {
             []
     }
     // ===== 解析字节数据（异常返回 nil） =====
-    b.method("parse") {
+    b.method("loadFromBytes") {
         ref, args =>
             var out = LuaValue.Nil
             try {
-                out = prebindRegister(ref.cast<PLYLoader>().parse(prebindBytes(vm, args, 0)),
+                out = prebindRegister(ref.cast<PLYLoader>().loadFromBytes(prebindBytes(vm, args, 0)),
                     "three.renderers.geometry.BufferGeometry")
             } catch (_: Exception) {
                 out = LuaValue.Nil

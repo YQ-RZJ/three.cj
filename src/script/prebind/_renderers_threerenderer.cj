@@ -25,7 +25,7 @@
  * @brief[zh-cn] 将 three.renderers.ThreeRenderer 绑定为 Lua 类型 three.renderers.ThreeRenderer
  * @explain[zh-cn] 覆盖脚本开发所需的全部 public 方法：
  * - 构造：new()；
- * - 初始化：initBgfx(hwnd, width, height[, vsync, msaa, maxAnisotropy, numBackBuffers,
+ * - 初始化：initialize(hwnd, width, height[, vsync, msaa, maxAnisotropy, numBackBuffers,
  *   maxFrameLatency])（hwnd 取 WindowEngine.getNativeWindowHandle() 的整数值）；
  * - 渲染入口：render(scene, camera) / renderAsync(scene, camera) / syncFrame() /
  *   present([capture])；
@@ -50,7 +50,7 @@
  * - 顶层常量：DEFAULT_RENDERER_TYPE / CLEAR_COLOR / CLEAR_DEPTH / BGFX_ATTRIB_POSITION /
  *   BGFX_UNIFORM_VEC4 / BGFX_UNIFORM_MAT4 挂到类表上以同名 staticMethod 暴露，
  *   Lua 侧按函数取值（如 ThreeRenderer.CLEAR_COLOR()）。
- * 使用前提：initBgfx 与一切 GPU 命令方法经渲染后端命令队列（runOnRenderThread）投递到渲染线程
+ * 使用前提：initialize 与一切 GPU 命令方法经渲染后端命令队列（runOnRenderThread）投递到渲染线程
  * 并等待完成；渲染器必须已由引擎完成渲染后端初始化（渲染线程已启动）后调用，否则主线程会
  * 阻塞等待。new() / 属性读写 / 工厂方法可安全调用。
  * 跳过成员：Renderer 内部数据结构（renderLists / renderContexts / renderObjects / lighting /
@@ -65,7 +65,7 @@
  * @brief[en] Binds three.renderers.ThreeRenderer as the Lua type three.renderers.ThreeRenderer
  * @explain[en] Covers every public method a script needs:
  * - constructor: new();
- * - initialization: initBgfx(hwnd, width, height[, vsync, msaa, maxAnisotropy, numBackBuffers,
+ * - initialization: initialize(hwnd, width, height[, vsync, msaa, maxAnisotropy, numBackBuffers,
  *   maxFrameLatency]) (hwnd is the integer from WindowEngine.getNativeWindowHandle());
  * - render entry points: render(scene, camera) / renderAsync(scene, camera) / syncFrame() /
  *   present([capture]);
@@ -93,7 +93,7 @@
  *   BGFX_ATTRIB_POSITION / BGFX_UNIFORM_VEC4 / BGFX_UNIFORM_MAT4 are attached to the class
  *   table as same-named staticMethods and read from Lua as functions
  *   (e.g. ThreeRenderer.CLEAR_COLOR()).
- * Precondition: initBgfx and every GPU command method go through the render-backend command queue
+ * Precondition: initialize and every GPU command method go through the render-backend command queue
  * (runOnRenderThread), which posts to the render thread and waits for completion; they may only be
  * called after the engine has finished render-backend initialization (render thread running),
  * otherwise the caller thread blocks. new() / property reads / factory methods are safe at any time.
@@ -132,7 +132,7 @@ public func installThreeRenderer(vm: LuaVM): Unit {
     // ===== 构造 =====
     b.constructor {_ => ThreeRenderer()}
     // ===== 初始化（hwnd 为整数原生窗口句柄） =====
-    b.method("initBgfx") {
+    b.method("initialize") {
         ref, args =>
             let options = RendererInitOptions()
             options.vsync = prebindBool(args, 3)
@@ -145,7 +145,7 @@ public func installThreeRenderer(vm: LuaVM): Unit {
             [LuaValue.of(
                 ref
                     .cast<ThreeRenderer>()
-                    .initBgfx(UIntNative(UInt64(prebindInt(args, 0))), Int32(prebindInt(args, 1)),
+                    .initialize(UIntNative(UInt64(prebindInt(args, 0))), Int32(prebindInt(args, 1)),
                         Int32(prebindInt(args, 2)), options: options))]
     }
     // ===== 抽象层工厂 =====

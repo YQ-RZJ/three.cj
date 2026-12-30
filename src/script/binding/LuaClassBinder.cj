@@ -198,8 +198,8 @@ private var _statics: HashMap<Int64, StaticMeta> = HashMap()
 private var _nextCtorId: Int64 = 1
 private var _ctors: HashMap<Int64, CtorMeta> = HashMap()
 
-/// upvalue 索引 1（lua_upvalueindex(1) = LUA_GLOBALSINDEX - 1）
-private let _UPV1: Int32 = -10003
+/// upvalue 索引 1（lua_upvalueindex(1) = LUA_REGISTRYINDEX - 1，Lua 5.5.1）
+private let _UPV1: Int32 = LUA_REGISTRYINDEX - 1
 
 // =============================================================================
 // C 字符串工具（binding 包私有；LuaBinder 沿用 unsafe LibC 惯例）
@@ -683,16 +683,16 @@ public class LuaClassBinder {
         // 根命名空间取 name 首段（如 "three" / "t_fluid" / "t_efk"），确保 global.<root> 存在（栈底元素 = 该根表）
         let root = parts[0]
         let csRoot = _cjStr(root)
-        lua_getfield_cj(L, LUA_GLOBALSINDEX, csRoot)
+        lua_getglobal_cj(L, csRoot)
         _cjFree(csRoot)
         if (lua_type_cj(L, -1) != LUA_TTABLE) {
             lua_settop_cj(L, 0)
             lua_createtable_cj(L, 0, 8)
             let csRootSet = _cjStr(root)
-            lua_setfield_cj(L, LUA_GLOBALSINDEX, csRootSet)
+            lua_setglobal_cj(L, csRootSet)
             _cjFree(csRootSet)
             let csRootGet = _cjStr(root)
-            lua_getfield_cj(L, LUA_GLOBALSINDEX, csRootGet)
+            lua_getglobal_cj(L, csRootGet)
             _cjFree(csRootGet)
         }
         let n = parts.size

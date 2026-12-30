@@ -27,7 +27,7 @@
  * @explain[zh-cn] 绑定构造（可选 LoadingManager）、Loader 公共成员（复用
  * prebindInstallLoaderMembers）、load(url, onLoad?, onProgress?, onError?)（同步读取
  * 本地文件，onLoad 回传 three.renderers.textures.DataTexture 对象）与
- * createDataTexture(buffer)（内存字节 → DataTexture，解析失败返回 nil）；绑定层捕获
+ * loadFromBytes(buffer)（内存字节 → DataTexture，解析失败返回 nil）；绑定层捕获
  * 异常后返回 false / nil，绝不向 Lua 抛错。
  * 本文件的 prebindInstallDataTextureLoaderMembers 同时供 EXR/HDR/RGBE/TGA 绑定复用。
  * 跳过：parse（返回 HashMap<String, Any> 纹理数据字典，无法映射为 Lua 值）；
@@ -40,7 +40,7 @@
  * @explain[en] Binds construction (optional LoadingManager), Loader's common members
  * (reusing prebindInstallLoaderMembers), load(url, onLoad?, onProgress?, onError?) (reads a
  * local file synchronously, onLoad receives a three.renderers.textures.DataTexture object)
- * and createDataTexture(buffer) (in-memory bytes -> DataTexture, nil on parse failure); the
+ * and loadFromBytes(buffer) (in-memory bytes -> DataTexture, nil on parse failure); the
  * binding catches exceptions and returns false / nil, never throwing to Lua.
  * prebindInstallDataTextureLoaderMembers is reused by the EXR/HDR/RGBE/TGA bindings.
  * Skipped: parse (returns a HashMap<String, Any> texture-data dictionary, not mappable to
@@ -55,13 +55,13 @@ import three.script.vm.*
 import three.script.binding.*
 
 /**
- * @brief[zh-cn] 为数据纹理加载器家族登记成员（Loader 公共配置 + load + createDataTexture）
+ * @brief[zh-cn] 为数据纹理加载器家族登记成员（Loader 公共配置 + load + loadFromBytes）
  * @param[zh-cn] b 类绑定器（DataTextureLoader 或其子类）
  * @param[zh-cn] vm 目标虚拟机（用于构造回调）
  * @explain[zh-cn] load 为同步调用，回调在返回前触发；Lua 回调内异常被吞掉。
  *
  * @brief[en] Registers the members of the data texture loader family
- * (Loader common config + load + createDataTexture)
+ * (Loader common config + load + loadFromBytes)
  * @param[en] b The class binder (DataTextureLoader or a subclass)
  * @param[en] vm The target virtual machine (used to build callbacks)
  * @explain[en] load is synchronous and callbacks fire before it returns; errors inside Lua
@@ -93,13 +93,14 @@ internal func prebindInstallDataTextureLoaderMembers(b: LuaClassBinder, vm: LuaV
             [LuaValue.of(completed)]
     }
     // ===== 内存字节 → DataTexture（失败返回 nil） =====
-    b.method("createDataTexture") {
+    b.method("loadFromBytes") {
         ref, args =>
             var out = LuaValue.Nil
             try {
-                out = prebindRegister(ref.cast<DataTextureLoader>().createDataTexture(prebindBytes(vm, args, 0)),
+                out = prebindRegister(ref.cast<DataTextureLoader>().loadFromBytes(prebindBytes(vm, args, 0)),
                     "three.renderers.textures.DataTexture")
             } catch (_: Exception) {
+                out = LuaValue.Nil
             }
             [out]
     }

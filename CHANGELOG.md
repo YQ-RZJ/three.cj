@@ -1,3 +1,22 @@
+# [1.5.0]
+
+## Feature
+
+refactor: The underlying script parser has been changed from LuaJIT to Lua 5.5.1
+chore: 调整 prebind 的部分代码引入方式，避免触发编译器 Bug
+feat: Sprite 补齐贴图支持；
+feat: 补齐 loader 的从字节加载接口；
+refactor: 统一所有 loader 的从字节加载接口命名；
+chore: 固化常用库的链接检索路径；
+tool: 调整 gen_exclude_rsp.py 的 Windows 侧处理逻辑，以适配最新的项目结构；
+chore: 调整函数命名： initBgfx -> initialize（为后续多后端做准备）
+docs: 调整项目适合的编译器版本描述；
+
+## fix
+
+fix: 修复 bgfx 后端 material.vertexColors 不生效（Lambert/Phong/Basic/Standard）
+fix(window):  修复窗口引擎部分的触摸数据传递链路，确保能正确传递多指触控能力；
+
 # [1.4.0]
 
 ## Feature

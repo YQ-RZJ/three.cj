@@ -45,9 +45,9 @@ public class TestWindow <: WindowEngine {
         let dpr = this.getPixelRatio()
         println("[2/5] 初始化 BgfxRenderer（绑定窗口 ${hwnd}, ${w}x${h}, DPR=${dpr}）...")
         this.renderer.setPixelRatio(Float64(dpr))
-        let rok = this.renderer.initBgfx(hwnd, w, h, options: RendererInitOptions( vsync: true ))
+        let rok = this.renderer.initialize(hwnd, w, h, options: RendererInitOptions( vsync: true ))
         if (!rok) {
-            println("  ThreeRenderer.initBgfx 失败!")
+            println("  ThreeRenderer.initialize 失败!")
             this.requestClose()
             return
         }

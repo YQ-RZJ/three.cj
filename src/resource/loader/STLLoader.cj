@@ -83,7 +83,7 @@ public class STLLoader <: Loader {
             let fullPath = if (this.path != "") { this.path + "/" + url } else { url }
             let filePath = Path(fullPath)
             let bytes = File.readFrom(filePath)
-            let geometry = this.parse(bytes)
+            let geometry = this.loadFromBytes(bytes)
             this.manager.itemEnd(url)
             onLoad(geometry)
         } catch (e: Exception) {
@@ -103,7 +103,7 @@ public class STLLoader <: Loader {
      * @param[en] data STL file bytes
      * @return[en] BufferGeometry
      */
-    public func parse(data: Array<UInt8>): BufferGeometry {
+    public func loadFromBytes(data: Array<UInt8>): BufferGeometry {
         if (isBinary(data)) {
             return parseBinary(data)
         }

@@ -4,8 +4,8 @@
 </div>
 
 <p align="center">
-<img alt="" src="https://img.shields.io/badge/version-1.4.0-red" style="display: inline-block;" />
-<img alt="" src="https://img.shields.io/badge/cjc-v1.1.0 STS-yellow" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/version-1.5.0-red" style="display: inline-block;" />
+<img alt="" src="https://img.shields.io/badge/cjc-v1.0.0↑-yellow" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/domain-Computer_Graphics-8A2BE2" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/platform-Cross--Platform-lightgrey" style="display: inline-block;" />
 <img alt="" src="https://img.shields.io/badge/Apache_2.0_License-gold" style="display: inline-block;" />
@@ -38,7 +38,7 @@ This project is actively maintained. Follow [Bilibili UID:3546853029185667](http
 - **Animation System** — AnimationClip / AnimationMixer / AnimationAction / KeyframeTrack (Boolean/Color/Number/Quaternion/String/Vector)
 - **Physics Engine Integration** — Pluggable physics backend based on Jolt, running on an independent physics thread, supporting rigid bodies, characters, constraints, and Object3D binding, plus extended physics objects such as heightfield terrain, soft bodies/cloth, vehicles, and ragdolls, along with a physics debug renderer
 - **Audio Subsystem** — Based on OpenAL: audio context / listener / static · positional · streaming sources / recording / EFX effects & filters
-- **Scripting System** — Based on LuaJIT, with bidirectional Cangjie-Lua binding and script hot-reloading
+- **Scripting System** — Based on Lua 5.5.1, with bidirectional Cangjie-Lua binding and script hot-reloading
 - **Game Networking Stack** — PacketWriter/PacketReader protocol codec + Connection/ReliableChannel reliable transport + Lockstep lockstep/SnapshotBuffer snapshot interpolation
 - **Window & Input Engine** — Cross-platform window engine v2 based on SDL3 (lifecycle callbacks + per-window independent event pump), with keyboard/mouse/touch/gamepad input providers
 - **GUI Subsystem** — Immediate-mode UI based on ImGui (imgui4cj) (`three.window.ui`): enabled with a single call to `WindowEngine.useGui()`, with SDL3 event bridging and the bgfx rendering backend wired up automatically (both routed to their corresponding system threads); provides 30+ widgets (windows/buttons/input fields/sliders/trees/list boxes/color pickers, etc.) plus layout/menus/tabs/tables/popups/drag-drop/font/style themes/custom draw-list capabilities
@@ -66,7 +66,7 @@ This project is actively maintained. Follow [Bilibili UID:3546853029185667](http
 | `three.resource` | Asset loading & caching (model/texture/animation loaders, serialization, asset pipeline) | `src/resource/` |
 | `three.resource.pipeline` | Asset pipeline (AssetBundle pack/read, AssetManager async frame-spread loading, AssetCache ref-counted unloading) | `src/resource/pipeline/` |
 | `three.scene` | Scene management (scene graph, entities, ECS, Object3D, raycasting) | `src/scene/` |
-| `three.script` | Scripting system (LuaJIT VM, bidirectional binding, hot-reloading) | `src/script/` |
+| `three.script` | Scripting system (Lua 5.5.1 VM, bidirectional binding, hot-reloading) | `src/script/` |
 | `three.script.prebind` | Lua pre-bindings (LuaBindingFactory/PrebindUtil, auto-generated binding glue code) | `src/script/prebind/` |
 | `three.utils` | Utility library (logging, encoding, object pool, memory, allocator) | `src/utils/` |
 | `three.window` | Window & input engine (SDL3 window, input providers) | `src/window/` |
@@ -166,11 +166,11 @@ three/
 │   │   ├── entity/         # Renderable entities (Mesh/Points/Line/Sprite/SkinnedMesh/InstancedMesh/LOD/BatchedMesh)
 │   │   ├── objects/        # 3D object base classes (Object3D/Raycaster/Layers)
 │   │   └── scenegraph/     # Scene graph (Scene/Group/Fog/FogExp2/ClippingGroup)
-│   ├── script/             # Scripting system (LuaJIT)
+│   ├── script/             # Scripting system (Lua 5.5.1)
 │   │   ├── binding/        # Cangjie ↔ Lua bidirectional binding (LuaBinder)
 │   │   ├── hotreload/      # Script hot-reloading (LuaHotReload)
 │   │   ├── prebind/        # Lua pre-bindings (LuaBindingFactory/PrebindUtil, incl. auto-generated _renderers_*/_animation_* binding files)
-│   │   └── vm/             # LuaJIT VM wrapper (LuaVM/LuaValue/LuaTable/LuaFunction/LuaError)
+│   │   └── vm/             # Lua 5.5.1 VM wrapper (LuaVM/LuaValue/LuaTable/LuaFunction/LuaError)
 │   ├── utils/              # Utility library
 │   │   ├── _interfaces/    # Interfaces subpackage (IPoolObject/IReleasable)
 │   │   ├── allocator/      # Object ID allocator (IdAllocator)
@@ -200,7 +200,7 @@ three/
 | bgfx4cj | — | bgfx rendering library Cangjie wrapper |
 | openalsoft4cj | — | OpenAL audio library wrapper |
 | jolt4cj | — | Jolt physics engine wrapper |
-| luajit4cj | — | LuaJIT scripting engine wrapper |
+| luajit4cj | — | Lua 5.5.1 scripting engine binding (package name kept) |
 | httpclient4cj | — | HTTP client wrapper |
 | fastjson | — | JSON serialization |
 | sdl4cj | — | SDL3 window/input wrapper |
@@ -276,7 +276,7 @@ follow these rules from your own build environment.
 
 **The key environment variable for source builds (Option 2)**: the `link-option` of each
 target in the engine's `cjpm.toml` references it as `-L ${EXTEND_LIBS_PATH_<OS>_<ARCH>}`,
-the **search path** for the native static libraries (bgfx/SDL3/OpenAL/Jolt/LuaJIT/OpenSSL/
+the **search path** for the native static libraries (bgfx/SDL3/OpenAL/Jolt/Lua 5.5.1/OpenSSL/
 tracy, etc.) and the symbol control files (`exclude.rsp` / `symbols_elf.map`). If it is
 unset (or the path lacks the required `.a` files), the link stage fails with missing
 libraries.
@@ -496,7 +496,7 @@ This project is open-sourced under the [Apache 2.0](./LICENSE) license.
 | bgfx (rendering engine, includes bimg image library and bx base library) | https://github.com/bkaradzic/bgfx | BSD 2-Clause |
 | OpenAL Soft (audio) | https://github.com/kcat/openal-soft | LGPL-2.1-or-later |
 | Jolt Physics (physics) | https://github.com/jrouwe/JoltPhysics | MIT |
-| LuaJIT (scripting) | https://github.com/LuaJIT/LuaJIT | MIT |
+| Lua 5.5.1 (scripting) | https://www.lua.org/ | MIT |
 | SDL3 (window/input) | https://github.com/libsdl-org/SDL | zlib |
 | OpenSSL | https://github.com/openssl/openssl | Apache-2.0 |
 | imgui | https://github.com/ocornut/imgui | MIT |

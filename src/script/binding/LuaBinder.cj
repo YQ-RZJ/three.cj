@@ -63,8 +63,8 @@ private var _nextId: Int64 = 1
 /** 回调注册表：id → (参数数组) -> 返回值数组 */
 private var _handlers: HashMap<Int64, (Array<LuaValue>) -> Array<LuaValue>> = HashMap()
 
-/** upvalue 索引 1（lua_upvalueindex(1) = LUA_GLOBALSINDEX - 1） */
-private let _UPVALUE1: Int32 = -10003
+/** upvalue 索引 1（lua_upvalueindex(1) = LUA_REGISTRYINDEX - 1，Lua 5.5.1） */
+private let _UPVALUE1: Int32 = LUA_REGISTRYINDEX - 1
 
 // =============================================================================
 // LuaBinder：静态绑定工具
@@ -118,7 +118,7 @@ public class LuaBinder {
         lua_pushcclosure_cj(L, cf, 1)
         // 4. 注册为全局变量
         let cs = unsafe { LibC.mallocCString(name) }
-        lua_setfield_cj(L, LUA_GLOBALSINDEX, cs)
+        lua_setglobal_cj(L, cs)
         unsafe { LibC.free(cs) }
         return id
     }
@@ -206,7 +206,7 @@ public class LuaBinder {
 
     /// Lua 调用仓颉函数的统一分发入口
     private static func _dispatch(L: CPointer<Unit>): Int32 {
-        // 1. 从 upvalue 1 取回 id（lua_upvalueindex(1) = LUA_GLOBALSINDEX - 1）
+        // 1. 从 upvalue 1 取回 id（lua_upvalueindex(1) = LUA_REGISTRYINDEX - 1）
         let id = lua_tointeger_cj(L, _UPVALUE1)
         // 2. 查全局注册表
         let handler = _handlers.get(id)

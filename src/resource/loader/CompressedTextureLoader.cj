@@ -129,6 +129,52 @@ public open class CompressedTextureLoader <: Loader {
     }
 
     /**
+     * @brief[zh-cn] 从内存原始字节解析压缩纹理（DDS/KTX/PVR 等），返回 CompressedTexture
+     * @param[zh-cn] buffer 原始二进制数据
+     * @return[zh-cn] 解析得到的 CompressedTexture（可挂材质 map）；解析失败抛出异常
+     *
+     * @brief[en] Parse a compressed texture (DDS/KTX/PVR) from raw bytes into a CompressedTexture
+     * @param[en] buffer Raw binary data
+     * @return[en] The parsed CompressedTexture (usable as a material map); throws on parse failure
+     *
+     * @explain[zh-cn] 供无法读取引擎文件系统的上层（如宿主 VFS）用字节直接加载压缩纹理；
+     * 内部复用 parse 与 CompressedTexture 组装逻辑，与 load() 一致但不读文件。
+     * @explain[en] Lets upper layers that cannot use the engine filesystem (e.g. host VFS)
+     * load compressed textures from bytes; reuses the same parse + CompressedTexture assembly
+     * as load() without reading a file.
+     */
+    public func loadFromBytes(buffer: Array<UInt8>): CompressedTexture {
+        let texData = this.parse(buffer, false)
+        if (texData.size == 0) {
+            throw Exception("CompressedTextureLoader: parse failed")
+        }
+        let width = _texDataInt(texData, "width", 0)
+        let height = _texDataInt(texData, "height", 0)
+        if (width <= 0 || height <= 0) {
+            throw Exception("CompressedTextureLoader: invalid texture size ${width}x${height}")
+        }
+        let format = _texDataInt(texData, "format", RGBAFormat)
+        let compressedTexture = CompressedTexture(Array<UInt8>(), width, height, format: format)
+        if (let Some(v) <- texData.get("mipmapCount")) {
+            match (v) {
+                case i: Int64 => if (i == 1) { compressedTexture.minFilter = LinearFilter }
+                case f: Float64 => if (Int64(f) == 1) { compressedTexture.minFilter = LinearFilter }
+                case _ => ()
+            }
+        }
+        if (let Some(v) <- texData.get("mipmaps")) {
+            match (v) {
+                case list: ArrayList<Any> =>
+                    compressedTexture.mipmaps = list
+                    if (list.size <= 1) { compressedTexture.minFilter = LinearFilter }
+                case _ => ()
+            }
+        }
+        compressedTexture.needsUpdate = true
+        return compressedTexture
+    }
+
+    /**
      * @param[zh-cn] buffer 原始二进制数据
      * @param[zh-cn] isCubemap 是否为立方体贴图
      * @return[zh-cn] 纹理数据对象

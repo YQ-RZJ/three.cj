@@ -27,7 +27,7 @@ public class PLYLoaderTest <: TestClass {
     }
 
     func test_parse_ascii() {
-        // 对照 JS: PLYLoader.parse — ASCII PLY（3 顶点 + 1 三角面 + 顶点色）
+        // 引擎字节入口 PLYLoader.loadFromBytes — ASCII PLY（3 顶点 + 1 三角面 + 顶点色）
         let loader = PLYLoader()
         let plyText = #"""
 ply
@@ -47,7 +47,7 @@ end_header
 0 1 0 0 0 255
 3 0 1 2
 """#
-        let geometry = loader.parse(plyText.toArray())
+        let geometry = loader.loadFromBytes(plyText.toArray())
         assertEqual("输出 BufferGeometry", "true", geometry is BufferGeometry, true)
 
         // position：3 顶点 × 3
