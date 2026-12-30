@@ -14,11 +14,11 @@ on:
       native-libs-url-x86_64:
         description: "cxx 静态库包（macos/x86_64 release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-macos-x86_64-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-macos-x86_64-release-static.tar.gz"
       native-libs-url-arm64-v8a:
         description: "cxx 静态库包（macos/arm64-v8a release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
       arches:
         description: "架构，逗号分隔：arm64-v8a（留空=arm64-v8a；x86_64 无官方 SDK，暂不可用）"
         required: false
@@ -32,8 +32,8 @@ on:
 # push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
 env:
   CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-mac-aarch64-1.2.0.tar.gz&objectKey=6ab1e6451320215435b23d52"
-  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-macos-x86_64-release-static.tar.gz"
-  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
+  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-macos-x86_64-release-static.tar.gz"
+  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
 
 permissions:
   contents: read

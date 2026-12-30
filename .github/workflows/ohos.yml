@@ -18,23 +18,23 @@ on:
       native-libs-url-x86_64:
         description: "cxx 静态库包（ohos/x86_64 release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-x86_64-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ohos-x86_64-release-static.tar.gz"
       native-libs-url-arm64-v8a:
         description: "cxx 静态库包（ohos/arm64-v8a release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-arm64-v8a-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ohos-arm64-v8a-release-static.tar.gz"
       native-libs-url-host:
         description: "宏包宿主链接用的静态库包（linux/x86_64 release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-x86_64-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-linux-x86_64-release-static.tar.gz"
       native-libs-shared-url-x86_64:
         description: "ohos/x86_64 动态库包（release shared tar.gz，从中提取 libSDL3.so）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-x86_64-release-shared.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ohos-x86_64-release-shared.tar.gz"
       native-libs-shared-url-arm64-v8a:
         description: "ohos/arm64-v8a 动态库包（release shared tar.gz，从中提取 libSDL3.so）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-arm64-v8a-release-shared.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ohos-arm64-v8a-release-shared.tar.gz"
       arches:
         description: "架构，逗号分隔：arm64-v8a,x86_64（留空=全部）"
         required: false
@@ -49,11 +49,11 @@ on:
 env:
   CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-linux-x64-ohos-1.2.0.tar.gz&objectKey=6ab1e9f0e4bd101f57762f58"
   OHOS_SDK_URL: "https://repo.huaweicloud.com/harmonyos/os/6.1-LTS/ohos-sdk-windows_linux-public.tar.gz"
-  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-x86_64-release-static.tar.gz"
-  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-arm64-v8a-release-static.tar.gz"
-  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-x86_64-release-static.tar.gz"
-  NATIVE_LIBS_SHARED_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-x86_64-release-shared.tar.gz"
-  NATIVE_LIBS_SHARED_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ohos-arm64-v8a-release-shared.tar.gz"
+  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ohos-x86_64-release-static.tar.gz"
+  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ohos-arm64-v8a-release-static.tar.gz"
+  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-linux-x86_64-release-static.tar.gz"
+  NATIVE_LIBS_SHARED_URL_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ohos-x86_64-release-shared.tar.gz"
+  NATIVE_LIBS_SHARED_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ohos-arm64-v8a-release-shared.tar.gz"
 
 permissions:
   contents: read

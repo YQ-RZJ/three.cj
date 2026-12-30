@@ -14,11 +14,11 @@ on:
       native-libs-url-x86_64:
         description: "cxx 静态库包（windows/x86_64 release static zip），留空=使用默认"
         required: false
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-windows-x86_64-release-static.zip"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-windows-x86_64-release-static.zip"
       native-libs-url-arm64-v8a:
         description: "cxx 静态库包（windows/arm64-v8a release static zip）"
         required: false
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-windows-arm64-v8a-release-static.zip"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-windows-arm64-v8a-release-static.zip"
       arches:
         description: "架构，逗号分隔：x86_64（留空=x86_64；arm64-v8a 无官方 SDK，暂不可用）"
         required: false
@@ -32,7 +32,7 @@ on:
 # push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
 env:
   CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-windows-x64-1.2.0.zip&objectKey=6ab1eafae4bd101f57762f5e"
-  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-windows-x86_64-release-static.zip"
+  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-windows-x86_64-release-static.zip"
   NATIVE_LIBS_URL_ARM64_V8A: ""
 
 permissions:

@@ -14,19 +14,19 @@ on:
       native-libs-url-arm64-v8a:
         description: "cxx 静态库包（ios/arm64 真机 release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-arm64-v8a-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ios-arm64-v8a-release-static.tar.gz"
       native-libs-url-simulator-arm64:
         description: "cxx 静态库包（ios/arm64-sim 模拟器 arm64 release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-arm64-sim-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ios-arm64-sim-release-static.tar.gz"
       native-libs-url-simulator-x86_64:
         description: "cxx 静态库包（ios/x86_64-sim 模拟器 x86_64 release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-x86_64-sim-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ios-x86_64-sim-release-static.tar.gz"
       native-libs-url-host:
         description: "宏包宿主链接用的静态库包（macos/arm64-v8a release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
       variants:
         description: "产物类型，逗号分隔：arm64-v8a,simulator-arm64,simulator-x86_64（留空=全部）"
         required: false
@@ -40,10 +40,10 @@ on:
 # push/PR 触发时没有 workflow_dispatch inputs，默认值在这里兜底
 env:
   CANGJIE_URL: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-mac-aarch64-ios-1.2.0.tar.gz&objectKey=6ab1ea52e4bd101f57762f5a"
-  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-arm64-v8a-release-static.tar.gz"
-  NATIVE_LIBS_URL_SIM_ARM64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-arm64-sim-release-static.tar.gz"
-  NATIVE_LIBS_URL_SIM_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-ios-x86_64-sim-release-static.tar.gz"
-  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
+  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ios-arm64-v8a-release-static.tar.gz"
+  NATIVE_LIBS_URL_SIM_ARM64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ios-arm64-sim-release-static.tar.gz"
+  NATIVE_LIBS_URL_SIM_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-ios-x86_64-sim-release-static.tar.gz"
+  NATIVE_LIBS_URL_HOST: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-macos-arm64-v8a-release-static.tar.gz"
 
 permissions:
   contents: read

@@ -18,11 +18,11 @@ on:
       native-libs-url-x86_64:
         description: "cxx 静态库包（linux/x86_64 release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-x86_64-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-linux-x86_64-release-static.tar.gz"
       native-libs-url-arm64-v8a:
         description: "cxx 静态库包（linux/arm64-v8a release static tar.gz）"
         required: true
-        default: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-arm64-v8a-release-static.tar.gz"
+        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-linux-arm64-v8a-release-static.tar.gz"
       arches:
         description: "架构，逗号分隔：x86_64,arm64-v8a（留空=全部）"
         required: false
@@ -37,8 +37,8 @@ on:
 env:
   CANGJIE_URL_X86_64: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-linux-x64-1.2.0.tar.gz&objectKey=6ab1e26eece1f87ff5befa73"
   CANGJIE_URL_ARM64: "https://cangjie-lang.cn/v1/files/auth/downLoad?nsId=142267&fileName=cangjie-sdk-linux-aarch64-1.2.0.tar.gz&objectKey=6ab1e26eece1f87ff5befa72"
-  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-x86_64-release-static.tar.gz"
-  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj/releases/download/v0.1.0/native-libs-linux-arm64-v8a-release-static.tar.gz"
+  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-linux-x86_64-release-static.tar.gz"
+  NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0/native-libs-linux-arm64-v8a-release-static.tar.gz"
 
 permissions:
   contents: read
