@@ -16,7 +16,7 @@ on:
         required: false
         default: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-darwin-arm64.tar.gz"
       cjcj-url-x86_64:
-        description: "cjcj 工具链（darwin-x64 tar.gz，x86_64 job 在 macos-13 runner 上用）"
+        description: "cjcj 工具链（darwin-x64 tar.gz，x86_64 job 在 macos-26-intel runner 上用）"
         required: false
         default: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-darwin-x64.tar.gz"
       native-libs-url-x86_64:
@@ -69,7 +69,7 @@ jobs:
           - arch: arm64-v8a
             runner: macos-latest
           - arch: x86_64
-            runner: macos-13
+            runner: macos-26-intel
     steps:
       - uses: actions/checkout@v4
 
