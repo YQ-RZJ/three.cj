@@ -15,84 +15,40 @@ on:
         description: "cjcj 工具链（darwin-arm64 tar.gz）"
         required: false
         default: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-darwin-arm64.tar.gz"
-      cjcj-url-x86_64:
-        description: "cjcj 工具链（darwin-x64 tar.gz，x86_64 job 在 macos-26-intel runner 上用）"
-        required: false
-        default: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-darwin-x64.tar.gz"
-      native-libs-url-x86_64:
-        description: "cxx cjcj 静态库包（macos/x86_64 release static tar.gz）"
-        required: false
-        default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-macos-x86_64-release-static.tar.gz"
       native-libs-url-arm64-v8a:
         description: "cxx cjcj 静态库包（macos/arm64-v8a release static tar.gz）"
         required: false
         default: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-macos-arm64-v8a-release-static.tar.gz"
-      arches:
-        description: "架构，逗号分隔：arm64-v8a,x86_64（留空=arm64-v8a）"
-        required: false
-        default: "arm64-v8a"
   push:
     tags: ["v*-cjcj"]
 
 # push 触发时没有 workflow_dispatch inputs，默认值在这里兜底
 env:
   CJCJ_URL_ARM64: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-darwin-arm64.tar.gz"
-  CJCJ_URL_X86_64: "https://github.com/cjcj-dev/cjcj/releases/download/v0.0.8/cjcj-0.0.8-darwin-x64.tar.gz"
-  NATIVE_LIBS_URL_X86_64: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-macos-x86_64-release-static.tar.gz"
   NATIVE_LIBS_URL_ARM64_V8A: "https://github.com/YQ-RZJ/three.cj-cxx/releases/download/v1.1.0-cjcj/native-libs-macos-arm64-v8a-release-static.tar.gz"
 
 permissions:
   contents: read
 
 jobs:
-  config:
-    runs-on: ubuntu-latest
-    outputs:
-      arches: ${{ steps.set.outputs.arches }}
-    steps:
-      - id: set
-        run: |
-          V="${{ inputs.arches }}"
-          if [ -z "$V" ]; then V="arm64-v8a"; fi
-          echo "arches=[$(echo "$V" | awk -F',' '{for(i=1;i<=NF;i++){gsub(/ /,"",$i); printf "%s\"%s\"", (i>1?",":""), $i}}')]" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: config
-    name: ${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
+    name: arm64-v8a
+    runs-on: macos-latest
     timeout-minutes: 240
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: ${{ fromJSON(needs.config.outputs.arches) }}
-        include:
-          - arch: arm64-v8a
-            runner: macos-latest
-          - arch: x86_64
-            runner: macos-26-intel
     steps:
       - uses: actions/checkout@v4
 
       - name: Resolve native libs URL
         run: |
-          case "${{ matrix.arch }}" in
-            x86_64)    URL="${{ inputs.native-libs-url-x86_64 || env.NATIVE_LIBS_URL_X86_64 }}" ;;
-            arm64-v8a) URL="${{ inputs.native-libs-url-arm64-v8a || env.NATIVE_LIBS_URL_ARM64_V8A }}" ;;
-          esac
-          if [ -z "$URL" ]; then echo "[ERROR] 架构 ${{ matrix.arch }} 未提供 native-libs-url"; exit 1; fi
+          URL="${{ inputs.native-libs-url-arm64-v8a || env.NATIVE_LIBS_URL_ARM64_V8A }}"
+          if [ -z "$URL" ]; then echo "[ERROR] 架构 arm64-v8a 未提供 native-libs-url"; exit 1; fi
           echo "NATIVE_URL=$URL" >> "$GITHUB_ENV"
           # 宿主与目标同架构（native 构建），宏包链接与目标共用同一套静态库
-          case "${{ matrix.arch }}" in
-            x86_64)    echo "HOST_TAG=MACOS_X64" >> "$GITHUB_ENV" ;;
-            arm64-v8a) echo "HOST_TAG=MACOS_ARM64" >> "$GITHUB_ENV" ;;
-          esac
+          echo "HOST_TAG=MACOS_ARM64" >> "$GITHUB_ENV"
 
       - name: Install cjcj SDK
         run: |
-          case "${{ matrix.arch }}" in
-            x86_64)    SDK_URL="${{ inputs.cjcj-url-x86_64 || env.CJCJ_URL_X86_64 }}" ;;
-            arm64-v8a) SDK_URL="${{ inputs.cjcj-url-arm64 || env.CJCJ_URL_ARM64 }}" ;;
-          esac
+          SDK_URL="${{ inputs.cjcj-url-arm64 || env.CJCJ_URL_ARM64 }}"
           curl -fsSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/cjcj-sdk.tar.gz" "$SDK_URL"
           CJ_ROOT="$RUNNER_TEMP/cjcj-sdk"
           mkdir -p "$CJ_ROOT" && tar -xzf "$RUNNER_TEMP/cjcj-sdk.tar.gz" -C "$CJ_ROOT"
@@ -120,7 +76,7 @@ jobs:
         run: |
           python3 .github/scripts/build_three.py \
             --product-type "${{ inputs.product-type || 'static' }}" \
-            --platform macos --arch ${{ matrix.arch }} \
+            --platform macos --arch arm64-v8a \
             --native-url "$NATIVE_URL" \
             --host-url "$NATIVE_URL" --host-tag "$HOST_TAG" \
             --jobs 4
@@ -128,7 +84,7 @@ jobs:
       - name: Upload shared zip
         uses: actions/upload-artifact@v4
         with:
-          name: three-macos-${{ matrix.arch }}-shared
+          name: three-macos-arm64-v8a-shared
           path: dist/*-shared.zip
           if-no-files-found: ignore
           retention-days: 30
@@ -136,7 +92,7 @@ jobs:
       - name: Upload static zip
         uses: actions/upload-artifact@v4
         with:
-          name: three-macos-${{ matrix.arch }}-static
+          name: three-macos-arm64-v8a-static
           path: dist/*-static.zip
           if-no-files-found: ignore
           retention-days: 30
